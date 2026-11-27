@@ -45,6 +45,7 @@ const CROPPER_CSS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/
 const CROPPER_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js';
 const PDFLIB_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
 const HEIC2ANY_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js';
+const CASHFREE_JS_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MM_TO_PT = 72 / 25.4;
 
@@ -80,6 +81,7 @@ interface ShopConfig {
   gateway_enabled?: boolean;
   gateway_provider?: string | null;
   gateway_key_id?: string | null;
+  gateway_key_secret?: string | null;
   split_payment_enabled?: boolean;
   duplex_supported?: boolean;
   id_card_bw_price?: number | null;
@@ -541,6 +543,26 @@ function loadRazorpayScript(): Promise<boolean> {
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+function loadCashfreeScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if ((window as any).Cashfree) {
+      resolve(true);
+      return;
+    }
+    const existingScript = document.querySelector(`script[src="${CASHFREE_JS_URL}"]`) as HTMLScriptElement | null;
+    if (existingScript) {
+      existingScript.addEventListener('load', () => resolve(Boolean((window as any).Cashfree)));
+      existingScript.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = CASHFREE_JS_URL;
+    script.onload = () => resolve(Boolean((window as any).Cashfree));
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
@@ -1071,7 +1093,6 @@ export default function KioskPage() {
     }, 60);
   };
 
-  // Pairs 2 images into 1 single sheet item for ID Card or 2-Photos-on-1-A4 so no extra sheet is created
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = e.target.files;
     if (!selectedFiles || selectedFiles.length === 0) return;
@@ -1194,7 +1215,6 @@ export default function KioskPage() {
     setActiveCropSide('front');
     setFrontRotation(0);
 
-    // If backFile wasn't explicitly passed, check if another unpaired single image exists in items
     let resolvedBack = preloadedBackFile !== undefined ? preloadedBackFile : item.backOriginalFile || null;
     if (!resolvedBack && (initialLayout === 'id_card' || initialLayout === 'half_a4')) {
       const candidate = items.find(
@@ -1775,7 +1795,7 @@ export default function KioskPage() {
   const hasActiveShopGateway = Boolean(
     shop?.gateway_enabled && shop?.gateway_key_id && shop.gateway_key_id.trim() !== ''
   );
-  const activeGatewayProvider = (shop?.gateway_provider || 'razorpay').toLowerCase();
+  const activeGatewayProvider = (shop?.gateway_provider || 'cashfree').toLowerCase();
   const isDuplexSupported = shop?.duplex_supported ?? true;
 
   const upiDeepLink = cleanUpiId
@@ -1865,7 +1885,8 @@ export default function KioskPage() {
       const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment);
       const isGatewayVerified = Boolean(verifiedGatewayPaymentId);
 
-      const targetStatus = isAutoPilot ? 'paid' : 'pending';
+      // Gateway-verified payments immediately mark order as paid so auto-print triggers right away
+      const targetStatus = isGatewayVerified || isAutoPilot ? 'paid' : 'pending';
 
       const orderNumber = `RTS-${Math.floor(100000 + Math.random() * 900000)}`;
       const finalPaymentRef = isGatewayVerified
@@ -2012,7 +2033,7 @@ export default function KioskPage() {
               : isCashMode
               ? 'CASH'
               : 'UPI',
-            collection_type: shop.split_payment_enabled ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
+            collection_type: 'DIRECT_SHOP',
             payment_ref: finalPaymentRef,
             status: targetStatus
           }
@@ -2030,10 +2051,89 @@ export default function KioskPage() {
   };
 
   const handlePayWithShopGateway = async () => {
-    if (!shop || !hasActiveShopGateway) return;
+    if (!shop || !hasActiveShopGateway || items.length === 0) return;
     const keyId = (shop.gateway_key_id || '').trim();
+    const numericAmt = Number(totalAmount || 0);
 
-    if (activeGatewayProvider === 'razorpay') {
+    if (numericAmt <= 0) {
+      alert('Invalid order amount.');
+      return;
+    }
+
+    // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account — No Split)
+    if (activeGatewayProvider.includes('cashfree')) {
+      setLaunchingGateway(true);
+      try {
+        const sdkLoaded = await loadCashfreeScript();
+        if (!sdkLoaded || !(window as any).Cashfree) {
+          throw new Error('Failed to load Cashfree SDK. Please check your internet connection.');
+        }
+
+        const { data: sessionData, error: fnError } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'create_order',
+              shopId: shop.id,
+              amount: numericAmt,
+              customerPhone: shop.phone || '',
+              customerName: shop.name
+            }
+          }
+        );
+
+        if (fnError || !sessionData?.paymentSessionId) {
+          throw new Error(
+            sessionData?.error ||
+              fnError?.message ||
+              'Could not start Cashfree checkout. Please verify your App ID and Secret Key in Shop Admin.'
+          );
+        }
+
+        const cashfree = (window as any).Cashfree({
+          mode: sessionData.mode === 'production' ? 'production' : 'sandbox'
+        });
+
+        const checkoutResult = await cashfree.checkout({
+          paymentSessionId: sessionData.paymentSessionId,
+          redirectTarget: '_modal'
+        });
+
+        if (checkoutResult?.error) {
+          alert(checkoutResult.error.message || 'Payment was cancelled or failed.');
+          return;
+        }
+
+        // Verify payment status on server before releasing print job
+        const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'verify_order',
+              shopId: shop.id,
+              orderId: sessionData.orderId
+            }
+          }
+        );
+
+        if (!verifyErr && verifyData?.paid) {
+          setShowCheckout(false);
+          await handleProceedOrder(sessionData.orderId);
+        } else {
+          alert(
+            `Payment status: ${verifyData?.orderStatus || 'PENDING'}. Print starts automatically once payment succeeds.`
+          );
+        }
+      } catch (err: any) {
+        alert('Cashfree checkout error: ' + (err?.message || String(err)));
+      } finally {
+        setLaunchingGateway(false);
+      }
+      return;
+    }
+
+    // 2. RAZORPAY PAYMENT GATEWAY (Direct to Shopkeeper's Own Account — No Split)
+    if (activeGatewayProvider.includes('razorpay')) {
       setLaunchingGateway(true);
       const loaded = await loadRazorpayScript();
       setLaunchingGateway(false);
@@ -2043,7 +2143,7 @@ export default function KioskPage() {
         return;
       }
 
-      const amountInPaise = Math.round(Number(totalAmount || 0) * 100);
+      const amountInPaise = Math.round(numericAmt * 100);
       const options = {
         key: keyId,
         amount: amountInPaise,
@@ -2058,18 +2158,20 @@ export default function KioskPage() {
         },
         handler: function (response: any) {
           const paymentId = response?.razorpay_payment_id || `RZP_${Date.now()}`;
+          setShowCheckout(false);
           handleProceedOrder(paymentId);
         }
       };
 
       const rzp = new (window as any).Razorpay(options);
       rzp.open();
+      return;
+    }
+
+    if (keyId.startsWith('http://') || keyId.startsWith('https://')) {
+      window.open(keyId, '_blank');
     } else {
-      if (keyId.startsWith('http://') || keyId.startsWith('https://')) {
-        window.open(keyId, '_blank');
-      } else {
-        alert(`Opening ${activeGatewayProvider.toUpperCase()} checkout for ₹${formattedAmount}...`);
-      }
+      alert(`Opening ${activeGatewayProvider.toUpperCase()} checkout for ₹${formattedAmount}...`);
     }
   };
 
@@ -2453,22 +2555,22 @@ export default function KioskPage() {
                                       </strong>
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-                                          • ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+- ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-                                          • Passport 4 Pics
+- Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-                                          • Passport 8 Pics
+- Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-                                          • 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+- 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -2649,7 +2751,7 @@ export default function KioskPage() {
                           onClick={() => {
                             if (!shop.require_payment) {
                               handleProceedOrder();
-                            } else if (hasActiveShopGateway && activeGatewayProvider === 'razorpay') {
+                            } else if (hasActiveShopGateway) {
                               handlePayWithShopGateway();
                             } else {
                               setShowCheckout(true);
@@ -2865,7 +2967,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    1. {studioLayout === 'half_a4' ? 'Top Photo' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+1. {studioLayout === 'half_a4' ? 'Top Photo' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4') && (
                     <button
@@ -2877,7 +2979,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : 'Back'}{' '}
+2. {studioLayout === 'half_a4' ? 'Bottom Photo' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3036,7 +3138,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-                  1. {frontFile ? frontFile.name : 'None'}
+1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -3062,7 +3164,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

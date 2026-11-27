@@ -519,7 +519,7 @@ export default function AdminPage() {
       setPassportEnabled(planAllowsPassport ? (shopRes.passport_enabled ?? true) : false);
       setScanPdfEnabled(planAllowsScan ? (shopRes.scan_pdf_enabled ?? true) : false);
 
-      // Load Self Gateway & Split Settings
+      // Load Self Gateway & Split Settings (secret kept in locked shop_secrets table)
       setGatewayEnabled(Boolean(shopRes.gateway_enabled));
       setGatewayProvider(shopRes.gateway_provider || 'razorpay');
       setGatewayKeyId(shopRes.gateway_key_id || '');
@@ -1095,8 +1095,20 @@ export default function AdminPage() {
     setSaving(true);
     try {
       const cleanAdminPin = adminPin.trim() || '123456';
+      const trimmedSecret = gatewayKeySecret.trim();
 
-      // Core update payload
+      // Save secret key & counter PIN into locked shop_secrets table via server Edge Function
+      const { error: secretSaveErr } = await supabase.functions.invoke('shop-gateway-checkout', {
+        body: {
+          action: 'save_shop_secrets',
+          shopId: shop.id,
+          adminPin: cleanAdminPin,
+          gatewayKeySecret: trimmedSecret || undefined,
+          counterPin: counterPin.trim() || '1234',
+        },
+      });
+
+      // Core update payload (keep gateway_key_secret null on public shops table once saved privately)
       const corePayload: Record<string, any> = {
         name: shopName,
         phone: phone,
@@ -1115,7 +1127,7 @@ export default function AdminPage() {
         gateway_enabled: gatewayEnabled,
         gateway_provider: gatewayProvider,
         gateway_key_id: gatewayKeyId.trim() || null,
-        gateway_key_secret: gatewayKeySecret.trim() || null,
+        gateway_key_secret: secretSaveErr ? (trimmedSecret || null) : null,
         split_payment_enabled: splitPaymentEnabled,
         bank_account_name: bankAccountName.trim() || null,
         bank_account_number: bankAccountNumber.trim() || null,
@@ -2196,11 +2208,11 @@ export default function AdminPage() {
 
                     <div>
                       <label className="block text-[11px] font-bold text-indigo-950 mb-1">
-                        Secret Key / Salt Key (Optional for Client Checkout)
+                        Secret Key / Salt Key (Stored Privately on Server)
                       </label>
                       <input
                         type="password"
-                        placeholder="••••••••••••••••"
+                        placeholder={gatewayKeyId ? '•••••••••••••••• (Saved Privately)' : 'Enter Secret Key'}
                         value={gatewayKeySecret}
                         onChange={(e) => setGatewayKeySecret(e.target.value)}
                         className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"

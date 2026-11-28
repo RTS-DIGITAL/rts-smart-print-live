@@ -240,6 +240,7 @@ export const SuperAdminPage: React.FC = () => {
   const [likesData, setLikesData] = useState({ likes: 150, dislikes: 2 });
   const [showReviewsPublicly, setShowReviewsPublicly] = useState<boolean>(true);
   const [savingLikes, setSavingLikes] = useState(false);
+  const [savingReviewsSettings, setSavingReviewsSettings] = useState(false);
 
   const [editingShop, setEditingShop] = useState<ShopTenant | null>(null);
   const [isCustomPrinterModal, setIsCustomPrinterModal] = useState(false);
@@ -309,33 +310,32 @@ export const SuperAdminPage: React.FC = () => {
   const handleSaveSubscriptionConfig = async () => {
     setSavingSubConfig(true);
     try {
-      try {
-        await supabase
-          .from('site_announcements')
-          .upsert({
-            id: 1,
-            free_trial_enabled: freeTrialEnabled,
-            subscription_gateway_provider: subGatewayProvider,
-            subscription_gateway_key_id: subGatewayKeyId.trim() || null,
-            updated_at: new Date().toISOString()
-          });
-      } catch {
-        // Safe fallback if optional columns are not migrated yet
+      const { error: annErr } = await supabase
+        .from('site_announcements')
+        .upsert({
+          id: 1,
+          free_trial_enabled: freeTrialEnabled,
+          subscription_gateway_provider: subGatewayProvider,
+          subscription_gateway_key_id: subGatewayKeyId.trim() || null,
+          updated_at: new Date().toISOString()
+        });
+
+      if (annErr) {
+        throw new Error(`Could not save to site_announcements: ${annErr.message}. Run the SQL migration to add free_trial_enabled, subscription_gateway_provider, and subscription_gateway_key_id.`);
       }
 
       if (subGatewayKeySecret.trim()) {
-        try {
-          await supabase.functions.invoke('shop-gateway-checkout', {
-            body: {
-              action: 'save_subscription_gateway_secret',
-              adminPin: '7012',
-              provider: subGatewayProvider,
-              keyId: subGatewayKeyId.trim(),
-              secretKey: subGatewayKeySecret.trim()
-            }
-          });
-        } catch {
-          // Safe fallback if Edge Function handler is added in next step
+        const { data: secRes, error: secErr } = await supabase.functions.invoke('shop-gateway-checkout', {
+          body: {
+            action: 'save_subscription_gateway_secret',
+            adminPin: '7012',
+            provider: subGatewayProvider,
+            keyId: subGatewayKeyId.trim(),
+            secretKey: subGatewayKeySecret.trim()
+          }
+        });
+        if (secErr || secRes?.error) {
+          throw new Error(secRes?.error || secErr?.message || 'Failed to save subscription secret key.');
         }
       }
 
@@ -454,7 +454,7 @@ export const SuperAdminPage: React.FC = () => {
       if (announceData) {
         if (typeof announceData.message === 'string') setLandingOfferText(announceData.message);
         if (announceData.chat_timeout_minutes) setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
-        if (announceData.show_reviews_section !== undefined) setShowReviewsPublicly(announceData.show_reviews_section);
+        if (announceData.show_reviews_section !== undefined) setShowReviewsPublicly(Boolean(announceData.show_reviews_section));
         if (announceData.free_trial_enabled !== undefined) setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
         if (announceData.subscription_gateway_provider) setSubGatewayProvider(String(announceData.subscription_gateway_provider));
         if (announceData.subscription_gateway_key_id) setSubGatewayKeyId(String(announceData.subscription_gateway_key_id));
@@ -932,21 +932,54 @@ export const SuperAdminPage: React.FC = () => {
   // -------------------------------------------------------------------------
   // CUSTOMER REVIEW & LIKES MODERATION HANDLERS
   // -------------------------------------------------------------------------
-  const handleToggleReviewsVisibility = async () => {
-    const newState = !showReviewsPublicly;
-    setShowReviewsPublicly(newState);
-    try {
-      await supabase.from('site_announcements').upsert({ id: 1, show_reviews_section: newState });
-    } catch (err) { console.error(err); }
+  const handleToggleReviewsVisibility = () => {
+    setShowReviewsPublicly((prev) => !prev);
   };
 
-  const handleUpdateLikes = async (field: 'likes' | 'dislikes', val: number) => {
+  const handleUpdateLikes = (field: 'likes' | 'dislikes', val: number) => {
+    setLikesData((prev) => ({ ...prev, [field]: Number.isNaN(val) ? 0 : val }));
+  };
+
+  const handleSaveReviewsAndLikes = async () => {
     setSavingLikes(true);
-    const newLikesData = { ...likesData, [field]: val };
-    setLikesData(newLikesData);
+    setSavingReviewsSettings(true);
     try {
-      await supabase.from('site_likes').upsert({ id: 1, likes_count: newLikesData.likes, dislikes_count: newLikesData.dislikes });
-    } catch (err) { console.error(err); } finally { setSavingLikes(false); }
+      const { error: annErr } = await supabase
+        .from('site_announcements')
+        .upsert({
+          id: 1,
+          show_reviews_section: showReviewsPublicly,
+          updated_at: new Date().toISOString()
+        });
+
+      if (annErr) {
+        throw new Error(
+          `Visibility update failed (${annErr.message}). Make sure show_reviews_section column exists on site_announcements and RLS allows updates.`
+        );
+      }
+
+      const { error: likesErr } = await supabase
+        .from('site_likes')
+        .upsert({
+          id: 1,
+          likes_count: Number(likesData.likes || 0),
+          dislikes_count: Number(likesData.dislikes || 0)
+        });
+
+      if (likesErr) {
+        throw new Error(`Likes update failed (${likesErr.message}).`);
+      }
+
+      alert(
+        `✅ Saved! Reviews section is now ${showReviewsPublicly ? 'VISIBLE' : 'HIDDEN'} on the Business Landing Page (Likes: ${likesData.likes}, Dislikes: ${likesData.dislikes}).`
+      );
+      fetchAllData();
+    } catch (err: any) {
+      alert('Failed to save Reviews & Likes settings: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setSavingLikes(false);
+      setSavingReviewsSettings(false);
+    }
   };
 
   const handleApproveReview = async (id: string) => {
@@ -1363,22 +1396,34 @@ export const SuperAdminPage: React.FC = () => {
                   Public Landing Page Reviews & Moderation
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Control what customers see on the Business Page. You can manually adjust likes/dislikes, approve positive reviews, delete bad ones, and completely hide the section if needed.
+                  Control what customers see on the Business Page. Toggle visibility or edit likes/dislikes, then click <strong>Save Reviews & Likes Settings</strong> to publish changes.
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleReviewsVisibility}
-                className={`px-4 py-2.5 rounded-xl font-black text-xs transition flex items-center gap-2 border ${
-                  showReviewsPublicly
-                    ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500 shadow-lg shadow-emerald-500/20'
-                    : 'bg-rose-950/60 text-rose-400 border-rose-800 hover:bg-rose-900'
-                }`}
-              >
-                {showReviewsPublicly ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                <span>{showReviewsPublicly ? 'Section is VISIBLE to Public' : 'Section is HIDDEN from Public'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleToggleReviewsVisibility}
+                  className={`px-4 py-2.5 rounded-xl font-black text-xs transition flex items-center gap-2 border ${
+                    showReviewsPublicly
+                      ? 'bg-emerald-600 text-white border-emerald-500 hover:bg-emerald-500 shadow-lg shadow-emerald-500/20'
+                      : 'bg-rose-950/60 text-rose-400 border-rose-800 hover:bg-rose-900'
+                  }`}
+                >
+                  {showReviewsPublicly ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  <span>{showReviewsPublicly ? 'Section: VISIBLE (Click to Hide)' : 'Section: HIDDEN (Click to Show)'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={savingReviewsSettings}
+                  onClick={handleSaveReviewsAndLikes}
+                  className="px-4 py-2.5 rounded-xl font-black text-xs transition flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{savingReviewsSettings ? 'Saving...' : 'Save Reviews & Likes Settings'}</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
@@ -1413,6 +1458,17 @@ export const SuperAdminPage: React.FC = () => {
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-rose-400 font-mono font-bold outline-none focus:border-emerald-500"
                     />
                   </div>
+                </div>
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    disabled={savingLikes}
+                    onClick={handleSaveReviewsAndLikes}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{savingLikes ? 'Saving...' : 'Save Likes & Visibility'}</span>
+                  </button>
                 </div>
               </div>
 

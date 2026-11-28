@@ -40,7 +40,8 @@ import {
   UserSquare,
   UploadCloud,
   Sparkles,
-  ShieldCheck
+  ShieldCheck,
+  Zap
 } from 'lucide-react';
 
 interface ShopData {
@@ -144,8 +145,62 @@ interface SupportChatMessage {
   time?: string;
 }
 
+interface UpgradePlanOption {
+  id: string;
+  plan_slug: string;
+  name: string;
+  original_price: number;
+  offer_price: number;
+  billing_period: string;
+  days: number;
+  badge_text: string;
+  features: string[];
+}
+
 const AGENT_DOWNLOAD_URL = "https://github.com/RTS-DIGITAL/rts-smart-print-live/releases/download/v1.0.0/RTS-Print-Setup.exe";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
+const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
+const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if ((window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector(`script[src="${RAZORPAY_JS_URL}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean((window as any).Razorpay)));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = RAZORPAY_JS_URL;
+    script.onload = () => resolve(Boolean((window as any).Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+function loadCashfreeScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if ((window as any).Cashfree) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector(`script[src="${CASHFREE_JS_URL}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean((window as any).Cashfree)));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = CASHFREE_JS_URL;
+    script.onload = () => resolve(Boolean((window as any).Cashfree));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 const COMMON_PRINTERS = [
   "Microsoft Print to PDF",
@@ -273,6 +328,45 @@ export default function AdminPage() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [requestingUnlock, setRequestingUnlock] = useState(false);
+
+  // Expired Shop Subscription Upgrade Modal States
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradePlans, setUpgradePlans] = useState<UpgradePlanOption[]>([
+    {
+      id: 'starter_monthly',
+      plan_slug: 'starter_monthly',
+      name: 'Starter Station',
+      original_price: 299,
+      offer_price: 199,
+      billing_period: 'Monthly',
+      days: 30,
+      badge_text: 'POPULAR CHOICE',
+      features: [
+        '1 Counter Printer Connection',
+        'QR Standee Generator',
+        'Cash & Direct UPI Support',
+        'Live Order Queue & Auto-Delete'
+      ]
+    },
+    {
+      id: 'starter_yearly',
+      plan_slug: 'starter_yearly',
+      name: 'Pro Digital Seva',
+      original_price: 2999,
+      offer_price: 1499,
+      billing_period: 'Yearly',
+      days: 365,
+      badge_text: 'BEST VALUE (FLAT 40% OFF)',
+      features: [
+        'Multi-Printer Spooling (A4 + Photo Printer)',
+        'ID Card (2-in-1) & Passport Photo (8 Pics)',
+        'Anti-Spam Counter PIN & QR-Only Gate',
+        'Priority Cloud Queuing & WhatsApp Support'
+      ]
+    }
+  ]);
+  const [selectedUpgradePlanSlug, setSelectedUpgradePlanSlug] = useState<string>('starter_monthly');
+  const [upgradingSubscription, setUpgradingSubscription] = useState<boolean>(false);
 
   // Authentication & Automated Forgot Password State
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -609,6 +703,48 @@ export default function AdminPage() {
         setPricing(existing);
       }
 
+      // Load Live Subscription Plans for Upgrade Modal
+      const { data: plansData } = await supabase
+        .from('platform_plans')
+        .select('*')
+        .eq('is_active', true)
+        .order('original_price', { ascending: true });
+
+      if (plansData && plansData.length > 0) {
+        const mappedPlans: UpgradePlanOption[] = plansData.map((p: any) => {
+          const isYearly = String(p.billing_period || '').toLowerCase().includes('year');
+          const slug = isYearly ? 'starter_yearly' : 'starter_monthly';
+          return {
+            id: p.id,
+            plan_slug: slug,
+            name: p.name || (isYearly ? 'Pro Digital Seva' : 'Starter Station'),
+            original_price: Number(p.original_price || (isYearly ? 2999 : 299)),
+            offer_price: Number(p.offer_price || (isYearly ? 1499 : 199)),
+            billing_period: isYearly ? 'Yearly' : 'Monthly',
+            days: isYearly ? 365 : 30,
+            badge_text: p.badge_text || (isYearly ? 'BEST VALUE' : 'POPULAR CHOICE'),
+            features:
+              Array.isArray(p.features) && p.features.length > 0
+                ? p.features
+                : isYearly
+                ? [
+                    'Multi-Printer Spooling (A4 + Photo Printer)',
+                    'ID Card (2-in-1) & Passport Photo (8 Pics)',
+                    'Anti-Spam Counter PIN & QR-Only Gate',
+                    'Priority Cloud Queuing & WhatsApp Support'
+                  ]
+                : [
+                    '1 Counter Printer Connection',
+                    'QR Standee Generator',
+                    'Cash & Direct UPI Support',
+                    'Live Order Queue & Auto-Delete'
+                  ]
+          };
+        });
+        setUpgradePlans(mappedPlans);
+        setSelectedUpgradePlanSlug(mappedPlans[0].plan_slug);
+      }
+
       const { data: announceData } = await supabase
         .from('site_announcements')
         .select('chat_timeout_minutes')
@@ -742,6 +878,195 @@ export default function AdminPage() {
   useEffect(() => {
     shopChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [shopChatMessages, supportOpen, supportTab]);
+
+  // Upgrade / Renew Subscription Payment Handler (Only for Expired Shops)
+  const handleProceedUpgradePayment = async () => {
+    if (!shop) return;
+    const chosenPlan =
+      upgradePlans.find((p) => p.plan_slug === selectedUpgradePlanSlug) || upgradePlans[0];
+    if (!chosenPlan) return;
+
+    setUpgradingSubscription(true);
+    try {
+      const { data: orderData, error: orderErr } = await supabase.functions.invoke(
+        'shop-gateway-checkout',
+        {
+          body: {
+            action: 'create_subscription_order',
+            amount: chosenPlan.offer_price,
+            planSlug: chosenPlan.plan_slug,
+            shopId: shop.id,
+            businessName: shop.name,
+            customerName: shop.upi_name || shop.name,
+            customerPhone: shop.phone || '9999999999',
+            customerEmail: shop.owner_email || 'info@rtsdigitalseva.online'
+          }
+        }
+      );
+
+      if (orderErr || !orderData?.provider) {
+        throw new Error(
+          orderData?.error ||
+            orderErr?.message ||
+            'Subscription payment gateway is not configured yet. Please contact RTS Support.'
+        );
+      }
+
+      const activateShopAfterUpgrade = async (paymentRef: string) => {
+        const isYearly = chosenPlan.plan_slug.includes('year') || chosenPlan.days >= 365;
+        const { error: updateErr } = await supabase
+          .from('shops')
+          .update({
+            subscription_status: 'active',
+            selected_plan: chosenPlan.plan_slug,
+            subscription_days: chosenPlan.days,
+            approved_at: new Date().toISOString(),
+            is_accepting_orders: true
+          })
+          .eq('id', shop.id);
+
+        if (updateErr) throw updateErr;
+
+        if (isYearly) {
+          try {
+            await supabase
+              .from('shops')
+              .update({
+                plan_id_card_allowed: true,
+                plan_passport_allowed: true,
+                plan_scan_pdf_allowed: true
+              })
+              .eq('id', shop.id);
+          } catch {
+            // Ignore if optional columns not migrated yet
+          }
+        }
+
+        if (shop.owner_email) {
+          fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'approve',
+              email: shop.owner_email,
+              shopName: shop.name,
+              slug: shop.slug,
+              pairingCode: shop.pairing_code,
+              selectedPlan: `${chosenPlan.name} (RENEWED: ${paymentRef})`
+            })
+          });
+        }
+
+        setShowUpgradeModal(false);
+        await loadShopData();
+        alert(
+          `🎉 Subscription Activated!\n\nYour shop "${shop.name}" is now ACTIVE for ${chosenPlan.days} days (${chosenPlan.name}).`
+        );
+      };
+
+      if (orderData.provider === 'cashfree' && orderData.paymentSessionId) {
+        const cfLoaded = await loadCashfreeScript();
+        if (!cfLoaded || !(window as any).Cashfree) {
+          throw new Error('Failed to load Cashfree SDK.');
+        }
+
+        const cf = (window as any).Cashfree({
+          mode: orderData.mode === 'production' ? 'production' : 'sandbox'
+        });
+
+        const cfResult = await cf.checkout({
+          paymentSessionId: orderData.paymentSessionId,
+          redirectTarget: '_modal'
+        });
+
+        if (cfResult?.error) {
+          throw new Error(cfResult.error.message || 'Payment was cancelled.');
+        }
+
+        const { data: verifyRes } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'verify_subscription_order',
+              provider: 'cashfree',
+              orderId: orderData.orderId
+            }
+          }
+        );
+
+        if (!verifyRes?.paid) {
+          throw new Error(`Payment status: ${verifyRes?.orderStatus || 'PENDING'}. Subscription not renewed.`);
+        }
+
+        await activateShopAfterUpgrade(`CF_${orderData.orderId}`);
+        return;
+      }
+
+      if (orderData.provider === 'razorpay' && orderData.razorpayOrderId) {
+        const rzpLoaded = await loadRazorpayScript();
+        if (!rzpLoaded || !(window as any).Razorpay) {
+          throw new Error('Failed to load Razorpay SDK.');
+        }
+
+        await new Promise<void>((resolve, reject) => {
+          const options = {
+            key: orderData.keyId,
+            amount: orderData.amountPaise,
+            currency: 'INR',
+            order_id: orderData.razorpayOrderId,
+            name: 'RTS Smart Print',
+            description: `${shop.name} — ${chosenPlan.name} Renewal`,
+            prefill: {
+              name: shop.upi_name || shop.name,
+              email: shop.owner_email || '',
+              contact: shop.phone || ''
+            },
+            theme: { color: '#059669' },
+            handler: async function (response: any) {
+              try {
+                const { data: verifyRes } = await supabase.functions.invoke(
+                  'shop-gateway-checkout',
+                  {
+                    body: {
+                      action: 'verify_subscription_order',
+                      provider: 'razorpay',
+                      razorpayOrderId: response.razorpay_order_id,
+                      razorpayPaymentId: response.razorpay_payment_id,
+                      razorpaySignature: response.razorpay_signature
+                    }
+                  }
+                );
+                if (!verifyRes?.paid) {
+                  reject(new Error('Razorpay payment verification failed.'));
+                  return;
+                }
+                await activateShopAfterUpgrade(`RZP_${response.razorpay_payment_id}`);
+                resolve();
+              } catch (e: any) {
+                reject(e);
+              }
+            },
+            modal: {
+              ondismiss: function () {
+                reject(new Error('Payment was cancelled before completion.'));
+              }
+            }
+          };
+
+          const rzp = new (window as any).Razorpay(options);
+          rzp.open();
+        });
+        return;
+      }
+
+      throw new Error('Unsupported subscription payment gateway response.');
+    } catch (err: any) {
+      alert(err?.message || 'Subscription upgrade failed. Please try again.');
+    } finally {
+      setUpgradingSubscription(false);
+    }
+  };
 
   // Toggle QR-Only Mode (ON = Ban Direct Link, OFF = Allow Direct Link for 30 min)
   const handleToggleQrOnlyMode = () => {
@@ -1658,6 +1983,9 @@ export default function AdminPage() {
     ? `/shop/${shop.slug}?scan=${encodeURIComponent(staffPreviewToken)}`
     : `/shop/${shop.slug}`;
 
+  const activeUpgradePlanObj =
+    upgradePlans.find((p) => p.plan_slug === selectedUpgradePlanSlug) || upgradePlans[0];
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
       <header className="bg-slate-900 text-white px-6 py-4 border-b border-slate-800 flex justify-between items-center sticky top-0 z-40">
@@ -1666,7 +1994,7 @@ export default function AdminPage() {
             S
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className={`w-2.5 h-2.5 rounded-full ${isSubscriptionExpired ? 'bg-rose-500' : 'bg-emerald-500 animate-pulse'}`}></span>
               <h1 className="font-black text-white text-base">{shop.name}</h1>
               <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase border ${
@@ -1676,6 +2004,16 @@ export default function AdminPage() {
               }`}>
                 ⏳ {isSubscriptionExpired ? 'Expired (Kiosk Paused)' : `${remainingSubscriptionDays} Days Left`}
               </span>
+              {isSubscriptionExpired && (
+                <button
+                  type="button"
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="text-[10px] font-black px-3 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 uppercase shadow transition flex items-center gap-1"
+                >
+                  <Zap className="w-3 h-3" />
+                  <span>Upgrade Plan</span>
+                </button>
+              )}
             </div>
             <p className="text-[11px] text-slate-400">Self-Service Document Print Kiosk</p>
           </div>
@@ -1766,11 +2104,11 @@ export default function AdminPage() {
       <main className="max-w-6xl mx-auto px-4 pt-6 grid md:grid-cols-3 gap-6">
         <div className="md:col-span-1 space-y-6">
           {/* PERMANENT AGENT PAIRING CODE CARD */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-2">
+          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-2.5">
             <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">
               Permanent Windows Pairing Code
             </span>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-2xl font-mono font-black text-slate-900 tracking-widest bg-slate-100 px-3 py-1 rounded-xl border border-slate-200">
                 {shop.pairing_code || '---'}
               </span>
@@ -1784,7 +2122,19 @@ export default function AdminPage() {
                 {isSubscriptionExpired ? 'EXPIRED' : shop.subscription_status}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
+
+            {isSubscriptionExpired && (
+              <button
+                type="button"
+                onClick={() => setShowUpgradeModal(true)}
+                className="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5"
+              >
+                <Zap className="w-3.5 h-3.5 text-amber-300" />
+                <span>Upgrade / Renew Plan Now</span>
+              </button>
+            )}
+
+            <p className="text-[11px] text-slate-500 leading-relaxed pt-0.5">
               Enter this permanent 6-digit code in <code>RTS-Print-Setup.exe</code>. Never changes on refresh!
             </p>
           </div>
@@ -2955,6 +3305,106 @@ export default function AdminPage() {
           </div>
         </div>
       </main>
+
+      {/* EXPIRED SHOP SUBSCRIPTION UPGRADE MODAL */}
+      {showUpgradeModal && isSubscriptionExpired && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 my-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 block">
+                  Subscription Expired • Kiosk Paused
+                </span>
+                <h3 className="text-base font-black text-slate-900">
+                  Upgrade / Renew {shop.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowUpgradeModal(false)}
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                Select Subscription Plan:
+              </label>
+              <select
+                value={selectedUpgradePlanSlug}
+                onChange={(e) => setSelectedUpgradePlanSlug(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-500/50 bg-slate-50 font-extrabold text-xs text-slate-900 outline-none focus:border-emerald-600"
+              >
+                {upgradePlans.map((plan) => (
+                  <option key={plan.plan_slug} value={plan.plan_slug}>
+                    {plan.name} — ₹{plan.offer_price} / {plan.billing_period} ({plan.days} Days)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {activeUpgradePlanObj && (
+              <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-3 border border-slate-800">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="font-black text-base text-white">{activeUpgradePlanObj.name}</h4>
+                    <div className="flex items-baseline gap-2 mt-1">
+                      <span className="text-2xl font-black font-mono text-emerald-400">
+                        ₹{activeUpgradePlanObj.offer_price}
+                      </span>
+                      {activeUpgradePlanObj.original_price > activeUpgradePlanObj.offer_price && (
+                        <span className="text-xs text-slate-400 line-through font-mono">
+                          ₹{activeUpgradePlanObj.original_price}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-slate-300">
+                        / {activeUpgradePlanObj.billing_period} ({activeUpgradePlanObj.days} Days)
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    {activeUpgradePlanObj.badge_text}
+                  </span>
+                </div>
+
+                <ul className="space-y-1.5 text-xs text-slate-200 pt-2 border-t border-slate-800">
+                  {activeUpgradePlanObj.features.map((feat, idx) => (
+                    <li key={idx} className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowUpgradeModal(false)}
+                className="w-1/3 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold text-xs text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={upgradingSubscription}
+                onClick={handleProceedUpgradePayment}
+                className="w-2/3 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 text-white font-black rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>
+                  {upgradingSubscription
+                    ? 'Opening Payment Gateway...'
+                    : `Continue to Payment (₹${activeUpgradePlanObj?.offer_price || 199}) →`}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* FLOATING SHOP ADMIN HELP & LIVE SUPPORT WIDGET */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">

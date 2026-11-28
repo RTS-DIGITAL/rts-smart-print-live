@@ -775,6 +775,8 @@ export default function KioskPage() {
   const [uploadErrorBanner, setUploadErrorBanner] = useState<string | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [launchingGateway, setLaunchingGateway] = useState(false);
+  const [pendingCashfreeOrderId, setPendingCashfreeOrderId] = useState<string | null>(null);
+  const [gatewayStatusHint, setGatewayStatusHint] = useState<string | null>(null);
 
   const [showCheckout, setShowCheckout] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
@@ -1994,6 +1996,10 @@ export default function KioskPage() {
         if (orderError) throw orderError;
       }
 
+      sessionStorage.removeItem(`rts_pending_cf_order_${shop.id}`);
+      setPendingCashfreeOrderId(null);
+      setGatewayStatusHint(null);
+
       // Mark single-use scan session as consumed so it cannot be reused
       if (shop.qr_only_enabled) {
         try {
@@ -2050,6 +2056,67 @@ export default function KioskPage() {
     }
   };
 
+  const pollAndCompleteCashfreeOrder = async (cfOrderId: string) => {
+    if (!shop) return;
+    setLaunchingGateway(true);
+    setGatewayStatusHint(
+      lang === 'ml'
+        ? 'പേയ്‌മെന്റ് സ്ഥിരീകരിക്കുന്നു... ദയവായി കാത്തിരിക്കുക.'
+        : 'Confirming UPI payment with Cashfree... Please wait.'
+    );
+
+    try {
+      let verifiedPaid = false;
+      let lastOrderStatus = 'PENDING';
+
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'verify_order',
+              shopId: shop.id,
+              orderId: cfOrderId
+            }
+          }
+        );
+
+        if (!verifyErr && verifyData?.paid) {
+          verifiedPaid = true;
+          lastOrderStatus = 'PAID';
+          break;
+        }
+
+        lastOrderStatus = verifyData?.orderStatus || 'PENDING';
+        if (lastOrderStatus === 'FAILED' || lastOrderStatus === 'CANCELLED' || lastOrderStatus === 'EXPIRED') {
+          break;
+        }
+
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+
+      if (verifiedPaid) {
+        setShowCheckout(false);
+        setGatewayStatusHint(null);
+        await handleProceedOrder(cfOrderId);
+      } else {
+        setPendingCashfreeOrderId(cfOrderId);
+        setGatewayStatusHint(
+          lang === 'ml'
+            ? `നിലവിലെ സ്റ്റാറ്റസ്: ${lastOrderStatus}. UPI പേയ്‌മെന്റ് പൂർത്തിയായെങ്കിൽ താഴെയുള്ള "Check Payment & Print" ബട്ടൺ അമർത്തുക.`
+            : `Current status: ${lastOrderStatus}. If you completed UPI payment in your app, tap "Check Payment & Print" below.`
+        );
+      }
+    } catch (err: any) {
+      setPendingCashfreeOrderId(cfOrderId);
+      setGatewayStatusHint(
+        err?.message || 'Could not confirm payment yet. Tap "Check Payment & Print" to retry.'
+      );
+    } finally {
+      setLaunchingGateway(false);
+    }
+  };
+
   const handlePayWithShopGateway = async () => {
     if (!shop || !hasActiveShopGateway || items.length === 0) return;
     const keyId = (shop.gateway_key_id || '').trim();
@@ -2060,9 +2127,16 @@ export default function KioskPage() {
       return;
     }
 
+    // If a Cashfree order was already created in this session, verify & print immediately
+    if (activeGatewayProvider.includes('cashfree') && pendingCashfreeOrderId) {
+      await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId);
+      return;
+    }
+
     // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account — No Split)
     if (activeGatewayProvider.includes('cashfree')) {
       setLaunchingGateway(true);
+      setGatewayStatusHint(null);
       try {
         const sdkLoaded = await loadCashfreeScript();
         if (!sdkLoaded || !(window as any).Cashfree) {
@@ -2090,6 +2164,13 @@ export default function KioskPage() {
           );
         }
 
+        setPendingCashfreeOrderId(sessionData.orderId);
+        try {
+          sessionStorage.setItem(`rts_pending_cf_order_${shop.id}`, sessionData.orderId);
+        } catch {
+          // Ignore storage error
+        }
+
         const cashfree = (window as any).Cashfree({
           mode: sessionData.mode === 'production' ? 'production' : 'sandbox'
         });
@@ -2100,48 +2181,11 @@ export default function KioskPage() {
         });
 
         if (checkoutResult?.error) {
-          alert(checkoutResult.error.message || 'Payment was cancelled or failed.');
+          setGatewayStatusHint(checkoutResult.error.message || 'Payment was cancelled or failed.');
           return;
         }
 
-        // Poll Cashfree server verification up to 10 times (20s) while UPI settles from ACTIVE -> PAID
-        let verifiedPaid = false;
-        let lastOrderStatus = 'PENDING';
-
-        for (let attempt = 0; attempt < 10; attempt++) {
-          const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
-            'shop-gateway-checkout',
-            {
-              body: {
-                action: 'verify_order',
-                shopId: shop.id,
-                orderId: sessionData.orderId
-              }
-            }
-          );
-
-          if (!verifyErr && verifyData?.paid) {
-            verifiedPaid = true;
-            lastOrderStatus = 'PAID';
-            break;
-          }
-
-          lastOrderStatus = verifyData?.orderStatus || 'PENDING';
-          if (lastOrderStatus === 'FAILED' || lastOrderStatus === 'CANCELLED' || lastOrderStatus === 'EXPIRED') {
-            break;
-          }
-
-          await new Promise((r) => setTimeout(r, 2000));
-        }
-
-        if (verifiedPaid) {
-          setShowCheckout(false);
-          await handleProceedOrder(sessionData.orderId);
-        } else {
-          alert(
-            `Payment status: ${lastOrderStatus}. If money was deducted, please wait 5 seconds and tap Pay again or show receipt at counter.`
-          );
-        }
+        await pollAndCompleteCashfreeOrder(sessionData.orderId);
       } catch (err: any) {
         alert('Cashfree checkout error: ' + (err?.message || String(err)));
       } finally {
@@ -2791,6 +2835,28 @@ export default function KioskPage() {
                             ? t.sendCashBtn
                             : t.submitStaffBtn}
                         </button>
+
+                        {pendingCashfreeOrderId && (
+                          <button
+                            type="button"
+                            disabled={launchingGateway || submittingOrder}
+                            onClick={() => pollAndCompleteCashfreeOrder(pendingCashfreeOrderId)}
+                            className="w-full min-h-[44px] py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-2xl transition flex items-center justify-center gap-1.5 text-xs"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>
+                              {launchingGateway
+                                ? 'Checking Payment...'
+                                : 'I Completed Payment — Check & Print Now →'}
+                            </span>
+                          </button>
+                        )}
+
+                        {gatewayStatusHint && (
+                          <p className="text-[11px] text-amber-300 font-semibold text-center leading-relaxed pt-1">
+                            {gatewayStatusHint}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -3339,13 +3405,20 @@ export default function KioskPage() {
                     <Zap className="w-4 h-4" />
                     <span>
                       {launchingGateway
-                        ? 'Opening Secure Gateway...'
+                        ? 'Confirming Payment...'
+                        : pendingCashfreeOrderId
+                        ? 'Check Payment & Print Now →'
                         : `Pay ₹${formattedAmount} via ${activeGatewayProvider.toUpperCase()} (Auto-Print)`}
                     </span>
                   </button>
                   <p className="text-[11px] text-indigo-800 leading-relaxed">
                     1-Click GPay / PhonePe / Paytm payment. Your document prints right after payment succeeds.
                   </p>
+                  {gatewayStatusHint && (
+                    <p className="text-[11px] text-amber-800 bg-amber-100/80 border border-amber-300 rounded-xl p-2 font-semibold leading-snug">
+                      {gatewayStatusHint}
+                    </p>
+                  )}
                 </div>
 
                 <button

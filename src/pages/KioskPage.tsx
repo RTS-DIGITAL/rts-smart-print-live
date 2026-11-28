@@ -1996,9 +1996,12 @@ export default function KioskPage() {
         if (orderError) throw orderError;
       }
 
-      sessionStorage.removeItem(`rts_pending_cf_order_${shop.id}`);
+      try {
+        sessionStorage.removeItem(`rts_pending_cf_order_${shop.id}`);
+      } catch {
+        // Ignore storage error
+      }
       setPendingCashfreeOrderId(null);
-      setGatewayStatusHint(null);
 
       // Mark single-use scan session as consumed so it cannot be reused
       if (shop.qr_only_enabled) {
@@ -2059,12 +2062,6 @@ export default function KioskPage() {
   const pollAndCompleteCashfreeOrder = async (cfOrderId: string) => {
     if (!shop) return;
     setLaunchingGateway(true);
-    setGatewayStatusHint(
-      lang === 'ml'
-        ? 'പേയ്‌മെന്റ് സ്ഥിരീകരിക്കുന്നു... ദയവായി കാത്തിരിക്കുക.'
-        : 'Confirming UPI payment with Cashfree... Please wait.'
-    );
-
     try {
       let verifiedPaid = false;
       let lastOrderStatus = 'PENDING';
@@ -2097,21 +2094,16 @@ export default function KioskPage() {
 
       if (verifiedPaid) {
         setShowCheckout(false);
-        setGatewayStatusHint(null);
         await handleProceedOrder(cfOrderId);
       } else {
         setPendingCashfreeOrderId(cfOrderId);
-        setGatewayStatusHint(
-          lang === 'ml'
-            ? `നിലവിലെ സ്റ്റാറ്റസ്: ${lastOrderStatus}. UPI പേയ്‌മെന്റ് പൂർത്തിയായെങ്കിൽ താഴെയുള്ള "Check Payment & Print" ബട്ടൺ അമർത്തുക.`
-            : `Current status: ${lastOrderStatus}. If you completed UPI payment in your app, tap "Check Payment & Print" below.`
+        alert(
+          `Payment status: ${lastOrderStatus}. If you completed UPI payment in your app, tap "Check & Print Now" or pay again.`
         );
       }
     } catch (err: any) {
       setPendingCashfreeOrderId(cfOrderId);
-      setGatewayStatusHint(
-        err?.message || 'Could not confirm payment yet. Tap "Check Payment & Print" to retry.'
-      );
+      alert('Cashfree verification error: ' + (err?.message || String(err)));
     } finally {
       setLaunchingGateway(false);
     }
@@ -2127,17 +2119,15 @@ export default function KioskPage() {
       return;
     }
 
-    // If a Cashfree order was already created in this session, verify & print immediately
-    if (activeGatewayProvider.includes('cashfree') && pendingCashfreeOrderId) {
-      await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId);
-      return;
-    }
-
     // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account — No Split)
     if (activeGatewayProvider.includes('cashfree')) {
       setLaunchingGateway(true);
-      setGatewayStatusHint(null);
       try {
+        if (pendingCashfreeOrderId) {
+          await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId);
+          return;
+        }
+
         const sdkLoaded = await loadCashfreeScript();
         if (!sdkLoaded || !(window as any).Cashfree) {
           throw new Error('Failed to load Cashfree SDK. Please check your internet connection.');
@@ -2181,7 +2171,7 @@ export default function KioskPage() {
         });
 
         if (checkoutResult?.error) {
-          setGatewayStatusHint(checkoutResult.error.message || 'Payment was cancelled or failed.');
+          alert(checkoutResult.error.message || 'Payment was cancelled or failed.');
           return;
         }
 
@@ -2847,7 +2837,7 @@ export default function KioskPage() {
                             <span>
                               {launchingGateway
                                 ? 'Checking Payment...'
-                                : 'I Completed Payment — Check & Print Now →'}
+                                : 'Check & Print Now →'}
                             </span>
                           </button>
                         )}

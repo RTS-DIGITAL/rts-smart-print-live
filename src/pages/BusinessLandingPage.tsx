@@ -94,6 +94,10 @@ function generateStandeeToken(): string {
   return `qr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 }
 
+function createStandeeToken(): string {
+  return generateStandeeToken();
+}
+
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if ((window as any).Razorpay) {
@@ -769,19 +773,33 @@ export const BusinessLandingPage: React.FC = () => {
           throw new Error(cfResult.error.message || 'Payment was cancelled.');
         }
 
-        const { data: verifyRes } = await supabase.functions.invoke(
-          'shop-gateway-checkout',
-          {
-            body: {
-              action: 'verify_subscription_order',
-              provider: 'cashfree',
-              orderId: orderData.orderId
+        let isPaid = false;
+        let lastStatus = 'PENDING';
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const { data: verifyRes } = await supabase.functions.invoke(
+            'shop-gateway-checkout',
+            {
+              body: {
+                action: 'verify_subscription_order',
+                provider: 'cashfree',
+                orderId: orderData.orderId
+              }
             }
+          );
+          if (verifyRes?.paid) {
+            isPaid = true;
+            lastStatus = 'PAID';
+            break;
           }
-        );
+          lastStatus = verifyRes?.orderStatus || 'PENDING';
+          if (lastStatus === 'FAILED' || lastStatus === 'CANCELLED' || lastStatus === 'EXPIRED') {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 2000));
+        }
 
-        if (!verifyRes?.paid) {
-          throw new Error(`Payment status is ${verifyRes?.orderStatus || 'PENDING'}. Shop was not activated.`);
+        if (!isPaid) {
+          throw new Error(`Payment status is ${lastStatus}. Shop was not activated.`);
         }
 
         await finalizePaidShopProvisioning(`CF_${orderData.orderId}`);

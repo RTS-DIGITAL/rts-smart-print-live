@@ -2104,24 +2104,42 @@ export default function KioskPage() {
           return;
         }
 
-        // Verify payment status on server before releasing print job
-        const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
-          'shop-gateway-checkout',
-          {
-            body: {
-              action: 'verify_order',
-              shopId: shop.id,
-              orderId: sessionData.orderId
-            }
-          }
-        );
+        // Poll Cashfree server verification up to 10 times (20s) while UPI settles from ACTIVE -> PAID
+        let verifiedPaid = false;
+        let lastOrderStatus = 'PENDING';
 
-        if (!verifyErr && verifyData?.paid) {
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
+            'shop-gateway-checkout',
+            {
+              body: {
+                action: 'verify_order',
+                shopId: shop.id,
+                orderId: sessionData.orderId
+              }
+            }
+          );
+
+          if (!verifyErr && verifyData?.paid) {
+            verifiedPaid = true;
+            lastOrderStatus = 'PAID';
+            break;
+          }
+
+          lastOrderStatus = verifyData?.orderStatus || 'PENDING';
+          if (lastOrderStatus === 'FAILED' || lastOrderStatus === 'CANCELLED' || lastOrderStatus === 'EXPIRED') {
+            break;
+          }
+
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+
+        if (verifiedPaid) {
           setShowCheckout(false);
           await handleProceedOrder(sessionData.orderId);
         } else {
           alert(
-            `Payment status: ${verifyData?.orderStatus || 'PENDING'}. Print starts automatically once payment succeeds.`
+            `Payment status: ${lastOrderStatus}. If money was deducted, please wait 5 seconds and tap Pay again or show receipt at counter.`
           );
         }
       } catch (err: any) {

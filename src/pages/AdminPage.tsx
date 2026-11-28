@@ -97,6 +97,7 @@ interface ShopData {
   plan_id_card_allowed?: boolean;
   plan_passport_allowed?: boolean;
   plan_scan_pdf_allowed?: boolean;
+  plan_duplex_allowed?: boolean;
   // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
@@ -608,6 +609,7 @@ export default function AdminPage() {
       const planAllowsId = shopRes.plan_id_card_allowed !== false;
       const planAllowsPassport = shopRes.plan_passport_allowed !== false;
       const planAllowsScan = shopRes.plan_scan_pdf_allowed !== false;
+      const planAllowsDuplex = shopRes.plan_duplex_allowed !== false;
 
       setIdCardEnabled(planAllowsId ? (shopRes.id_card_enabled ?? true) : false);
       setPassportEnabled(planAllowsPassport ? (shopRes.passport_enabled ?? true) : false);
@@ -625,7 +627,7 @@ export default function AdminPage() {
       setDailyStatementEnabled(shopRes.daily_statement_enabled ?? true);
 
       // Load Duplex & ID Card / Passport Custom Pricing
-      setDuplexSupported(shopRes.duplex_supported ?? true);
+      setDuplexSupported(planAllowsDuplex ? (shopRes.duplex_supported ?? true) : false);
       setIdCardBwPrice(Number(shopRes.id_card_bw_price ?? 5));
       setIdCardColorPrice(Number(shopRes.id_card_color_price ?? 15));
       setPassportBwPrice(Number(shopRes.passport_bw_price ?? 20));
@@ -730,8 +732,8 @@ export default function AdminPage() {
                 ? [
                     'Multi-Printer Spooling (A4 + Photo Printer)',
                     'ID Card (2-in-1) & Passport Photo (8 Pics)',
-                    'Anti-Spam Counter PIN & QR-Only Gate',
-                    'Priority Cloud Queuing & WhatsApp Support'
+                    'Double-Sided (Duplex) Front & Back Print',
+                    'Anti-Spam Counter PIN & QR-Only Gate'
                   ]
                 : [
                     '1 Counter Printer Connection',
@@ -913,7 +915,11 @@ export default function AdminPage() {
       }
 
       const activateShopAfterUpgrade = async (paymentRef: string) => {
-        const isYearly = chosenPlan.plan_slug.includes('year') || chosenPlan.days >= 365;
+        const isYearlyOrPro =
+          chosenPlan.plan_slug.includes('year') ||
+          chosenPlan.days >= 365 ||
+          chosenPlan.offer_price >= 999;
+
         const { error: updateErr } = await supabase
           .from('shops')
           .update({
@@ -927,19 +933,19 @@ export default function AdminPage() {
 
         if (updateErr) throw updateErr;
 
-        if (isYearly) {
-          try {
-            await supabase
-              .from('shops')
-              .update({
-                plan_id_card_allowed: true,
-                plan_passport_allowed: true,
-                plan_scan_pdf_allowed: true
-              })
-              .eq('id', shop.id);
-          } catch {
-            // Ignore if optional columns not migrated yet
-          }
+        // Automatically unlock plan features according to subscription tier
+        try {
+          await supabase
+            .from('shops')
+            .update({
+              plan_id_card_allowed: isYearlyOrPro,
+              plan_passport_allowed: isYearlyOrPro,
+              plan_scan_pdf_allowed: true,
+              plan_duplex_allowed: true
+            })
+            .eq('id', shop.id);
+        } catch {
+          // Ignore if optional columns not migrated yet
         }
 
         if (shop.owner_email) {
@@ -984,19 +990,33 @@ export default function AdminPage() {
           throw new Error(cfResult.error.message || 'Payment was cancelled.');
         }
 
-        const { data: verifyRes } = await supabase.functions.invoke(
-          'shop-gateway-checkout',
-          {
-            body: {
-              action: 'verify_subscription_order',
-              provider: 'cashfree',
-              orderId: orderData.orderId
+        let isPaid = false;
+        let lastStatus = 'PENDING';
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const { data: verifyRes } = await supabase.functions.invoke(
+            'shop-gateway-checkout',
+            {
+              body: {
+                action: 'verify_subscription_order',
+                provider: 'cashfree',
+                orderId: orderData.orderId
+              }
             }
+          );
+          if (verifyRes?.paid) {
+            isPaid = true;
+            lastStatus = 'PAID';
+            break;
           }
-        );
+          lastStatus = verifyRes?.orderStatus || 'PENDING';
+          if (lastStatus === 'FAILED' || lastStatus === 'CANCELLED' || lastStatus === 'EXPIRED') {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 2000));
+        }
 
-        if (!verifyRes?.paid) {
-          throw new Error(`Payment status: ${verifyRes?.orderStatus || 'PENDING'}. Subscription not renewed.`);
+        if (!isPaid) {
+          throw new Error(`Payment status: ${lastStatus}. Subscription not renewed.`);
         }
 
         await activateShopAfterUpgrade(`CF_${orderData.orderId}`);
@@ -1433,6 +1453,8 @@ export default function AdminPage() {
         },
       });
 
+      const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
+
       // Core update payload (keep gateway_key_secret null on public shops table once saved privately)
       const corePayload: Record<string, any> = {
         name: shopName,
@@ -1458,7 +1480,7 @@ export default function AdminPage() {
         bank_account_number: bankAccountNumber.trim() || null,
         bank_ifsc: bankIfsc.toUpperCase().trim() || null,
         daily_statement_enabled: dailyStatementEnabled,
-        duplex_supported: duplexSupported,
+        duplex_supported: effectiveDuplex,
         id_card_bw_price: Number(idCardBwPrice || 5),
         id_card_color_price: Number(idCardColorPrice || 15)
       };
@@ -1977,6 +1999,7 @@ export default function AdminPage() {
   const isPlanIdLocked = shop.plan_id_card_allowed === false;
   const isPlanPassportLocked = shop.plan_passport_allowed === false;
   const isPlanScanLocked = shop.plan_scan_pdf_allowed === false;
+  const isPlanDuplexLocked = shop.plan_duplex_allowed === false;
 
   const staffPreviewToken = qrScanToken || shop.qr_scan_token || '';
   const staffKioskHref = staffPreviewToken
@@ -2307,6 +2330,33 @@ export default function AdminPage() {
                   }`}
                 >
                   {isPlanScanLocked ? 'LOCKED' : scanPdfEnabled ? 'ACTIVE' : 'PAUSED'}
+                </button>
+              </div>
+
+              {/* Double-Sided (Duplex) Front & Back Print Toggle */}
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-blue-600 shrink-0" />
+                  <div>
+                    <span className="font-bold text-slate-800 block">2-Sided Duplex Print</span>
+                    {isPlanDuplexLocked && (
+                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isPlanDuplexLocked}
+                  onClick={() => setDuplexSupported(!duplexSupported)}
+                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
+                    isPlanDuplexLocked
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : duplexSupported
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {isPlanDuplexLocked ? 'LOCKED' : duplexSupported ? 'ACTIVE' : 'PAUSED'}
                 </button>
               </div>
             </div>
@@ -2673,17 +2723,24 @@ export default function AdminPage() {
                     Printer Supports Double-Sided (Duplex)
                   </span>
                   <span className="text-[10px] text-blue-700 block">
-                    Shows 1-Sided / 2-Sided option to customers on Kiosk
+                    {isPlanDuplexLocked
+                      ? '🔒 Locked by Super Admin Plan'
+                      : 'Shows 1-Sided / 2-Sided & Front+Back A4 option on Kiosk'}
                   </span>
                 </div>
                 <button
                   type="button"
+                  disabled={isPlanDuplexLocked}
                   onClick={() => setDuplexSupported(!duplexSupported)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    duplexSupported ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
+                    isPlanDuplexLocked
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : duplexSupported
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'bg-slate-200 text-slate-600'
                   }`}
                 >
-                  {duplexSupported ? 'YES (ON)' : 'NO (1-SIDE ONLY)'}
+                  {isPlanDuplexLocked ? 'LOCKED' : duplexSupported ? 'YES (ON)' : 'NO (1-SIDE ONLY)'}
                 </button>
               </div>
 

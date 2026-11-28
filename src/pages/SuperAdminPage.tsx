@@ -48,7 +48,8 @@ import {
   UserSquare,
   Camera,
   UploadCloud,
-  QrCode
+  QrCode,
+  Layers
 } from 'lucide-react';
 
 interface ShopTenant {
@@ -87,10 +88,12 @@ interface ShopTenant {
   bank_account_number?: string | null;
   bank_ifsc?: string | null;
   daily_statement_enabled?: boolean;
+  duplex_supported?: boolean;
   // Plan-Based Feature Controls
   plan_id_card_allowed?: boolean;
   plan_passport_allowed?: boolean;
   plan_scan_pdf_allowed?: boolean;
+  plan_duplex_allowed?: boolean;
   // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
@@ -194,6 +197,17 @@ const COMMON_PRINTERS = [
 
 function createStandeeToken(): string {
   return `qr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+}
+
+function getDefaultPlanEntitlements(planSlug?: string) {
+  const slug = String(planSlug || '').toLowerCase();
+  const isPremiumTier = slug.includes('year') || slug.includes('pro');
+  return {
+    plan_id_card_allowed: isPremiumTier,
+    plan_passport_allowed: isPremiumTier,
+    plan_scan_pdf_allowed: true,
+    plan_duplex_allowed: true
+  };
 }
 
 export const SuperAdminPage: React.FC = () => {
@@ -602,6 +616,7 @@ export const SuperAdminPage: React.FC = () => {
 
   const openManageModal = (shop: ShopTenant) => {
     const savedPrinter = shop.target_printer_name || 'Microsoft Print to PDF';
+    const planDefaults = getDefaultPlanEntitlements(shop.selected_plan);
     setIsCustomPrinterModal(Boolean(savedPrinter && !COMMON_PRINTERS.includes(savedPrinter)));
     setEditingShop({
       ...shop,
@@ -623,9 +638,11 @@ export const SuperAdminPage: React.FC = () => {
       bank_account_number: shop.bank_account_number ?? '',
       bank_ifsc: shop.bank_ifsc ?? '',
       daily_statement_enabled: shop.daily_statement_enabled ?? true,
-      plan_id_card_allowed: shop.plan_id_card_allowed ?? true,
-      plan_passport_allowed: shop.plan_passport_allowed ?? true,
-      plan_scan_pdf_allowed: shop.plan_scan_pdf_allowed ?? true,
+      duplex_supported: shop.duplex_supported ?? true,
+      plan_id_card_allowed: shop.plan_id_card_allowed ?? planDefaults.plan_id_card_allowed,
+      plan_passport_allowed: shop.plan_passport_allowed ?? planDefaults.plan_passport_allowed,
+      plan_scan_pdf_allowed: shop.plan_scan_pdf_allowed ?? planDefaults.plan_scan_pdf_allowed,
+      plan_duplex_allowed: shop.plan_duplex_allowed ?? planDefaults.plan_duplex_allowed,
       qr_only_enabled: shop.qr_only_enabled ?? false,
       scan_session_minutes: shop.scan_session_minutes ?? 10,
       qr_scan_token: shop.qr_scan_token ?? createStandeeToken(),
@@ -674,6 +691,7 @@ export const SuperAdminPage: React.FC = () => {
       const shortUsername = slug.split('-')[0] || slug;
       const initialDays = inq.selected_plan === 'trial_14' ? 14 : inq.selected_plan === 'yearly' ? 365 : 7;
       const initialQrToken = createStandeeToken();
+      const planDefaults = getDefaultPlanEntitlements(inq.selected_plan);
 
       const { data: newShop, error: shopErr } = await supabase
         .from('shops')
@@ -691,7 +709,7 @@ export const SuperAdminPage: React.FC = () => {
 
       if (shopErr) throw shopErr;
 
-      // Enable QR-Only mode by default on newly created shops (safe if optional columns not migrated yet)
+      // Enable QR-Only mode & plan-tier feature entitlements on newly created shops (safe if optional columns not migrated yet)
       try {
         await supabase
           .from('shops')
@@ -700,7 +718,12 @@ export const SuperAdminPage: React.FC = () => {
             scan_session_minutes: 10,
             qr_scan_token: initialQrToken,
             max_pages_per_session: 50,
-            max_copies_per_session: 10
+            max_copies_per_session: 10,
+            plan_id_card_allowed: planDefaults.plan_id_card_allowed,
+            plan_passport_allowed: planDefaults.plan_passport_allowed,
+            plan_scan_pdf_allowed: planDefaults.plan_scan_pdf_allowed,
+            plan_duplex_allowed: planDefaults.plan_duplex_allowed,
+            duplex_supported: planDefaults.plan_duplex_allowed
           })
           .eq('id', newShop.id);
       } catch {
@@ -852,6 +875,7 @@ export const SuperAdminPage: React.FC = () => {
     try {
       const cleanPairingCode = (editingShop.pairing_code || '').trim();
       const isNowActive = editingShop.subscription_status !== 'suspended';
+      const allowDuplex = Boolean(editingShop.plan_duplex_allowed ?? true);
 
       await supabase.from('shops').update({
         name: editingShop.name, phone: editingShop.phone, owner_email: editingShop.owner_email,
@@ -862,6 +886,7 @@ export const SuperAdminPage: React.FC = () => {
         selected_plan: editingShop.selected_plan, subscription_days: Number(editingShop.subscription_days || 7),
         approved_at: isNowActive ? new Date().toISOString() : editingShop.approved_at,
         auto_delete_hours: Number(editingShop.auto_delete_hours || 24), is_accepting_orders: isNowActive,
+        duplex_supported: allowDuplex ? (editingShop.duplex_supported ?? true) : false,
         download_count: Number(editingShop.download_count ?? 0), max_downloads: Number(editingShop.max_downloads ?? 3),
         download_allowed: Boolean(editingShop.download_allowed ?? true), download_requested: Boolean(editingShop.download_requested ?? false),
         admin_message: editingShop.admin_message?.trim() || null, targeted_message: editingShop.targeted_message?.trim() || null,
@@ -878,6 +903,7 @@ export const SuperAdminPage: React.FC = () => {
           plan_id_card_allowed: Boolean(editingShop.plan_id_card_allowed ?? true),
           plan_passport_allowed: Boolean(editingShop.plan_passport_allowed ?? true),
           plan_scan_pdf_allowed: Boolean(editingShop.plan_scan_pdf_allowed ?? true),
+          plan_duplex_allowed: allowDuplex,
           photo_printer_name: editingShop.photo_printer_name?.trim() || null
         }).eq('id', editingShop.id);
       } catch {
@@ -2656,11 +2682,29 @@ export const SuperAdminPage: React.FC = () => {
 
               {/* PLAN-BASED KIOSK FEATURE CONTROLS */}
               <div className="p-3 bg-purple-950/20 border border-purple-800/40 rounded-2xl space-y-2">
-                <span className="text-[11px] font-extrabold text-purple-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                  Plan-Based Kiosk Feature Access (Super Admin Control)
-                </span>
-                <div className="grid grid-cols-3 gap-2 text-[10px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-purple-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                    Plan & Favor Feature Access (Super Admin Control)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const defs = getDefaultPlanEntitlements(editingShop.selected_plan);
+                      setEditingShop({
+                        ...editingShop,
+                        plan_id_card_allowed: defs.plan_id_card_allowed,
+                        plan_passport_allowed: defs.plan_passport_allowed,
+                        plan_scan_pdf_allowed: defs.plan_scan_pdf_allowed,
+                        plan_duplex_allowed: defs.plan_duplex_allowed
+                      });
+                    }}
+                    className="px-2 py-0.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-[9px] font-bold transition"
+                  >
+                    Sync to Plan Tier
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
                   <button
                     type="button"
                     onClick={() => setEditingShop({ ...editingShop, plan_id_card_allowed: !(editingShop.plan_id_card_allowed ?? true) })}
@@ -2701,6 +2745,20 @@ export const SuperAdminPage: React.FC = () => {
                     <UploadCloud className="w-3.5 h-3.5" />
                     <span>Scan & PDF</span>
                     <span className="uppercase">{(editingShop.plan_scan_pdf_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_duplex_allowed: !(editingShop.plan_duplex_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_duplex_allowed ?? true)
+                        ? 'bg-blue-600/30 border-blue-400 text-blue-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>2-Sided Duplex</span>
+                    <span className="uppercase">{(editingShop.plan_duplex_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
                   </button>
                 </div>
               </div>
@@ -2931,7 +2989,16 @@ export const SuperAdminPage: React.FC = () => {
                       onChange={(e) => {
                         const val = e.target.value;
                         const days = val === 'starter_yearly' ? 365 : val === 'trial_14' ? 14 : 30;
-                        setEditingShop({ ...editingShop, selected_plan: val, subscription_days: days });
+                        const defs = getDefaultPlanEntitlements(val);
+                        setEditingShop({
+                          ...editingShop,
+                          selected_plan: val,
+                          subscription_days: days,
+                          plan_id_card_allowed: defs.plan_id_card_allowed,
+                          plan_passport_allowed: defs.plan_passport_allowed,
+                          plan_scan_pdf_allowed: defs.plan_scan_pdf_allowed,
+                          plan_duplex_allowed: defs.plan_duplex_allowed
+                        });
                       }}
                       className="w-full bg-slate-950 border border-emerald-800/60 rounded-xl px-3 py-2 text-white outline-none font-bold"
                     >

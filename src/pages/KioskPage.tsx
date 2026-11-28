@@ -103,7 +103,15 @@ interface ShopConfig {
   max_copies_per_session?: number | null;
 }
 
-type ImageLayoutType = 'fit_a4' | 'id_card' | 'half_a4' | 'grid_4' | 'actual_size' | 'passport_4' | 'passport_8';
+type ImageLayoutType =
+  | 'fit_a4'
+  | 'duplex_a4'
+  | 'id_card'
+  | 'half_a4'
+  | 'grid_4'
+  | 'actual_size'
+  | 'passport_4'
+  | 'passport_8';
 type ServiceCategory = 'document' | 'id_card' | 'photo' | 'scanner' | null;
 
 interface UploadedItem {
@@ -158,7 +166,7 @@ const KIOSK_TEXTS = {
     scanRevokedDesc: 'The shop counter rotated its QR code. Scan the current standee at the counter.',
     servicesTitle: 'What would you like to print?',
     docPrintTitle: 'Document / PDF',
-    docPrintSub: 'Normal PDF or 2 Photos on 1 A4',
+    docPrintSub: 'Normal PDF or Front & Back A4',
     idPrintTitle: 'ID Card (2-in-1)',
     idPrintSub: 'Front + Back on 1 Sheet',
     photoPrintTitle: 'Passport Photo',
@@ -210,7 +218,7 @@ const KIOSK_TEXTS = {
     scanRevokedDesc: 'കൗണ്ടറിലെ QR കോഡ് പുതുക്കിയിട്ടുണ്ട്. ദയവായി നിലവിലുള്ള QR സ്കാൻ ചെയ്യുക.',
     servicesTitle: 'നിങ്ങൾക്ക് എന്താണ് പ്രിന്റ് ചെയ്യേണ്ടത്?',
     docPrintTitle: 'ഡോക്യുമെന്റ് / PDF',
-    docPrintSub: 'സാധാരണ PDF അല്ലെങ്കിൽ 2 ഫോട്ടോ 1 A4-ൽ',
+    docPrintSub: 'സാധാരണ PDF അല്ലെങ്കിൽ 2-വശം A4',
     idPrintTitle: 'ഐഡി കാർഡ് (2-in-1)',
     idPrintSub: 'മുൻവശവും പിൻവശവും 1 ഷീറ്റിൽ',
     photoPrintTitle: 'പാസ്‌പോർട്ട് ഫോട്ടോ',
@@ -508,6 +516,27 @@ async function convertJpegBlobToA4PdfBlob(
   }
 
   return buildA4PdfFromJpegBytesPureJs(rawBytes, imgWidth, imgHeight);
+}
+
+async function convertMultiJpegBlobsToA4PdfBlob(jpegBlobs: Blob[]): Promise<Blob> {
+  if (jpegBlobs.length === 1) {
+    return convertJpegBlobToA4PdfBlob(jpegBlobs[0], A4_300DPI_PX.w, A4_300DPI_PX.h);
+  }
+  const PDFLib = await loadPdfLibAsset();
+  if (!PDFLib || !PDFLib.PDFDocument) {
+    throw new Error('PDF engine not loaded for 2-sided A4 document.');
+  }
+  const pdfDoc = await PDFLib.PDFDocument.create();
+  const pageW = 595.28;
+  const pageH = 841.89;
+  for (const jBlob of jpegBlobs) {
+    const rawBytes = new Uint8Array(await jBlob.arrayBuffer());
+    const page = pdfDoc.addPage([pageW, pageH]);
+    const jpgImage = await pdfDoc.embedJpg(rawBytes);
+    page.drawImage(jpgImage, { x: 0, y: 0, width: pageW, height: pageH });
+  }
+  const pdfBytes = await pdfDoc.save();
+  return new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
 }
 
 async function rotateImageFilePhysically(sourceFile: File | Blob, deg: number, fileName: string): Promise<File> {
@@ -810,6 +839,7 @@ export default function KioskPage() {
   const [lastEditedItemId, setLastEditedItemId] = useState<string | null>(null);
 
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const previewBackCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     loadCropperAssets();
@@ -1172,11 +1202,13 @@ export default function KioskPage() {
     }
 
     if (newImageItems.length >= 2 && (selectedServiceCategory === 'id_card' || selectedServiceCategory === 'document')) {
-      const targetLayout: ImageLayoutType = selectedServiceCategory === 'id_card' ? 'id_card' : 'half_a4';
+      const targetLayout: ImageLayoutType = selectedServiceCategory === 'id_card' ? 'id_card' : 'duplex_a4';
       const pairedItem: UploadedItem = {
         ...newImageItems[0],
         backOriginalFile: newImageItems[1].originalFile,
         hasBackImage: true,
+        isDoubleSided: targetLayout === 'duplex_a4',
+        pages: targetLayout === 'duplex_a4' ? 2 : 1,
         layoutMode: targetLayout
       };
       const extraImages = newImageItems.slice(2);
@@ -1218,7 +1250,7 @@ export default function KioskPage() {
     setFrontRotation(0);
 
     let resolvedBack = preloadedBackFile !== undefined ? preloadedBackFile : item.backOriginalFile || null;
-    if (!resolvedBack && (initialLayout === 'id_card' || initialLayout === 'half_a4')) {
+    if (!resolvedBack && (initialLayout === 'id_card' || initialLayout === 'half_a4' || initialLayout === 'duplex_a4')) {
       const candidate = items.find(
         (other) =>
           other.id !== item.id &&
@@ -1258,7 +1290,7 @@ export default function KioskPage() {
     setCroppedBackBlob(null);
 
     let nextBack = backFile;
-    if ((layout === 'id_card' || layout === 'half_a4') && !nextBack && editingItem) {
+    if ((layout === 'id_card' || layout === 'half_a4' || layout === 'duplex_a4') && !nextBack && editingItem) {
       const candidate = items.find(
         (other) =>
           other.id !== editingItem.id &&
@@ -1400,7 +1432,7 @@ export default function KioskPage() {
       setCropAppliedToast(
         lang === 'en' ? '✅ Top / Front crop saved!' : '✅ മുൻവശം / മുകളിലെ ഭാഗം ക്രോപ്പ് സേവ് ചെയ്തു!'
       );
-      if ((studioLayout === 'id_card' || studioLayout === 'half_a4') && backFile && !croppedBackBlob) {
+      if ((studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && backFile && !croppedBackBlob) {
         setTimeout(() => setActiveCropSide('back'), 350);
       }
     } else {
@@ -1628,14 +1660,42 @@ export default function KioskPage() {
       try {
         await composeA4SheetOnCanvas(
           canvas,
-          studioLayout,
+          studioLayout === 'duplex_a4' ? 'fit_a4' : studioLayout,
           croppedFrontBlob || frontFile,
-          backFile ? croppedBackBlob || backFile : null,
+          studioLayout === 'duplex_a4' ? null : backFile ? croppedBackBlob || backFile : null,
           Boolean(croppedFrontBlob),
           Boolean(croppedBackBlob),
           frontRotation,
           backRotation
         );
+
+        if (studioLayout === 'duplex_a4' && previewBackCanvasRef.current) {
+          const backCanvas = previewBackCanvasRef.current;
+          backCanvas.width = 420;
+          backCanvas.height = 594;
+          const bCtx = backCanvas.getContext('2d');
+          if (bCtx) {
+            if (backFile) {
+              await composeA4SheetOnCanvas(
+                backCanvas,
+                'fit_a4',
+                croppedBackBlob || backFile,
+                null,
+                Boolean(croppedBackBlob),
+                false,
+                backRotation,
+                0
+              );
+            } else {
+              bCtx.fillStyle = '#ffffff';
+              bCtx.fillRect(0, 0, backCanvas.width, backCanvas.height);
+              bCtx.fillStyle = '#94a3b8';
+              bCtx.font = 'bold 13px sans-serif';
+              bCtx.textAlign = 'center';
+              bCtx.fillText('2. Back Side (Optional)', backCanvas.width / 2, backCanvas.height / 2);
+            }
+          }
+        }
         if (!active) return;
       } catch (err) {
         console.error('Preview render error:', err);
@@ -1685,23 +1745,48 @@ export default function KioskPage() {
 
       await composeA4SheetOnCanvas(
         hiCanvas,
-        studioLayout,
+        studioLayout === 'duplex_a4' ? 'fit_a4' : studioLayout,
         finalFrontBlob || frontFile,
-        backFile ? finalBackBlob || backFile : null,
+        studioLayout === 'duplex_a4' ? null : backFile ? finalBackBlob || backFile : null,
         Boolean(finalFrontBlob),
         Boolean(finalBackBlob),
         frontRotation,
         backRotation
       );
 
-      const jpegBlob: Blob = await new Promise((resolve, reject) => {
+      const frontJpegBlob: Blob = await new Promise((resolve, reject) => {
         hiCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Blob failed'))), 'image/jpeg', 0.93);
       });
 
-      const pdfBlob = await convertJpegBlobToA4PdfBlob(jpegBlob, A4_300DPI_PX.w, A4_300DPI_PX.h);
+      const pageBlobs: Blob[] = [frontJpegBlob];
+      const isDuplexPair = studioLayout === 'duplex_a4' && Boolean(backFile);
+
+      if (isDuplexPair && backFile) {
+        const backCanvas = document.createElement('canvas');
+        backCanvas.width = A4_300DPI_PX.w;
+        backCanvas.height = A4_300DPI_PX.h;
+        await composeA4SheetOnCanvas(
+          backCanvas,
+          'fit_a4',
+          finalBackBlob || backFile,
+          null,
+          Boolean(finalBackBlob),
+          false,
+          backRotation,
+          0
+        );
+        const backJpegBlob: Blob = await new Promise((resolve, reject) => {
+          backCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Back blob failed'))), 'image/jpeg', 0.93);
+        });
+        pageBlobs.push(backJpegBlob);
+      }
+
+      const pdfBlob = await convertMultiJpegBlobsToA4PdfBlob(pageBlobs);
       const baseName = frontFile.name.replace(/\.[^/.]+$/, '');
       const layoutTag =
-        studioLayout === 'id_card'
+        studioLayout === 'duplex_a4'
+          ? 'Front_Back_2Sided_A4'
+          : studioLayout === 'id_card'
           ? 'ID_Card_2in1_A4'
           : studioLayout === 'passport_4'
           ? 'Passport_4_A4'
@@ -1723,7 +1808,8 @@ export default function KioskPage() {
         name: frontFile.name,
         size: composedPdfFile.size,
         layoutMode: studioLayout,
-        pages: 1,
+        pages: isDuplexPair ? 2 : 1,
+        isDoubleSided: isDuplexPair ? true : editingItem.isDoubleSided,
         hasBackImage: Boolean(backFile)
       });
 
@@ -1902,7 +1988,7 @@ export default function KioskPage() {
         let fileToUpload = item.file;
 
         if (item.fileKind === 'pdf') {
-          if (item.layoutMode !== 'fit_a4' || item.pageRangeText.trim() !== '') {
+          if ((item.layoutMode !== 'fit_a4' && item.layoutMode !== 'duplex_a4') || item.pageRangeText.trim() !== '') {
             const pages = parsePageRange(item.pageRangeText, item.totalPdfPages);
             const perSheet: 1 | 2 | 4 =
               item.layoutMode === 'grid_4' ? 4 : item.layoutMode === 'half_a4' ? 2 : 1;
@@ -1923,9 +2009,9 @@ export default function KioskPage() {
             c.height = A4_300DPI_PX.h;
             await composeA4SheetOnCanvas(
               c,
-              item.layoutMode,
+              item.layoutMode === 'duplex_a4' ? 'fit_a4' : item.layoutMode,
               item.croppedFrontBlob || item.originalFile,
-              item.backOriginalFile ? item.croppedBackBlob || item.backOriginalFile : null,
+              item.layoutMode === 'duplex_a4' ? null : item.backOriginalFile ? item.croppedBackBlob || item.backOriginalFile : null,
               Boolean(item.croppedFrontBlob),
               Boolean(item.croppedBackBlob),
               0,
@@ -1935,7 +2021,27 @@ export default function KioskPage() {
               c.toBlob((b) => res(b), 'image/jpeg', 0.93)
             );
             if (jBlob) {
-              const pBlob = await convertJpegBlobToA4PdfBlob(jBlob, A4_300DPI_PX.w, A4_300DPI_PX.h);
+              const blobsToBuild: Blob[] = [jBlob];
+              if (item.layoutMode === 'duplex_a4' && item.backOriginalFile) {
+                const bc = document.createElement('canvas');
+                bc.width = A4_300DPI_PX.w;
+                bc.height = A4_300DPI_PX.h;
+                await composeA4SheetOnCanvas(
+                  bc,
+                  'fit_a4',
+                  item.croppedBackBlob || item.backOriginalFile,
+                  null,
+                  Boolean(item.croppedBackBlob),
+                  false,
+                  0,
+                  0
+                );
+                const bjBlob: Blob | null = await new Promise((res) =>
+                  bc.toBlob((b) => res(b), 'image/jpeg', 0.93)
+                );
+                if (bjBlob) blobsToBuild.push(bjBlob);
+              }
+              const pBlob = await convertMultiJpegBlobsToA4PdfBlob(blobsToBuild);
               fileToUpload = new File(
                 [pBlob],
                 `${item.name.replace(/\.[^/.]+$/, '')}_A4.pdf`,
@@ -1962,7 +2068,9 @@ export default function KioskPage() {
 
         const itemTotal = Number(calculateItemPrice(item).toFixed(2));
         const displayDocName =
-          item.fileKind === 'image' && item.layoutMode === 'id_card'
+          item.fileKind === 'image' && item.layoutMode === 'duplex_a4'
+            ? `[Front+Back-2Sided] ${item.name}`
+            : item.fileKind === 'image' && item.layoutMode === 'id_card'
             ? `[ID-2in1] ${item.name}`
             : item.fileKind === 'image' && item.layoutMode === 'passport_4'
             ? `[Passport-4] ${item.name}`
@@ -2267,7 +2375,9 @@ export default function KioskPage() {
   const isScanPdfEnabled = shop?.scan_pdf_enabled !== false;
 
   const activeLayoutSpec =
-    studioLayout === 'id_card'
+    studioLayout === 'duplex_a4'
+      ? { label: 'Front + Back A4 (2-Sided Sheet)', sizeMm: '210×297mm × 2 Sides' }
+      : studioLayout === 'id_card'
       ? backFile
         ? LAYOUTS.id_card_pair
         : LAYOUTS.id_card_single
@@ -2605,6 +2715,11 @@ export default function KioskPage() {
                                       <strong className="text-emerald-700">
                                         {sheetsCount} A4 {sheetsCount === 1 ? 'Sheet' : 'Sheets'}
                                       </strong>
+                                      {item.layoutMode === 'duplex_a4' && (
+                                        <span className="ml-1.5 text-teal-700 font-bold">
+- Front + Back A4 (2-Sided)
+                                        </span>
+                                      )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
 - ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
@@ -2971,8 +3086,23 @@ export default function KioskPage() {
                 }`}
               >
                 <span className="font-extrabold block text-[11px]">📄 Full A4 Sheet</span>
-                <span className="text-[10px] opacity-85 block">No Paper Waste</span>
+                <span className="text-[10px] opacity-85 block">1-Sided Full Page</span>
               </button>
+
+              {isDuplexSupported && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectStudioLayout('duplex_a4')}
+                  className={`p-2.5 rounded-2xl border text-left transition ${
+                    studioLayout === 'duplex_a4'
+                      ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="font-extrabold block text-[11px]">🔄 Front & Back A4</span>
+                  <span className="text-[10px] opacity-85 block">2-Sided Duplex Print</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -2997,10 +3127,10 @@ export default function KioskPage() {
                 }`}
               >
                 <span className="font-extrabold block text-[11px]">🪪 ID Card (2-in-1)</span>
-                <span className="text-[10px] opacity-85 block">85.6×54mm Front + Back</span>
+                <span className="text-[10px] opacity-85 block">85.6×54mm Same Side</span>
               </button>
 
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="col-span-2 grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleSelectStudioLayout('passport_4')}
@@ -3010,8 +3140,8 @@ export default function KioskPage() {
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="font-extrabold block text-[11px]">4 Photos</span>
-                  <span className="text-[9px] opacity-85 block">35×45mm</span>
+                  <span className="font-extrabold block text-[11px]">📸 4 Passport Photos</span>
+                  <span className="text-[9px] opacity-85 block">35×45mm on 1 A4</span>
                 </button>
 
                 <button
@@ -3023,8 +3153,8 @@ export default function KioskPage() {
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="font-extrabold block text-[11px]">8 Photos</span>
-                  <span className="text-[9px] opacity-85 block">35×45mm</span>
+                  <span className="font-extrabold block text-[11px]">📸 8 Passport Photos</span>
+                  <span className="text-[9px] opacity-85 block">35×45mm on 1 A4</span>
                 </button>
               </div>
             </div>
@@ -3041,9 +3171,9 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-1. {studioLayout === 'half_a4' ? 'Top Photo' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
-                  {(studioLayout === 'id_card' || studioLayout === 'half_a4') && (
+                  {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
                       type="button"
                       onClick={() => handleSwitchCropSideTab('back')}
@@ -3053,7 +3183,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-2. {studioLayout === 'half_a4' ? 'Bottom Photo' : 'Back'}{' '}
+2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3160,12 +3290,33 @@ export default function KioskPage() {
 
             <div className="bg-slate-200/80 p-3 rounded-2xl flex flex-col items-center">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
-                A4 Sheet Preview (1 Sheet)
+                {studioLayout === 'duplex_a4'
+                  ? 'A4 Duplex Preview (Front & Back of 1 Sheet)'
+                  : 'A4 Sheet Preview (1 Sheet)'}
               </span>
-              <canvas
-                ref={previewCanvasRef}
-                className="w-36 aspect-[210/297] bg-white shadow-md rounded border border-slate-300"
-              />
+              {studioLayout === 'duplex_a4' ? (
+                <div className="flex items-center justify-center gap-3">
+                  <div className="flex flex-col items-center gap-1">
+                    <canvas
+                      ref={previewCanvasRef}
+                      className="w-28 aspect-[210/297] bg-white shadow-md rounded border border-slate-300"
+                    />
+                    <span className="text-[9px] font-extrabold text-slate-600">Side 1 (Front)</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <canvas
+                      ref={previewBackCanvasRef}
+                      className="w-28 aspect-[210/297] bg-white shadow-md rounded border border-slate-300"
+                    />
+                    <span className="text-[9px] font-extrabold text-slate-600">Side 2 (Back)</span>
+                  </div>
+                </div>
+              ) : (
+                <canvas
+                  ref={previewCanvasRef}
+                  className="w-36 aspect-[210/297] bg-white shadow-md rounded border border-slate-300"
+                />
+              )}
             </div>
 
             <input
@@ -3235,7 +3386,7 @@ export default function KioskPage() {
                 </div>
               </div>
 
-              {(studioLayout === 'id_card' || studioLayout === 'half_a4') && (
+              {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
 2. {backFile ? backFile.name : 'Optional 2nd Photo'}

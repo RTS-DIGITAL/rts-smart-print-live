@@ -314,6 +314,17 @@ function generateStandeeToken(): string {
   return `qr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 }
 
+const sortPricingRules = (rules: PricingRule[]) => {
+  const paperOrder: Record<string, number> = { A4: 1, Letter: 2, Legal: 3 };
+  return [...rules].sort((a, b) => {
+    const pDiff = (paperOrder[a.paper_size] || 99) - (paperOrder[b.paper_size] || 99);
+    if (pDiff !== 0) return pDiff;
+    const dDiff = Number(a.is_double_sided) - Number(b.is_double_sided);
+    if (dDiff !== 0) return dDiff;
+    return Number(a.is_color) - Number(b.is_color);
+  });
+};
+
 export default function AdminPage() {
   const { shopSlug } = useParams<{ shopSlug: string }>();
   const activeSlug = shopSlug || DEFAULT_SHOP_SLUG;
@@ -700,9 +711,9 @@ export default function AdminPage() {
           .from('pricing_rules')
           .select('*')
           .eq('shop_id', shopRes.id);
-        if (updatedPricing) setPricing(updatedPricing);
+        if (updatedPricing) setPricing(sortPricingRules(updatedPricing));
       } else {
-        setPricing(existing);
+        setPricing(sortPricingRules(existing));
       }
 
       // Load Live Subscription Plans for Upgrade Modal

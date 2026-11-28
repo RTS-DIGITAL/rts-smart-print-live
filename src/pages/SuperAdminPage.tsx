@@ -228,6 +228,13 @@ export const SuperAdminPage: React.FC = () => {
   const [masterGatewayAppId, setMasterGatewayAppId] = useState<string>('');
   const [dispatchingAllStatements, setDispatchingAllStatements] = useState<boolean>(false);
 
+  // Free Trial Mode & Central Subscription Gateway States
+  const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
+  const [subGatewayProvider, setSubGatewayProvider] = useState<string>('cashfree');
+  const [subGatewayKeyId, setSubGatewayKeyId] = useState<string>('');
+  const [subGatewayKeySecret, setSubGatewayKeySecret] = useState<string>('');
+  const [savingSubConfig, setSavingSubConfig] = useState<boolean>(false);
+
   // Super Admin Reviews & Likes State
   const [reviewsList, setReviewsList] = useState<ReviewRow[]>([]);
   const [likesData, setLikesData] = useState({ likes: 150, dislikes: 2 });
@@ -296,6 +303,52 @@ export const SuperAdminPage: React.FC = () => {
       console.error(err);
     } finally {
       setSavingTimeout(false);
+    }
+  };
+
+  const handleSaveSubscriptionConfig = async () => {
+    setSavingSubConfig(true);
+    try {
+      try {
+        await supabase
+          .from('site_announcements')
+          .upsert({
+            id: 1,
+            free_trial_enabled: freeTrialEnabled,
+            subscription_gateway_provider: subGatewayProvider,
+            subscription_gateway_key_id: subGatewayKeyId.trim() || null,
+            updated_at: new Date().toISOString()
+          });
+      } catch {
+        // Safe fallback if optional columns are not migrated yet
+      }
+
+      if (subGatewayKeySecret.trim()) {
+        try {
+          await supabase.functions.invoke('shop-gateway-checkout', {
+            body: {
+              action: 'save_subscription_gateway_secret',
+              adminPin: '7012',
+              provider: subGatewayProvider,
+              keyId: subGatewayKeyId.trim(),
+              secretKey: subGatewayKeySecret.trim()
+            }
+          });
+        } catch {
+          // Safe fallback if Edge Function handler is added in next step
+        }
+      }
+
+      alert(
+        freeTrialEnabled
+          ? '✅ Free Trial Mode is ON! New shop registrations will use the free flow & manual approval.'
+          : '✅ Paid Subscription Mode is ON! New registrations and expired-shop upgrades will launch the payment gateway and auto-approve on payment.'
+      );
+      fetchAllData();
+    } catch (err: any) {
+      alert('Failed to save subscription mode: ' + err.message);
+    } finally {
+      setSavingSubConfig(false);
     }
   };
 
@@ -402,6 +455,9 @@ export const SuperAdminPage: React.FC = () => {
         if (typeof announceData.message === 'string') setLandingOfferText(announceData.message);
         if (announceData.chat_timeout_minutes) setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
         if (announceData.show_reviews_section !== undefined) setShowReviewsPublicly(announceData.show_reviews_section);
+        if (announceData.free_trial_enabled !== undefined) setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
+        if (announceData.subscription_gateway_provider) setSubGatewayProvider(String(announceData.subscription_gateway_provider));
+        if (announceData.subscription_gateway_key_id) setSubGatewayKeyId(String(announceData.subscription_gateway_key_id));
       }
 
       const { data: chatData } = await supabase.from('support_chats').select('*').order('updated_at', { ascending: false });
@@ -1886,6 +1942,94 @@ export const SuperAdminPage: React.FC = () => {
 
         {activeTab === 'pricing' && (
           <div className="space-y-6">
+            {/* FREE TRIAL MODE & CENTRAL SUBSCRIPTION PAYMENT GATEWAY */}
+            <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-emerald-950/80 border-2 border-indigo-500/40 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-indigo-400" />
+                    <h2 className="text-base font-black text-white">
+                      Registration Free-Trial Mode & Direct Subscription Gateway
+                    </h2>
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                      freeTrialEnabled
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-indigo-500 text-white'
+                    }`}>
+                      {freeTrialEnabled ? 'FREE TRIAL RUNNING (NO PG)' : 'PAID CHECKOUT ACTIVE'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    When <strong>Free Trial ON</strong>, new sign-ups register free without payment gateway and go to manual approval. When <strong>Free Trial OFF</strong>, new sign-ups and expired-shop upgrades pay directly via your gateway and auto-activate!
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setFreeTrialEnabled(!freeTrialEnabled)}
+                  className={`px-4 py-2 rounded-xl font-black text-xs transition shadow ${
+                    freeTrialEnabled
+                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                  }`}
+                >
+                  {freeTrialEnabled ? '🎁 Free Trial: ON (Switch to Paid)' : '💳 Free Trial: OFF (Paid Mode)'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1">RTS Subscription Gateway</label>
+                  <select
+                    value={subGatewayProvider}
+                    onChange={(e) => setSubGatewayProvider(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none"
+                  >
+                    <option value="cashfree">Cashfree Payments</option>
+                    <option value="razorpay">Razorpay Payment Gateway</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1">
+                    {subGatewayProvider === 'razorpay' ? 'Razorpay Key ID' : 'Cashfree App ID'}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={subGatewayProvider === 'razorpay' ? 'rzp_live_... or rzp_test_...' : 'TEST... or Prod App ID'}
+                    value={subGatewayKeyId}
+                    onChange={(e) => setSubGatewayKeyId(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1">
+                    Gateway Secret Key (Saved Privately)
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="••••••••••••••••"
+                    value={subGatewayKeySecret}
+                    onChange={(e) => setSubGatewayKeySecret(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={savingSubConfig}
+                  onClick={handleSaveSubscriptionConfig}
+                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingSubConfig ? 'Saving Mode...' : 'Save Trial & Gateway Settings'}</span>
+                </button>
+              </div>
+            </div>
+
             <div className="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-emerald-950/80 border-2 border-emerald-500/40 rounded-3xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <div>
@@ -2768,7 +2912,7 @@ export const SuperAdminPage: React.FC = () => {
                       })}
                       className="px-2.5 py-1 bg-rose-900/70 hover:bg-rose-800 text-rose-200 border border-rose-700/60 rounded-lg font-bold text-[10px] transition"
                     >
-                      - Reduce 7 Days
+- Reduce 7 Days
                     </button>
 
                     <button

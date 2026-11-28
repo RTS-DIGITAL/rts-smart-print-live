@@ -1977,11 +1977,13 @@ export default function KioskPage() {
       const targetStatus = isGatewayVerified || isAutoPilot ? 'paid' : 'pending';
 
       const orderNumber = `RTS-${Math.floor(100000 + Math.random() * 900000)}`;
-      const finalPaymentRef = isGatewayVerified
+      const basePaymentRef = isGatewayVerified
         ? `${activeGatewayProvider.toUpperCase()}_${verifiedGatewayPaymentId}`
         : isCashMode
         ? 'CASH_AT_COUNTER'
         : utrNumber || 'UPI_SUBMITTED';
+      const finalPaymentRef =
+        items.length > 1 ? `${basePaymentRef}_${orderNumber}` : basePaymentRef;
 
       for (let idx = 0; idx < items.length; idx++) {
         const item = items[idx];
@@ -2067,6 +2069,8 @@ export default function KioskPage() {
         if (uploadError) throw uploadError;
 
         const itemTotal = Number(calculateItemPrice(item).toFixed(2));
+        const rowPaymentRef =
+          items.length > 1 ? `${finalPaymentRef}_${idx + 1}` : finalPaymentRef;
         const displayDocName =
           item.fileKind === 'image' && item.layoutMode === 'duplex_a4'
             ? `[Front+Back-2Sided] ${item.name}`
@@ -2097,7 +2101,7 @@ export default function KioskPage() {
             paper_size: item.paperSize,
             total_amount: itemTotal,
             status: targetStatus,
-            payment_ref: finalPaymentRef
+            payment_ref: rowPaymentRef
           }
         ]);
 

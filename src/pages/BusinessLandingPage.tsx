@@ -27,7 +27,9 @@ import {
   ThumbsUp,
   ThumbsDown,
   Star,
-  MessageSquare
+  MessageSquare,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -65,13 +67,72 @@ interface ReviewRow {
   created_at: string;
 }
 
+interface ProvisionedShopResult {
+  name: string;
+  slug: string;
+  adminUsername: string;
+  adminPin: string;
+  pairingCode: string;
+  kioskUrl: string;
+  adminUrl: string;
+  planLabel: string;
+  days: number;
+}
+
+const SITE_BASE_URL = "https://www.rtsprint.online";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
+const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
+const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   sender: 'bot',
   text: '👋 Namaskaram! Tap a quick topic below or connect with our Admin for live chat:'
 };
+
+function generateStandeeToken(): string {
+  return `qr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if ((window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector(`script[src="${RAZORPAY_JS_URL}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean((window as any).Razorpay)));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = RAZORPAY_JS_URL;
+    script.onload = () => resolve(Boolean((window as any).Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+function loadCashfreeScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if ((window as any).Cashfree) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector(`script[src="${CASHFREE_JS_URL}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean((window as any).Cashfree)));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = CASHFREE_JS_URL;
+    script.onload = () => resolve(Boolean((window as any).Cashfree));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 // Beautiful Malayalam Typography Fix: Note the extra line-breaks and non-breaking spaces for proper rendering
 const TEXTS = {
@@ -176,6 +237,8 @@ export const BusinessLandingPage: React.FC = () => {
   const [dbPlans, setDbPlans] = useState<PlatformPlan[]>([]);
   const [allPlansForForm, setAllPlansForForm] = useState<PlatformPlan[]>([]);
   const [superAdminAnnouncement, setSuperAdminAnnouncement] = useState<string>('');
+  const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
+  const [provisionedShop, setProvisionedShop] = useState<ProvisionedShopResult | null>(null);
   
   // Super Admin controlled states for Reviews/Likes section
   const [showReviewsSection, setShowReviewsSection] = useState<boolean>(true);
@@ -273,7 +336,7 @@ export const BusinessLandingPage: React.FC = () => {
     }
   }, [lang]);
 
-  // Load Plans, Super Admin Announcement, Likes & Approved Reviews
+  // Load Plans, Super Admin Announcement, Free Trial Flag, Likes & Approved Reviews
   const loadPlatformData = async () => {
     try {
       const { data, error } = await supabase
@@ -296,7 +359,7 @@ export const BusinessLandingPage: React.FC = () => {
 
       const { data: announceData } = await supabase
         .from('site_announcements')
-        .select('message, chat_timeout_minutes, show_reviews_section')
+        .select('message, chat_timeout_minutes, show_reviews_section, free_trial_enabled')
         .eq('id', 1)
         .maybeSingle();
 
@@ -308,6 +371,9 @@ export const BusinessLandingPage: React.FC = () => {
           setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
         }
         setShowReviewsSection(announceData.show_reviews_section ?? true);
+        if (announceData.free_trial_enabled !== undefined) {
+          setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
+        }
       }
 
       // Load Like / Dislike Counts
@@ -470,43 +536,319 @@ export const BusinessLandingPage: React.FC = () => {
     }
   ];
 
+  const getSelectedPlanAmountAndDays = () => {
+    const isYearly = formData.selectedPlan.toLowerCase().includes('year');
+    const isTrial = formData.selectedPlan.toLowerCase().includes('trial');
+    if (isTrial && freeTrialEnabled) {
+      return { amount: 0, days: Number(customTrialDays || 7), planLabel: `${customTrialDays}-Day Free Trial` };
+    }
+    if (isYearly) {
+      const numericYearly = Number(String(customYearly).replace(/[^0-9.]/g, '')) || 1499;
+      return { amount: numericYearly, days: 365, planLabel: 'Yearly Plan' };
+    }
+    const numericMonthly = Number(String(customMonthly).replace(/[^0-9.]/g, '')) || 199;
+    return { amount: numericMonthly, days: 30, planLabel: 'Monthly Plan' };
+  };
+
+  const finalizePaidShopProvisioning = async (paymentRef: string) => {
+    const planInfo = getSelectedPlanAmountAndDays();
+    const baseSlug =
+      formData.businessName.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') ||
+      `shop-${Math.floor(1000 + Math.random() * 9000)}`;
+    const uniqueSuffix = Math.floor(100 + Math.random() * 900);
+    const slug = `${baseSlug}-${uniqueSuffix}`;
+    const pairingCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const adminPin = Math.floor(100000 + Math.random() * 900000).toString();
+    const adminUsername = (baseSlug.split('-')[0] || baseSlug) + uniqueSuffix;
+    const qrToken = createStandeeToken();
+
+    const { data: createdShop, error: shopErr } = await supabase
+      .from('shops')
+      .insert([{
+        name: formData.businessName.trim(),
+        slug,
+        phone: formData.phone.trim(),
+        owner_email: formData.email.trim(),
+        subscription_status: 'active',
+        selected_plan: formData.selectedPlan,
+        subscription_days: planInfo.days,
+        is_accepting_orders: true,
+        require_payment: false,
+        target_printer_name: formData.printerModel.trim() || 'Microsoft Print to PDF',
+        counter_notice: 'Please collect your prints at the counter',
+        auto_delete_hours: 24,
+        is_pin_protected: false,
+        auto_print_enabled: true,
+        pairing_code: pairingCode,
+        admin_username: adminUsername,
+        admin_pin: adminPin,
+        approved_at: new Date().toISOString(),
+        download_count: 0,
+        max_downloads: 3,
+        download_allowed: true,
+        download_requested: false
+      }])
+      .select()
+      .single();
+
+    if (shopErr) throw shopErr;
+
+    try {
+      await supabase
+        .from('shops')
+        .update({
+          qr_only_enabled: true,
+          scan_session_minutes: 10,
+          qr_scan_token: qrToken,
+          max_pages_per_session: 50,
+          max_copies_per_session: 10,
+          plan_id_card_allowed: true,
+          plan_passport_allowed: true,
+          plan_scan_pdf_allowed: true
+        })
+        .eq('id', createdShop.id);
+    } catch {
+      // Safe fallback if optional columns not migrated yet
+    }
+
+    await supabase.from('shop_connector_keys').insert([{
+      shop_id: createdShop.id,
+      pairing_code: pairingCode,
+      is_active: true
+    }]);
+
+    await supabase.from('pricing_rules').insert([
+      { shop_id: createdShop.id, paper_size: 'A4', is_color: false, is_double_sided: false, price_per_page: 2.0 },
+      { shop_id: createdShop.id, paper_size: 'A4', is_color: false, is_double_sided: true, price_per_page: 3.5 },
+      { shop_id: createdShop.id, paper_size: 'A4', is_color: true, is_double_sided: false, price_per_page: 10.0 },
+      { shop_id: createdShop.id, paper_size: 'A4', is_color: true, is_double_sided: true, price_per_page: 18.0 },
+      { shop_id: createdShop.id, paper_size: 'Letter', is_color: false, is_double_sided: false, price_per_page: 2.0 },
+      { shop_id: createdShop.id, paper_size: 'Legal', is_color: false, is_double_sided: false, price_per_page: 3.0 }
+    ]);
+
+    await supabase.from('shop_inquiries').insert([{
+      business_name: formData.businessName.trim(),
+      owner_name: formData.ownerName.trim(),
+      phone: formData.phone.trim(),
+      email: formData.email.trim(),
+      city: formData.city.trim(),
+      selected_plan: formData.selectedPlan,
+      printer_model: formData.printerModel.trim(),
+      message: `${formData.message || ''} [PAID: ${paymentRef} — ₹${planInfo.amount}]`.trim(),
+      status: 'approved'
+    }]);
+
+    const adminUrl = `${SITE_BASE_URL}/shop/${slug}/admin`;
+    const kioskUrl = `${SITE_BASE_URL}/shop/${slug}`;
+    const aboutUs =
+      'RTS Smart Print (by Reliable Technology & Services) is a QR & self-service document printing platform for print shops and digital seva centers.';
+    const howToUse = [
+      `1. Open your Shop Admin Link (${adminUrl}) using User ID "${adminUsername}" and 6-Digit PIN "${adminPin}".`,
+      '2. First-time install note: If Windows shows "Windows protected your PC", click More info -> Run anyway to continue installation.',
+      `3. Enter your 6-digit Pairing Code (${pairingCode}) when setting up your counter agent, and share your Customer Kiosk Link (${kioskUrl}) with customers.`
+    ].join('\n');
+
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'approve',
+        email: formData.email.trim(),
+        shopName: formData.businessName.trim(),
+        ownerName: formData.ownerName.trim(),
+        phone: formData.phone.trim(),
+        city: formData.city.trim(),
+        selectedPlan: `${planInfo.planLabel} (PAID: ${paymentRef})`,
+        slug,
+        pairingCode,
+        adminUsername,
+        adminPin,
+        adminUrl,
+        kioskUrl,
+        aboutUs,
+        howToUse
+      })
+    });
+
+    setProvisionedShop({
+      name: formData.businessName.trim(),
+      slug,
+      adminUsername,
+      adminPin,
+      pairingCode,
+      kioskUrl,
+      adminUrl,
+      planLabel: planInfo.planLabel,
+      days: planInfo.days
+    });
+    setSubmitted(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setProvisionedShop(null);
 
     try {
-      await supabase.from('shop_inquiries').insert([
+      // CASE 1: Free Trial is ON -> Register free without payment gateway, go to manual approval
+      if (freeTrialEnabled) {
+        await supabase.from('shop_inquiries').insert([
+          {
+            business_name: formData.businessName,
+            owner_name: formData.ownerName,
+            phone: formData.phone,
+            email: formData.email,
+            city: formData.city,
+            selected_plan: formData.selectedPlan,
+            printer_model: formData.printerModel,
+            message: formData.message,
+          }
+        ]);
+
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            businessName: formData.businessName,
+            ownerName: formData.ownerName,
+            phone: formData.phone,
+            email: formData.email,
+            city: formData.city,
+            selectedPlan: formData.selectedPlan,
+            printerModel: formData.printerModel
+          })
+        });
+
+        setSubmitted(true);
+        return;
+      }
+
+      // CASE 2: Free Trial is OFF -> Launch central payment gateway, verify payment, auto-approve & email
+      const planInfo = getSelectedPlanAmountAndDays();
+      const { data: orderData, error: orderErr } = await supabase.functions.invoke(
+        'shop-gateway-checkout',
         {
-          business_name: formData.businessName,
-          owner_name: formData.ownerName,
-          phone: formData.phone,
-          email: formData.email,
-          city: formData.city,
-          selected_plan: formData.selectedPlan,
-          printer_model: formData.printerModel,
-          message: formData.message,
+          body: {
+            action: 'create_subscription_order',
+            amount: planInfo.amount,
+            planSlug: formData.selectedPlan,
+            businessName: formData.businessName.trim(),
+            customerName: formData.ownerName.trim(),
+            customerPhone: formData.phone.trim(),
+            customerEmail: formData.email.trim()
+          }
         }
-      ]);
+      );
 
-      await fetch(GOOGLE_SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessName: formData.businessName,
-          ownerName: formData.ownerName,
-          phone: formData.phone,
-          email: formData.email,
-          city: formData.city,
-          selectedPlan: formData.selectedPlan,
-          printerModel: formData.printerModel
-        })
-      });
+      if (orderErr || !orderData?.provider) {
+        throw new Error(
+          orderData?.error ||
+            orderErr?.message ||
+            'Subscription payment gateway is not configured yet. Please contact RTS Support.'
+        );
+      }
 
-      setSubmitted(true);
-    } catch (err) {
+      if (orderData.provider === 'cashfree' && orderData.paymentSessionId) {
+        const cfLoaded = await loadCashfreeScript();
+        if (!cfLoaded || !(window as any).Cashfree) {
+          throw new Error('Failed to load Cashfree SDK.');
+        }
+
+        const cf = (window as any).Cashfree({
+          mode: orderData.mode === 'production' ? 'production' : 'sandbox'
+        });
+
+        const cfResult = await cf.checkout({
+          paymentSessionId: orderData.paymentSessionId,
+          redirectTarget: '_modal'
+        });
+
+        if (cfResult?.error) {
+          throw new Error(cfResult.error.message || 'Payment was cancelled.');
+        }
+
+        const { data: verifyRes } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'verify_subscription_order',
+              provider: 'cashfree',
+              orderId: orderData.orderId
+            }
+          }
+        );
+
+        if (!verifyRes?.paid) {
+          throw new Error(`Payment status is ${verifyRes?.orderStatus || 'PENDING'}. Shop was not activated.`);
+        }
+
+        await finalizePaidShopProvisioning(`CF_${orderData.orderId}`);
+        return;
+      }
+
+      if (orderData.provider === 'razorpay' && orderData.razorpayOrderId) {
+        const rzpLoaded = await loadRazorpayScript();
+        if (!rzpLoaded || !(window as any).Razorpay) {
+          throw new Error('Failed to load Razorpay SDK.');
+        }
+
+        await new Promise<void>((resolve, reject) => {
+          const options = {
+            key: orderData.keyId,
+            amount: orderData.amountPaise,
+            currency: 'INR',
+            order_id: orderData.razorpayOrderId,
+            name: 'RTS Smart Print',
+            description: `${formData.businessName} — ${planInfo.planLabel}`,
+            prefill: {
+              name: formData.ownerName,
+              email: formData.email,
+              contact: formData.phone
+            },
+            theme: { color: '#059669' },
+            handler: async function (response: any) {
+              try {
+                const { data: verifyRes } = await supabase.functions.invoke(
+                  'shop-gateway-checkout',
+                  {
+                    body: {
+                      action: 'verify_subscription_order',
+                      provider: 'razorpay',
+                      razorpayOrderId: response.razorpay_order_id,
+                      razorpayPaymentId: response.razorpay_payment_id,
+                      razorpaySignature: response.razorpay_signature
+                    }
+                  }
+                );
+                if (!verifyRes?.paid) {
+                  reject(new Error('Razorpay payment verification failed.'));
+                  return;
+                }
+                await finalizePaidShopProvisioning(`RZP_${response.razorpay_payment_id}`);
+                resolve();
+              } catch (e: any) {
+                reject(e);
+              }
+            },
+            modal: {
+              ondismiss: function () {
+                reject(new Error('Payment was cancelled before completion.'));
+              }
+            }
+          };
+
+          const rzp = new (window as any).Razorpay(options);
+          rzp.open();
+        });
+        return;
+      }
+
+      throw new Error('Unsupported subscription payment gateway response.');
+    } catch (err: any) {
       console.error('Submission error:', err);
-      alert('Error submitting inquiry. Please contact RTS Support at info@rtsdigitalseva.online.');
+      alert(err?.message || 'Error processing registration. Please contact RTS Support at info@rtsdigitalseva.online.');
     } finally {
       setLoading(false);
     }
@@ -701,6 +1043,8 @@ export const BusinessLandingPage: React.FC = () => {
     }
   };
 
+  const selectedPlanPricingPreview = getSelectedPlanAmountAndDays();
+
   return (
     <div className={`min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden ${lang === 'ml' ? 'font-malayalam' : 'font-sans'}`}>
       {/* Inline styles specifically for forcing beautiful Malayalam typography & alignment */}
@@ -745,7 +1089,7 @@ export const BusinessLandingPage: React.FC = () => {
             onClick={scrollToForm}
             className="text-[11px] sm:text-xs font-black px-3 sm:px-4 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-md transition flex items-center gap-1"
           >
-            <span>{t.applyNowBtn}</span>
+            <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? 'Buy Subscription' : 'പ്ലാൻ എടുക്കുക')}</span>
             <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
           </button>
         </div>
@@ -817,7 +1161,7 @@ export const BusinessLandingPage: React.FC = () => {
               onClick={scrollToForm}
               className="px-5 sm:px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm rounded-2xl shadow-xl transition inline-flex items-center gap-2"
             >
-              <span>{t.applyNowBtn}</span>
+              <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? 'Buy Subscription' : 'പ്ലാൻ എടുക്കുക')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -1119,7 +1463,7 @@ export const BusinessLandingPage: React.FC = () => {
       <section className="max-w-4xl mx-auto px-3 sm:px-4 py-8" id="pricing-section">
         <div className={`text-center mb-8 space-y-1.5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <span className="text-[11px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-0.5 rounded-full inline-flex items-center gap-1 font-sans">
-            <Tag className="w-3 h-3" /> {t.trialBadge}
+            <Tag className="w-3 h-3" /> {freeTrialEnabled ? t.trialBadge : 'Direct Subscription Plans'}
           </span>
           <h3 className="text-2xl sm:text-3xl font-black text-white">{t.plansTitle}</h3>
           <p className="text-xs sm:text-sm text-slate-400">{t.plansSubtitle}</p>
@@ -1161,7 +1505,7 @@ export const BusinessLandingPage: React.FC = () => {
                         <span className="text-xs text-slate-400 capitalize">/{plan.billing_period}</span>
                       </div>
 
-                      {plan.trial_days > 0 && (
+                      {freeTrialEnabled && plan.trial_days > 0 && (
                         <p className="text-xs text-emerald-400 font-bold mt-1.5 flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
                           {plan.trial_days}-Day Free Trial Included
@@ -1227,10 +1571,12 @@ export const BusinessLandingPage: React.FC = () => {
                     <span className="text-4xl font-black text-white font-mono">₹{customMonthly}</span>
                     <span className="text-xs text-slate-400">/Monthly</span>
                   </div>
-                  <p className="text-xs text-emerald-400 font-bold mt-1.5 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {customTrialDays}-Day Free Trial Included
-                  </p>
+                  {freeTrialEnabled && (
+                    <p className="text-xs text-emerald-400 font-bold mt-1.5 flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      {customTrialDays}-Day Free Trial Included
+                    </p>
+                  )}
                 </div>
                 <ul className="space-y-2.5 text-xs text-slate-300">
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Counter Configuration & Print Standee</li>
@@ -1261,12 +1607,66 @@ export const BusinessLandingPage: React.FC = () => {
       <section id="inquiry-form-section" className="max-w-xl mx-auto px-3 sm:px-4 py-8">
         <div className={`bg-slate-900 border border-slate-800 p-5 sm:p-8 rounded-3xl shadow-2xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           {submitted ? (
-            <div className="text-center py-8 space-y-3">
+            <div className="text-center py-6 space-y-4 font-sans">
               <div className="w-14 h-14 bg-emerald-500/10 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-500/20">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h4 className="text-xl font-black text-white">{t.successTitle}</h4>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">{t.successDesc}</p>
+              <h4 className="text-xl font-black text-white">
+                {provisionedShop ? 'Payment Verified & Shop Approved Automatically!' : t.successTitle}
+              </h4>
+              <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                {provisionedShop
+                  ? `Your shop "${provisionedShop.name}" (${provisionedShop.planLabel} • ${provisionedShop.days} days) is now ACTIVE and confirmation details have been sent to ${formData.email}.`
+                  : t.successDesc}
+              </p>
+
+              {provisionedShop && (
+                <div className="bg-slate-950 border border-emerald-500/40 rounded-2xl p-4 text-left space-y-2 text-xs max-w-md mx-auto">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">User ID:</span>
+                    <span className="font-mono font-bold text-emerald-400">{provisionedShop.adminUsername}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">6-Digit Admin PIN:</span>
+                    <span className="font-mono font-bold text-amber-400">{provisionedShop.adminPin}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">6-Digit Pairing Code:</span>
+                    <span className="font-mono font-bold text-white">{provisionedShop.pairingCode}</span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-2 justify-center">
+                    <a
+                      href={provisionedShop.adminUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1"
+                    >
+                      <span>Open Shop Admin</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href={provisionedShop.kioskUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs inline-flex items-center gap-1"
+                    >
+                      <span>Open Customer Kiosk</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitted(false);
+                  setProvisionedShop(null);
+                }}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition"
+              >
+                Register Another Shop
+              </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -1274,6 +1674,31 @@ export const BusinessLandingPage: React.FC = () => {
                 <h3 className="text-xl font-black text-white">{t.formTitle}</h3>
                 <p className="text-xs text-slate-400 mt-0.5">{t.formSubtitle}</p>
               </div>
+
+              {freeTrialEnabled ? (
+                <div className="p-3 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>
+                    {lang === 'en'
+                      ? `🎉 Free Trial is currently running (${customTrialDays}-Day Free Trial) — you can register free with no payment required now. Approval is processed by Super Admin.`
+                      : `🎉 സൗജന്യ ട്രയൽ നിലവിലുണ്ട് (${customTrialDays} ദിവസത്തെ സൗജന്യ ട്രയൽ) — ഇപ്പോൾ പേയ്‌മെന്റ് ഇല്ലാതെ സൗജന്യമായി രജിസ്റ്റർ ചെയ്യാം. Super Admin പരിശോധിച്ച ശേഷം അപ്രൂവ് ചെയ്യുന്നതാണ്.`}
+                  </span>
+                </div>
+              ) : (
+                <div className="p-3 rounded-2xl bg-indigo-950/60 border border-indigo-500/40 text-xs text-indigo-200 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-indigo-400 shrink-0" />
+                    <span>
+                      {lang === 'en'
+                        ? 'Direct Payment Checkout: Shop is approved automatically right after payment succeeds.'
+                        : 'പേയ്‌മെന്റ് പൂർത്തിയായാലുടൻ ഷോപ്പ് തനിയെ അപ്രൂവ് ആകുന്നതാണ്.'}
+                    </span>
+                  </span>
+                  <span className="font-mono font-black text-emerald-400 shrink-0">
+                    ₹{selectedPlanPricingPreview.amount}
+                  </span>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">{t.businessNameLabel}</label>
@@ -1347,7 +1772,9 @@ export const BusinessLandingPage: React.FC = () => {
                   >
                     <option value="starter_monthly">Monthly Plan (₹{customMonthly}/mo)</option>
                     <option value="starter_yearly">Yearly Plan (₹{customYearly}/yr)</option>
-                    <option value="trial_7">{customTrialDays}-Day Free Trial (₹0)</option>
+                    {freeTrialEnabled && (
+                      <option value="trial_7">{customTrialDays}-Day Free Trial (₹0)</option>
+                    )}
                   </select>
                 </div>
                 <div>
@@ -1367,7 +1794,11 @@ export const BusinessLandingPage: React.FC = () => {
                 disabled={loading}
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-3 text-xs uppercase tracking-wider font-sans"
               >
-                {loading ? t.btnSubmitting : t.btnSubmit}
+                {loading
+                  ? t.btnSubmitting
+                  : freeTrialEnabled
+                  ? t.btnSubmit
+                  : (lang === 'en' ? `Pay ₹${selectedPlanPricingPreview.amount} & Activate Shop` : `₹${selectedPlanPricingPreview.amount} അടച്ച് ഷോപ്പ് തുടങ്ങുക`)}
               </button>
 
               <div className="text-[11px] text-center text-slate-400 space-y-1 pt-1 font-sans">

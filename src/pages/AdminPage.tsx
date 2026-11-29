@@ -41,7 +41,8 @@ import {
   UploadCloud,
   Sparkles,
   ShieldCheck,
-  Zap
+  Zap,
+  Image as ImageIcon
 } from 'lucide-react';
 
 interface ShopData {
@@ -94,10 +95,14 @@ interface ShopData {
   id_card_enabled?: boolean;
   passport_enabled?: boolean;
   scan_pdf_enabled?: boolean;
+  half_a4_enabled?: boolean;
   plan_id_card_allowed?: boolean;
   plan_passport_allowed?: boolean;
   plan_scan_pdf_allowed?: boolean;
   plan_duplex_allowed?: boolean;
+  plan_half_a4_allowed?: boolean;
+  plan_self_pg_allowed?: boolean;
+  plan_pin_gate_allowed?: boolean;
   // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
@@ -418,9 +423,10 @@ export default function AdminPage() {
   const [maxCopiesPerSession, setMaxCopiesPerSession] = useState<number>(10);
   const [resettingQr, setResettingQr] = useState(false);
 
-  // Kiosk Service Toggles (ID Card, Passport Photo, Scan & PDF Tools)
+  // Kiosk Service Toggles (ID Card, Passport Photo, 2 Photos / 1 A4, Scan & PDF Tools)
   const [idCardEnabled, setIdCardEnabled] = useState(true);
   const [passportEnabled, setPassportEnabled] = useState(true);
+  const [halfA4Enabled, setHalfA4Enabled] = useState(true);
   const [scanPdfEnabled, setScanPdfEnabled] = useState(true);
 
   // Self Payment Gateway (Razorpay / Cashfree / PhonePe) & Split Bank States
@@ -596,7 +602,9 @@ export default function AdminPage() {
       setCounterNotice(shopRes.counter_notice || '');
       setIsAccepting(shopRes.is_accepting_orders ?? true);
       setRequirePayment(shopRes.require_payment ?? false);
-      setIsPinProtected(shopRes.is_pin_protected ?? false);
+      setIsPinProtected(
+        shopRes.plan_pin_gate_allowed === false ? false : (shopRes.is_pin_protected ?? false)
+      );
       setCounterPin(shopRes.counter_pin || '1234');
       setAdminPin(shopRes.admin_pin || '123456');
       setAutoPrintEnabled(shopRes.auto_print_enabled ?? true);
@@ -619,15 +627,18 @@ export default function AdminPage() {
       // Load Kiosk Feature Toggles (Respects Super Admin Plan Overrides)
       const planAllowsId = shopRes.plan_id_card_allowed !== false;
       const planAllowsPassport = shopRes.plan_passport_allowed !== false;
+      const planAllowsHalfA4 = shopRes.plan_half_a4_allowed !== false;
       const planAllowsScan = shopRes.plan_scan_pdf_allowed !== false;
       const planAllowsDuplex = shopRes.plan_duplex_allowed !== false;
+      const planAllowsSelfPg = shopRes.plan_self_pg_allowed !== false;
 
       setIdCardEnabled(planAllowsId ? (shopRes.id_card_enabled ?? true) : false);
       setPassportEnabled(planAllowsPassport ? (shopRes.passport_enabled ?? true) : false);
+      setHalfA4Enabled(planAllowsHalfA4 ? (shopRes.half_a4_enabled ?? true) : false);
       setScanPdfEnabled(planAllowsScan ? (shopRes.scan_pdf_enabled ?? true) : false);
 
       // Load Self Gateway & Split Settings (secret kept in locked shop_secrets table)
-      setGatewayEnabled(Boolean(shopRes.gateway_enabled));
+      setGatewayEnabled(planAllowsSelfPg ? Boolean(shopRes.gateway_enabled) : false);
       setGatewayProvider(shopRes.gateway_provider || 'razorpay');
       setGatewayKeyId(shopRes.gateway_key_id || '');
       setGatewayKeySecret(shopRes.gateway_key_secret || '');
@@ -952,7 +963,10 @@ export default function AdminPage() {
               plan_id_card_allowed: isYearlyOrPro,
               plan_passport_allowed: isYearlyOrPro,
               plan_scan_pdf_allowed: true,
-              plan_duplex_allowed: true
+              plan_duplex_allowed: true,
+              plan_half_a4_allowed: true,
+              plan_self_pg_allowed: isYearlyOrPro,
+              plan_pin_gate_allowed: true
             })
             .eq('id', shop.id);
         } catch {
@@ -1465,6 +1479,8 @@ export default function AdminPage() {
       });
 
       const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
+      const effectiveSelfPg = shop.plan_self_pg_allowed === false ? false : gatewayEnabled;
+      const effectivePinGate = shop.plan_pin_gate_allowed === false ? false : isPinProtected;
 
       // Core update payload (keep gateway_key_secret null on public shops table once saved privately)
       const corePayload: Record<string, any> = {
@@ -1477,12 +1493,12 @@ export default function AdminPage() {
         counter_notice: counterNotice,
         is_accepting_orders: isAccepting,
         require_payment: requirePayment,
-        is_pin_protected: isPinProtected,
+        is_pin_protected: effectivePinGate,
         counter_pin: counterPin,
         admin_pin: cleanAdminPin,
         auto_print_enabled: autoPrintEnabled,
         auto_delete_hours: autoDeleteHours,
-        gateway_enabled: gatewayEnabled,
+        gateway_enabled: effectiveSelfPg,
         gateway_provider: gatewayProvider,
         gateway_key_id: gatewayKeyId.trim() || null,
         gateway_key_secret: secretSaveErr ? (trimmedSecret || null) : null,
@@ -1510,6 +1526,7 @@ export default function AdminPage() {
           .update({
             id_card_enabled: shop.plan_id_card_allowed === false ? false : idCardEnabled,
             passport_enabled: shop.plan_passport_allowed === false ? false : passportEnabled,
+            half_a4_enabled: shop.plan_half_a4_allowed === false ? false : halfA4Enabled,
             scan_pdf_enabled: shop.plan_scan_pdf_allowed === false ? false : scanPdfEnabled,
             passport_bw_price: Number(passportBwPrice || 20),
             passport_color_price: Number(passportColorPrice || 40),
@@ -2009,8 +2026,11 @@ export default function AdminPage() {
 
   const isPlanIdLocked = shop.plan_id_card_allowed === false;
   const isPlanPassportLocked = shop.plan_passport_allowed === false;
+  const isPlanHalfA4Locked = shop.plan_half_a4_allowed === false;
   const isPlanScanLocked = shop.plan_scan_pdf_allowed === false;
   const isPlanDuplexLocked = shop.plan_duplex_allowed === false;
+  const isPlanSelfPgLocked = shop.plan_self_pg_allowed === false;
+  const isPlanPinGateLocked = shop.plan_pin_gate_allowed === false;
 
   const staffPreviewToken = qrScanToken || shop.qr_scan_token || '';
   const staffKioskHref = staffPreviewToken
@@ -2290,12 +2310,12 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {/* Passport Photo (8 Pics) Toggle */}
+              {/* Passport Photo (4 & 8 Pics) Toggle */}
               <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Camera className="w-4 h-4 text-pink-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">Passport Photo (8 Pics)</span>
+                    <span className="font-bold text-slate-800 block">Passport Photo (4 & 8 Pics)</span>
                     {isPlanPassportLocked && (
                       <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
                     )}
@@ -2314,6 +2334,33 @@ export default function AdminPage() {
                   }`}
                 >
                   {isPlanPassportLocked ? 'LOCKED' : passportEnabled ? 'ACTIVE' : 'PAUSED'}
+                </button>
+              </div>
+
+              {/* 2 Photos on 1 A4 (Half-Page 2-in-1) Toggle */}
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-cyan-600 shrink-0" />
+                  <div>
+                    <span className="font-bold text-slate-800 block">2 Photos on 1 A4 (Half-A4)</span>
+                    {isPlanHalfA4Locked && (
+                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isPlanHalfA4Locked}
+                  onClick={() => setHalfA4Enabled(!halfA4Enabled)}
+                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
+                    isPlanHalfA4Locked
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : halfA4Enabled
+                      ? 'bg-cyan-600 text-white'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {isPlanHalfA4Locked ? 'LOCKED' : halfA4Enabled ? 'ACTIVE' : 'PAUSED'}
                 </button>
               </div>
 
@@ -2575,21 +2622,28 @@ export default function AdminPage() {
                       Self Payment Gateway (Optional)
                     </span>
                     <span className="text-[10px] text-indigo-700 block">
-                      Connect your own Razorpay / Cashfree / PhonePe Key
+                      {isPlanSelfPgLocked
+                        ? '🔒 Locked by Super Admin Plan (Upgrade to Unlock)'
+                        : 'Connect your own Razorpay / Cashfree / PhonePe Key'}
                     </span>
                   </div>
                   <button
                     type="button"
+                    disabled={isPlanSelfPgLocked}
                     onClick={() => setGatewayEnabled(!gatewayEnabled)}
                     className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                      gatewayEnabled ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
+                      isPlanSelfPgLocked
+                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        : gatewayEnabled
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-slate-200 text-slate-600'
                     }`}
                   >
-                    {gatewayEnabled ? 'ACTIVE (ON)' : 'OFF'}
+                    {isPlanSelfPgLocked ? 'LOCKED' : gatewayEnabled ? 'ACTIVE (ON)' : 'OFF'}
                   </button>
                 </div>
 
-                {gatewayEnabled && (
+                {!isPlanSelfPgLocked && gatewayEnabled && (
                   <div className="space-y-2 pt-1 border-t border-indigo-200/60">
                     <div>
                       <label className="block text-[11px] font-bold text-indigo-950 mb-1">Select Gateway Provider</label>
@@ -2790,22 +2844,34 @@ export default function AdminPage() {
               {/* ANTI-SPAM PIN GATE */}
               <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
                 <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                    <Lock className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Counter PIN Protection</span>
+                  <div>
+                    <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                      <Lock className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Counter PIN Protection</span>
+                    </div>
+                    {isPlanPinGateLocked && (
+                      <span className="text-[9px] font-black text-amber-800 block">
+                        🔒 Locked by Super Admin Plan
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
+                    disabled={isPlanPinGateLocked}
                     onClick={() => setIsPinProtected(!isPinProtected)}
                     className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                      isPinProtected ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
+                      isPlanPinGateLocked
+                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        : isPinProtected
+                        ? 'bg-amber-500 text-white shadow-sm'
+                        : 'bg-slate-200 text-slate-600'
                     }`}
                   >
-                    {isPinProtected ? 'ENABLED' : 'DISABLED'}
+                    {isPlanPinGateLocked ? 'LOCKED' : isPinProtected ? 'ENABLED' : 'DISABLED'}
                   </button>
                 </div>
 
-                {isPinProtected && (
+                {!isPlanPinGateLocked && isPinProtected && (
                   <div className="pt-1">
                     <label className="block text-[11px] font-semibold text-amber-900 mb-1">
                       Set 4-Digit Access PIN:

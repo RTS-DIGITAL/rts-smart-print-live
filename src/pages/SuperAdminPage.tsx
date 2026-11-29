@@ -49,7 +49,8 @@ import {
   Camera,
   UploadCloud,
   QrCode,
-  Layers
+  Layers,
+  Image as ImageIcon
 } from 'lucide-react';
 
 interface ShopTenant {
@@ -94,6 +95,9 @@ interface ShopTenant {
   plan_passport_allowed?: boolean;
   plan_scan_pdf_allowed?: boolean;
   plan_duplex_allowed?: boolean;
+  plan_half_a4_allowed?: boolean;
+  plan_self_pg_allowed?: boolean;
+  plan_pin_gate_allowed?: boolean;
   // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
@@ -206,7 +210,10 @@ function getDefaultPlanEntitlements(planSlug?: string) {
     plan_id_card_allowed: isPremiumTier,
     plan_passport_allowed: isPremiumTier,
     plan_scan_pdf_allowed: true,
-    plan_duplex_allowed: true
+    plan_duplex_allowed: true,
+    plan_half_a4_allowed: true,
+    plan_self_pg_allowed: isPremiumTier,
+    plan_pin_gate_allowed: true
   };
 }
 
@@ -643,6 +650,9 @@ export const SuperAdminPage: React.FC = () => {
       plan_passport_allowed: shop.plan_passport_allowed ?? planDefaults.plan_passport_allowed,
       plan_scan_pdf_allowed: shop.plan_scan_pdf_allowed ?? planDefaults.plan_scan_pdf_allowed,
       plan_duplex_allowed: shop.plan_duplex_allowed ?? planDefaults.plan_duplex_allowed,
+      plan_half_a4_allowed: shop.plan_half_a4_allowed ?? planDefaults.plan_half_a4_allowed,
+      plan_self_pg_allowed: shop.plan_self_pg_allowed ?? planDefaults.plan_self_pg_allowed,
+      plan_pin_gate_allowed: shop.plan_pin_gate_allowed ?? planDefaults.plan_pin_gate_allowed,
       qr_only_enabled: shop.qr_only_enabled ?? false,
       scan_session_minutes: shop.scan_session_minutes ?? 10,
       qr_scan_token: shop.qr_scan_token ?? createStandeeToken(),
@@ -723,6 +733,9 @@ export const SuperAdminPage: React.FC = () => {
             plan_passport_allowed: planDefaults.plan_passport_allowed,
             plan_scan_pdf_allowed: planDefaults.plan_scan_pdf_allowed,
             plan_duplex_allowed: planDefaults.plan_duplex_allowed,
+            plan_half_a4_allowed: planDefaults.plan_half_a4_allowed,
+            plan_self_pg_allowed: planDefaults.plan_self_pg_allowed,
+            plan_pin_gate_allowed: planDefaults.plan_pin_gate_allowed,
             duplex_supported: planDefaults.plan_duplex_allowed
           })
           .eq('id', newShop.id);
@@ -876,6 +889,8 @@ export const SuperAdminPage: React.FC = () => {
       const cleanPairingCode = (editingShop.pairing_code || '').trim();
       const isNowActive = editingShop.subscription_status !== 'suspended';
       const allowDuplex = Boolean(editingShop.plan_duplex_allowed ?? true);
+      const allowSelfPg = Boolean(editingShop.plan_self_pg_allowed ?? true);
+      const allowPinGate = Boolean(editingShop.plan_pin_gate_allowed ?? true);
 
       await supabase.from('shops').update({
         name: editingShop.name, phone: editingShop.phone, owner_email: editingShop.owner_email,
@@ -887,10 +902,12 @@ export const SuperAdminPage: React.FC = () => {
         approved_at: isNowActive ? new Date().toISOString() : editingShop.approved_at,
         auto_delete_hours: Number(editingShop.auto_delete_hours || 24), is_accepting_orders: isNowActive,
         duplex_supported: allowDuplex ? (editingShop.duplex_supported ?? true) : false,
+        is_pin_protected: allowPinGate ? Boolean(editingShop.is_pin_protected ?? false) : false,
         download_count: Number(editingShop.download_count ?? 0), max_downloads: Number(editingShop.max_downloads ?? 3),
         download_allowed: Boolean(editingShop.download_allowed ?? true), download_requested: Boolean(editingShop.download_requested ?? false),
         admin_message: editingShop.admin_message?.trim() || null, targeted_message: editingShop.targeted_message?.trim() || null,
-        gateway_enabled: Boolean(editingShop.gateway_enabled ?? false), gateway_provider: editingShop.gateway_provider || 'razorpay',
+        gateway_enabled: allowSelfPg ? Boolean(editingShop.gateway_enabled ?? false) : false,
+        gateway_provider: editingShop.gateway_provider || 'razorpay',
         gateway_key_id: editingShop.gateway_key_id?.trim() || null, gateway_key_secret: editingShop.gateway_key_secret?.trim() || null,
         split_payment_enabled: Boolean(editingShop.split_payment_enabled ?? false), bank_account_name: editingShop.bank_account_name?.trim() || null,
         bank_account_number: editingShop.bank_account_number?.trim() || null, bank_ifsc: editingShop.bank_ifsc?.toUpperCase().trim() || null,
@@ -904,6 +921,9 @@ export const SuperAdminPage: React.FC = () => {
           plan_passport_allowed: Boolean(editingShop.plan_passport_allowed ?? true),
           plan_scan_pdf_allowed: Boolean(editingShop.plan_scan_pdf_allowed ?? true),
           plan_duplex_allowed: allowDuplex,
+          plan_half_a4_allowed: Boolean(editingShop.plan_half_a4_allowed ?? true),
+          plan_self_pg_allowed: allowSelfPg,
+          plan_pin_gate_allowed: allowPinGate,
           photo_printer_name: editingShop.photo_printer_name?.trim() || null
         }).eq('id', editingShop.id);
       } catch {
@@ -2696,7 +2716,10 @@ export const SuperAdminPage: React.FC = () => {
                         plan_id_card_allowed: defs.plan_id_card_allowed,
                         plan_passport_allowed: defs.plan_passport_allowed,
                         plan_scan_pdf_allowed: defs.plan_scan_pdf_allowed,
-                        plan_duplex_allowed: defs.plan_duplex_allowed
+                        plan_duplex_allowed: defs.plan_duplex_allowed,
+                        plan_half_a4_allowed: defs.plan_half_a4_allowed,
+                        plan_self_pg_allowed: defs.plan_self_pg_allowed,
+                        plan_pin_gate_allowed: defs.plan_pin_gate_allowed
                       });
                     }}
                     className="px-2 py-0.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-[9px] font-bold transition"
@@ -2704,7 +2727,7 @@ export const SuperAdminPage: React.FC = () => {
                     Sync to Plan Tier
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px]">
                   <button
                     type="button"
                     onClick={() => setEditingShop({ ...editingShop, plan_id_card_allowed: !(editingShop.plan_id_card_allowed ?? true) })}
@@ -2735,6 +2758,20 @@ export const SuperAdminPage: React.FC = () => {
 
                   <button
                     type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_half_a4_allowed: !(editingShop.plan_half_a4_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_half_a4_allowed ?? true)
+                        ? 'bg-cyan-600/30 border-cyan-400 text-cyan-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>2 Photos / 1 A4</span>
+                    <span className="uppercase">{(editingShop.plan_half_a4_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => setEditingShop({ ...editingShop, plan_scan_pdf_allowed: !(editingShop.plan_scan_pdf_allowed ?? true) })}
                     className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
                       (editingShop.plan_scan_pdf_allowed ?? true)
@@ -2759,6 +2796,34 @@ export const SuperAdminPage: React.FC = () => {
                     <Layers className="w-3.5 h-3.5" />
                     <span>2-Sided Duplex</span>
                     <span className="uppercase">{(editingShop.plan_duplex_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_self_pg_allowed: !(editingShop.plan_self_pg_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_self_pg_allowed ?? true)
+                        ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>Self Gateway</span>
+                    <span className="uppercase">{(editingShop.plan_self_pg_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_pin_gate_allowed: !(editingShop.plan_pin_gate_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition col-span-2 sm:col-span-3 ${
+                      (editingShop.plan_pin_gate_allowed ?? true)
+                        ? 'bg-teal-600/30 border-teal-400 text-teal-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Counter PIN Gate</span>
+                    <span className="uppercase">{(editingShop.plan_pin_gate_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
                   </button>
                 </div>
               </div>
@@ -2997,7 +3062,10 @@ export const SuperAdminPage: React.FC = () => {
                           plan_id_card_allowed: defs.plan_id_card_allowed,
                           plan_passport_allowed: defs.plan_passport_allowed,
                           plan_scan_pdf_allowed: defs.plan_scan_pdf_allowed,
-                          plan_duplex_allowed: defs.plan_duplex_allowed
+                          plan_duplex_allowed: defs.plan_duplex_allowed,
+                          plan_half_a4_allowed: defs.plan_half_a4_allowed,
+                          plan_self_pg_allowed: defs.plan_self_pg_allowed,
+                          plan_pin_gate_allowed: defs.plan_pin_gate_allowed
                         });
                       }}
                       className="w-full bg-slate-950 border border-emerald-800/60 rounded-xl px-3 py-2 text-white outline-none font-bold"

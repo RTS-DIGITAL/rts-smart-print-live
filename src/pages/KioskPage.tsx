@@ -94,6 +94,14 @@ interface ShopConfig {
   id_card_enabled?: boolean;
   passport_enabled?: boolean;
   scan_pdf_enabled?: boolean;
+  half_a4_enabled?: boolean;
+  plan_id_card_allowed?: boolean;
+  plan_passport_allowed?: boolean;
+  plan_scan_pdf_allowed?: boolean;
+  plan_duplex_allowed?: boolean;
+  plan_half_a4_allowed?: boolean;
+  plan_self_pg_allowed?: boolean;
+  plan_pin_gate_allowed?: boolean;
   // QR-Only Anti-Fraud Session Fields
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
@@ -872,7 +880,9 @@ export default function KioskPage() {
           }
 
           setShop(shopData);
-          if (!shopData.is_pin_protected) {
+          const effectivePinGate =
+            shopData.plan_pin_gate_allowed !== false && Boolean(shopData.is_pin_protected);
+          if (!effectivePinGate) {
             setIsUnlocked(true);
           }
 
@@ -1129,6 +1139,10 @@ export default function KioskPage() {
     const selectedFiles = e.target.files;
     if (!selectedFiles || selectedFiles.length === 0) return;
 
+    const allowId = shop?.plan_id_card_allowed !== false && shop?.id_card_enabled !== false;
+    const allowPassport = shop?.plan_passport_allowed !== false && shop?.passport_enabled !== false;
+    const allowDuplex = shop?.plan_duplex_allowed !== false && shop?.duplex_supported !== false;
+
     setIsProcessingFiles(true);
     setUploadErrorBanner(null);
     const newPdfItems: UploadedItem[] = [];
@@ -1167,8 +1181,8 @@ export default function KioskPage() {
 
       let initialLayout: ImageLayoutType = 'fit_a4';
       if (fileKind === 'image') {
-        if (selectedServiceCategory === 'id_card') initialLayout = 'id_card';
-        else if (selectedServiceCategory === 'photo') initialLayout = 'passport_4';
+        if (selectedServiceCategory === 'id_card' && allowId) initialLayout = 'id_card';
+        else if (selectedServiceCategory === 'photo' && allowPassport) initialLayout = 'passport_4';
         else if (selectedServiceCategory === 'document') initialLayout = 'fit_a4';
       }
 
@@ -1185,7 +1199,7 @@ export default function KioskPage() {
         totalPdfPages: pages,
         pages,
         copies: 1,
-        isColor: selectedServiceCategory === 'photo' ? true : false,
+        isColor: selectedServiceCategory === 'photo' && allowPassport ? true : false,
         isDoubleSided: false,
         paperSize: 'A4',
         layoutMode: initialLayout,
@@ -1201,8 +1215,13 @@ export default function KioskPage() {
       }
     }
 
-    if (newImageItems.length >= 2 && (selectedServiceCategory === 'id_card' || selectedServiceCategory === 'document')) {
-      const targetLayout: ImageLayoutType = selectedServiceCategory === 'id_card' ? 'id_card' : 'duplex_a4';
+    if (
+      newImageItems.length >= 2 &&
+      ((selectedServiceCategory === 'id_card' && allowId) ||
+        (selectedServiceCategory === 'document' && allowDuplex))
+    ) {
+      const targetLayout: ImageLayoutType =
+        selectedServiceCategory === 'id_card' && allowId ? 'id_card' : 'duplex_a4';
       const pairedItem: UploadedItem = {
         ...newImageItems[0],
         backOriginalFile: newImageItems[1].originalFile,
@@ -1235,16 +1254,27 @@ export default function KioskPage() {
   };
 
   const openImageStudio = (item: UploadedItem, preloadedBackFile?: File | null) => {
+    const allowId = shop?.plan_id_card_allowed !== false && shop?.id_card_enabled !== false;
+    const allowPassport = shop?.plan_passport_allowed !== false && shop?.passport_enabled !== false;
+    const allowHalfA4 = shop?.plan_half_a4_allowed !== false && shop?.half_a4_enabled !== false;
+    const allowDuplex = shop?.plan_duplex_allowed !== false && shop?.duplex_supported !== false;
+
     setEditingItem(item);
     setFrontFile(item.originalFile);
-    const initialLayout: ImageLayoutType =
-      item.serviceCategory === 'id_card'
+    let initialLayout: ImageLayoutType =
+      item.serviceCategory === 'id_card' && allowId
         ? 'id_card'
-        : item.serviceCategory === 'photo'
+        : item.serviceCategory === 'photo' && allowPassport
         ? item.layoutMode === 'passport_8'
           ? 'passport_8'
           : 'passport_4'
         : item.layoutMode;
+
+    if (initialLayout === 'id_card' && !allowId) initialLayout = 'fit_a4';
+    if ((initialLayout === 'passport_4' || initialLayout === 'passport_8') && !allowPassport) initialLayout = 'fit_a4';
+    if (initialLayout === 'half_a4' && !allowHalfA4) initialLayout = 'fit_a4';
+    if (initialLayout === 'duplex_a4' && !allowDuplex) initialLayout = 'fit_a4';
+
     setStudioLayout(initialLayout);
     setActiveCropSide('front');
     setFrontRotation(0);
@@ -1881,10 +1911,16 @@ export default function KioskPage() {
   const formattedAmount = Number(totalAmount || 0).toFixed(2);
 
   const hasActiveShopGateway = Boolean(
-    shop?.gateway_enabled && shop?.gateway_key_id && shop.gateway_key_id.trim() !== ''
+    shop?.plan_self_pg_allowed !== false &&
+      shop?.gateway_enabled &&
+      shop?.gateway_key_id &&
+      shop.gateway_key_id.trim() !== ''
   );
   const activeGatewayProvider = (shop?.gateway_provider || 'cashfree').toLowerCase();
-  const isDuplexSupported = shop?.duplex_supported ?? true;
+  const isDuplexSupported =
+    shop?.plan_duplex_allowed !== false && (shop?.duplex_supported ?? true);
+  const isPinGateActive =
+    shop?.plan_pin_gate_allowed !== false && Boolean(shop?.is_pin_protected);
 
   const upiDeepLink = cleanUpiId
     ? `upi://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(payeeName)}&am=${formattedAmount}&cu=INR`
@@ -2374,9 +2410,14 @@ export default function KioskPage() {
     );
   }
 
-  const isIdCardEnabled = shop?.id_card_enabled !== false;
-  const isPassportEnabled = shop?.passport_enabled !== false;
-  const isScanPdfEnabled = shop?.scan_pdf_enabled !== false;
+  const isIdCardEnabled =
+    shop?.plan_id_card_allowed !== false && shop?.id_card_enabled !== false;
+  const isPassportEnabled =
+    shop?.plan_passport_allowed !== false && shop?.passport_enabled !== false;
+  const isHalfA4Enabled =
+    shop?.plan_half_a4_allowed !== false && shop?.half_a4_enabled !== false;
+  const isScanPdfEnabled =
+    shop?.plan_scan_pdf_allowed !== false && shop?.scan_pdf_enabled !== false;
 
   const activeLayoutSpec =
     studioLayout === 'duplex_a4'
@@ -2529,7 +2570,7 @@ export default function KioskPage() {
                 </div>
               )}
 
-              {!isUnlocked && shop.is_pin_protected ? (
+              {!isUnlocked && isPinGateActive ? (
                 <div className="bg-white rounded-3xl p-8 border border-amber-200 shadow-sm text-center space-y-4">
                   <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
                     <Lock className="w-7 h-7" />
@@ -2774,7 +2815,7 @@ export default function KioskPage() {
                                 </div>
                               </div>
 
-                              {isPdf && (
+                              {isPdf && isScanPdfEnabled && (
                                 <div className="bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                                   {item.totalPdfPages > 1 && (
                                     <div className="flex items-center justify-between gap-2">
@@ -2804,7 +2845,7 @@ export default function KioskPage() {
                                       className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none"
                                     >
                                       <option value="fit_a4">Normal A4 (1 Page)</option>
-                                      <option value="half_a4">2 Pages on 1 A4</option>
+                                      {isHalfA4Enabled && <option value="half_a4">2 Pages on 1 A4</option>}
                                       <option value="grid_4">4 Pages on 1 A4</option>
                                     </select>
                                   </div>
@@ -3108,59 +3149,65 @@ export default function KioskPage() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => handleSelectStudioLayout('half_a4')}
-                className={`p-2.5 rounded-2xl border text-left transition ${
-                  studioLayout === 'half_a4'
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <span className="font-extrabold block text-[11px]">🖼️ 2 Photos on 1 A4</span>
-                <span className="text-[10px] opacity-85 block">190×133mm Top & Bottom</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectStudioLayout('id_card')}
-                className={`p-2.5 rounded-2xl border text-left transition ${
-                  studioLayout === 'id_card'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <span className="font-extrabold block text-[11px]">🪪 ID Card (2-in-1)</span>
-                <span className="text-[10px] opacity-85 block">85.6×54mm Same Side</span>
-              </button>
-
-              <div className="col-span-2 grid grid-cols-2 gap-1.5">
+              {isHalfA4Enabled && (
                 <button
                   type="button"
-                  onClick={() => handleSelectStudioLayout('passport_4')}
-                  className={`p-2 rounded-2xl border text-center transition ${
-                    studioLayout === 'passport_4'
-                      ? 'bg-pink-600 text-white border-pink-600 shadow-sm'
+                  onClick={() => handleSelectStudioLayout('half_a4')}
+                  className={`p-2.5 rounded-2xl border text-left transition ${
+                    studioLayout === 'half_a4'
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="font-extrabold block text-[11px]">📸 4 Passport Photos</span>
-                  <span className="text-[9px] opacity-85 block">35×45mm on 1 A4</span>
+                  <span className="font-extrabold block text-[11px]">🖼️ 2 Photos on 1 A4</span>
+                  <span className="text-[10px] opacity-85 block">190×133mm Top & Bottom</span>
                 </button>
+              )}
 
+              {isIdCardEnabled && (
                 <button
                   type="button"
-                  onClick={() => handleSelectStudioLayout('passport_8')}
-                  className={`p-2 rounded-2xl border text-center transition ${
-                    studioLayout === 'passport_8'
-                      ? 'bg-pink-600 text-white border-pink-600 shadow-sm'
+                  onClick={() => handleSelectStudioLayout('id_card')}
+                  className={`p-2.5 rounded-2xl border text-left transition ${
+                    studioLayout === 'id_card'
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="font-extrabold block text-[11px]">📸 8 Passport Photos</span>
-                  <span className="text-[9px] opacity-85 block">35×45mm on 1 A4</span>
+                  <span className="font-extrabold block text-[11px]">🪪 ID Card (2-in-1)</span>
+                  <span className="text-[10px] opacity-85 block">85.6×54mm Same Side</span>
                 </button>
-              </div>
+              )}
+
+              {isPassportEnabled && (
+                <div className="col-span-2 grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectStudioLayout('passport_4')}
+                    className={`p-2 rounded-2xl border text-center transition ${
+                      studioLayout === 'passport_4'
+                        ? 'bg-pink-600 text-white border-pink-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="font-extrabold block text-[11px]">📸 4 Passport Photos</span>
+                    <span className="text-[9px] opacity-85 block">35×45mm on 1 A4</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectStudioLayout('passport_8')}
+                    className={`p-2 rounded-2xl border text-center transition ${
+                      studioLayout === 'passport_8'
+                        ? 'bg-pink-600 text-white border-pink-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="font-extrabold block text-[11px]">📸 8 Passport Photos</span>
+                    <span className="text-[9px] opacity-85 block">35×45mm on 1 A4</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="bg-slate-900 text-white p-3.5 rounded-2xl space-y-2.5">

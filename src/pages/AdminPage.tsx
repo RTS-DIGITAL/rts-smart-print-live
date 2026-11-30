@@ -1883,20 +1883,23 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <RefreshCw className="w-5 h-5 animate-spin text-emerald-600" />
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 flex items-center justify-center">
+        <div className="flex items-center gap-2.5 bg-white px-5 py-3 rounded-2xl shadow-md border border-emerald-200">
+          <RefreshCw className="w-5 h-5 animate-spin text-emerald-600" />
+          <span className="text-xs font-extrabold text-slate-700">Loading Counter Dashboard...</span>
+        </div>
       </div>
     );
   }
 
   if (!shop) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center max-w-sm space-y-3">
+      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-slate-50 to-amber-50 flex items-center justify-center p-4">
+        <div className="bg-white p-8 rounded-3xl border-2 border-rose-200 text-center max-w-sm space-y-3 shadow-xl">
           <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />
-          <h2 className="text-lg font-black text-slate-900">Shop Not Found</h2>
-          <Link to="/" className="inline-block mt-2 text-xs font-bold text-emerald-600 hover:underline">
-            Return to Home
+          <h2 className="text-lg font-black text-slate-900">🚫 Shop Not Found</h2>
+          <Link to="/" className="inline-block mt-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-500">
+            🏠 Return to Home
           </Link>
         </div>
       </div>
@@ -1905,32 +1908,35 @@ export default function AdminPage() {
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-        <div className="bg-slate-950 border border-slate-800 p-8 rounded-3xl max-w-sm w-full text-center space-y-4 shadow-2xl">
-          <div className="w-14 h-14 bg-emerald-500/10 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-500/20">
-            <Lock className="w-7 h-7" />
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-emerald-950 to-indigo-950 flex items-center justify-center p-4">
+        <div className="bg-slate-950/90 backdrop-blur border-2 border-emerald-500/40 p-8 rounded-3xl max-w-sm w-full text-center space-y-4 shadow-2xl">
+          <div className="w-16 h-16 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-400/40 shadow-lg">
+            <Lock className="w-8 h-8" />
           </div>
 
           <div>
-            <h1 className="text-lg font-black text-white">{shop.name}</h1>
+            <span className="text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              🔐 Shop Owner Portal
+            </span>
+            <h1 className="text-xl font-black text-white mt-2">{shop.name}</h1>
             <p className="text-xs text-slate-400 mt-0.5">Counter Admin Login</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-3 text-left">
             <div>
-              <label className="block text-[11px] font-bold text-slate-400 mb-1">User ID / Shop ID</label>
+              <label className="block text-[11px] font-bold text-emerald-300 mb-1">👤 User ID / Shop ID</label>
               <input
                 type="text"
                 placeholder={shop.admin_username || shop.slug}
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 required
-                className="w-full py-2.5 px-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500"
+                className="w-full py-2.5 px-3.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-emerald-400"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-400 mb-1">6-Digit Admin PIN</label>
+              <label className="block text-[11px] font-bold text-amber-300 mb-1">🔑 6-Digit Admin PIN</label>
               <input
                 type="password"
                 maxLength={6}
@@ -1938,36 +1944,36 @@ export default function AdminPage() {
                 value={loginPin}
                 onChange={(e) => setLoginPin(e.target.value)}
                 required
-                className="w-full py-2.5 px-3 bg-slate-900 border border-slate-800 rounded-xl text-center text-lg font-mono tracking-widest text-emerald-400 outline-none focus:border-emerald-500"
+                className="w-full py-2.5 px-3 bg-slate-900 border border-slate-700 rounded-xl text-center text-lg font-mono tracking-widest text-emerald-400 outline-none focus:border-emerald-400"
               />
             </div>
 
-            {loginError && <p className="text-xs text-rose-500 font-bold text-center">{loginError}</p>}
+            {loginError && <p className="text-xs text-rose-400 font-bold text-center">⚠️ {loginError}</p>}
 
             <button
               type="submit"
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition shadow-md shadow-emerald-600/30"
+              className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg shadow-emerald-600/30"
             >
-              Sign In to Counter
+              🚀 Sign In to Counter
             </button>
           </form>
 
-          <div className="pt-3 border-t border-slate-900 space-y-3">
+          <div className="pt-3 border-t border-slate-800 space-y-3">
             <button
               type="button"
               onClick={() => {
                 setShowForgotBox(!showForgotBox);
                 setForgotStatusMsg(null);
               }}
-              className="text-[11px] text-slate-400 hover:text-emerald-400 font-semibold transition"
+              className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold transition"
             >
-              {showForgotBox ? 'Cancel PIN Reset' : 'Forgot 6-Digit PIN?'}
+              {showForgotBox ? '✖️ Cancel PIN Reset' : '🔄 Forgot 6-Digit PIN?'}
             </button>
 
             {showForgotBox && (
-              <form onSubmit={handleSendResetPinEmail} className="bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl space-y-2.5 text-left">
-                <label className="block text-[11px] font-bold text-slate-300">
-                  Enter User ID / Shop ID to receive a new 6-digit PIN via email:
+              <form onSubmit={handleSendResetPinEmail} className="bg-slate-900/90 border border-cyan-500/30 p-3.5 rounded-2xl space-y-2.5 text-left">
+                <label className="block text-[11px] font-bold text-slate-200">
+                  📧 Enter User ID / Shop ID to receive a new 6-digit PIN via email:
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -1976,7 +1982,7 @@ export default function AdminPage() {
                     value={forgotUserId}
                     onChange={(e) => setForgotUserId(e.target.value)}
                     required
-                    className="flex-1 py-2 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500"
+                    className="flex-1 py-2 px-3 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-emerald-500"
                   />
                   <button
                     type="submit"
@@ -2041,20 +2047,20 @@ export default function AdminPage() {
     upgradePlans.find((p) => p.plan_slug === selectedUpgradePlanSlug) || upgradePlans[0];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
-      <header className="bg-slate-900 text-white px-6 py-4 border-b border-slate-800 flex justify-between items-center sticky top-0 z-40">
+    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/40 to-cyan-50/40 text-slate-800 pb-24">
+      <header className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white px-4 sm:px-6 py-4 border-b-2 border-emerald-500/40 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-40 shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center font-black text-slate-900 text-lg">
-            S
+          <div className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center font-black text-slate-950 text-lg shadow-lg shadow-emerald-500/30">
+            ⚡
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={`w-2.5 h-2.5 rounded-full ${isSubscriptionExpired ? 'bg-rose-500' : 'bg-emerald-500 animate-pulse'}`}></span>
-              <h1 className="font-black text-white text-base">{shop.name}</h1>
-              <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase border ${
+              <span className={`w-2.5 h-2.5 rounded-full ${isSubscriptionExpired ? 'bg-rose-500' : 'bg-emerald-400 animate-pulse'}`}></span>
+              <h1 className="font-black text-white text-base sm:text-lg">{shop.name}</h1>
+              <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase border shadow-sm ${
                 isSubscriptionExpired ? 'bg-rose-100 text-rose-800 border-rose-300' :
                 remainingSubscriptionDays <= 2 ? 'bg-amber-100 text-amber-800 border-amber-300' :
-                'bg-emerald-100 text-emerald-800 border-emerald-300'
+                'bg-emerald-100 text-emerald-900 border-emerald-300'
               }`}>
                 ⏳ {isSubscriptionExpired ? 'Expired (Kiosk Paused)' : `${remainingSubscriptionDays} Days Left`}
               </span>
@@ -2065,41 +2071,41 @@ export default function AdminPage() {
                   className="text-[10px] font-black px-3 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 uppercase shadow transition flex items-center gap-1"
                 >
                   <Zap className="w-3 h-3" />
-                  <span>Upgrade Plan</span>
+                  <span>🚀 Upgrade Plan</span>
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-slate-400">Self-Service Document Print Kiosk</p>
+            <p className="text-[11px] text-emerald-300/90 font-medium">🖨️ Self-Service Document Print Kiosk</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handlePrintStandee}
-            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-600/30"
+            className="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30"
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span>Print Counter Standee</span>
+            <span>🪧 Print Counter Standee</span>
           </button>
           <a
             href={staffKioskHref}
             target="_blank"
             rel="noreferrer"
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition flex items-center gap-1.5"
+            className="px-3.5 py-2 bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 border border-indigo-400/30 shadow"
           >
-            <span>Open Kiosk</span>
-            <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+            <span>📱 Open Kiosk</span>
+            <ExternalLink className="w-3.5 h-3.5 text-cyan-200" />
           </a>
           <button
             onClick={loadShopData}
-            className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition"
+            className="p-2 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-xl transition border border-slate-700"
             title="Refresh Orders"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
           <button
             onClick={handleLogout}
-            className="p-2 bg-rose-950/40 hover:bg-rose-900 border border-rose-800/60 text-rose-300 rounded-xl transition"
+            className="p-2 bg-rose-950/60 hover:bg-rose-900 border border-rose-700/70 text-rose-300 rounded-xl transition"
             title="Sign Out"
           >
             <LogOut className="w-4 h-4" />
@@ -2110,13 +2116,13 @@ export default function AdminPage() {
       {/* SUPER ADMIN IMPORTANT UPDATE / MESSAGE BANNER */}
       {shop.admin_message && (
         <div className="max-w-6xl mx-auto px-4 pt-4">
-          <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex items-start gap-3 shadow-sm">
-            <div className="p-2 bg-amber-500 text-white rounded-xl shrink-0 mt-0.5">
+          <div className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-400 rounded-2xl p-4 flex items-start gap-3 shadow-md">
+            <div className="p-2.5 bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-xl shrink-0 mt-0.5 shadow">
               <Bell className="w-4 h-4 animate-bounce" />
             </div>
             <div className="flex-1">
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
-                Important Notice from RTS Super Admin
+                📢 Important Notice from RTS Super Admin
               </span>
               <p className="text-xs font-bold text-slate-900 mt-0.5 leading-relaxed">
                 {shop.admin_message}
@@ -2129,9 +2135,9 @@ export default function AdminPage() {
       {/* TARGETED PARTICULAR SHOP HIDDEN TICKER BOX */}
       {shop.targeted_message && (
         <div className="max-w-6xl mx-auto px-4 pt-3">
-          <div className="bg-teal-50 border-2 border-teal-400 rounded-2xl p-4 flex items-start justify-between gap-3 shadow-sm">
+          <div className="bg-gradient-to-r from-teal-50 via-cyan-50 to-emerald-50 border-2 border-teal-400 rounded-2xl p-4 flex items-start justify-between gap-3 shadow-md">
             <div className="flex items-start gap-3">
-              <div className="p-2 bg-teal-600 text-white rounded-xl shrink-0 mt-0.5">
+              <div className="p-2.5 bg-gradient-to-br from-teal-600 to-cyan-600 text-white rounded-xl shrink-0 mt-0.5 shadow">
                 <MessageCircle className="w-4 h-4 animate-pulse" />
               </div>
               <div className="flex-1">
@@ -2158,22 +2164,22 @@ export default function AdminPage() {
       <main className="max-w-6xl mx-auto px-4 pt-6 grid md:grid-cols-3 gap-6">
         <div className="md:col-span-1 space-y-6">
           {/* PERMANENT AGENT PAIRING CODE CARD */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-2.5">
-            <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">
-              Permanent Windows Pairing Code
+          <div className="bg-gradient-to-br from-white via-emerald-50/60 to-teal-50/70 rounded-3xl p-5 border-2 border-emerald-200 shadow-md space-y-2.5">
+            <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider block">
+              🔑 Permanent Windows Pairing Code
             </span>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-2xl font-mono font-black text-slate-900 tracking-widest bg-slate-100 px-3 py-1 rounded-xl border border-slate-200">
+              <span className="text-2xl font-mono font-black text-slate-900 tracking-widest bg-white px-3.5 py-1.5 rounded-xl border-2 border-emerald-300 shadow-inner">
                 {shop.pairing_code || '---'}
               </span>
-              <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase ${
+              <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase shadow-sm ${
                 isSubscriptionExpired
-                  ? 'bg-rose-100 text-rose-800'
+                  ? 'bg-rose-500 text-white'
                   : shop.subscription_status === 'active'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-blue-100 text-blue-800'
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-blue-500 text-white'
               }`}>
-                {isSubscriptionExpired ? 'EXPIRED' : shop.subscription_status}
+                {isSubscriptionExpired ? '⛔ EXPIRED' : `✅ ${shop.subscription_status}`}
               </span>
             </div>
 
@@ -2184,23 +2190,23 @@ export default function AdminPage() {
                 className="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5"
               >
                 <Zap className="w-3.5 h-3.5 text-amber-300" />
-                <span>Upgrade / Renew Plan Now</span>
+                <span>🚀 Upgrade / Renew Plan Now</span>
               </button>
             )}
 
-            <p className="text-[11px] text-slate-500 leading-relaxed pt-0.5">
+            <p className="text-[11px] text-slate-600 leading-relaxed pt-0.5">
               Enter this permanent 6-digit code in <code>RTS-Print-Setup.exe</code>. Never changes on refresh!
             </p>
           </div>
 
           {/* WINDOWS PRINT AGENT DOWNLOAD CARD */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <div className="bg-gradient-to-br from-white via-blue-50/60 to-indigo-50/70 rounded-3xl p-5 border-2 border-blue-200 shadow-md space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
-                PC Print Agent Software
+              <span className="text-[10px] font-extrabold uppercase text-blue-700 tracking-wider">
+                💻 PC Print Agent Software
               </span>
               <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full ${
-                isDownloadLocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'
+                isDownloadLocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
               }`}>
                 {downloadsUsed} / {maxDownloads} Downloads
               </span>
@@ -2210,27 +2216,27 @@ export default function AdminPage() {
               type="button"
               onClick={handleDownloadSetup}
               disabled={isDownloadLocked || downloading}
-              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm ${
+              className={`w-full py-3 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition shadow-md ${
                 isDownloadLocked
                   ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/20'
+                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-600/25'
               }`}
             >
               {isDownloadLocked ? (
                 <>
                   <Lock className="w-3.5 h-3.5" />
-                  <span>Download Paused ({downloadsUsed}/{maxDownloads} Used)</span>
+                  <span>🔒 Download Paused ({downloadsUsed}/{maxDownloads} Used)</span>
                 </>
               ) : (
                 <>
                   <Download className="w-3.5 h-3.5" />
-                  <span>{downloading ? 'Preparing...' : 'Download RTS-Print-Setup.exe'}</span>
+                  <span>{downloading ? '⏳ Preparing...' : '⬇️ Download RTS-Print-Setup.exe'}</span>
                 </>
               )}
             </button>
 
-            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
-              <p className="font-bold">First-time install note:</p>
+            <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] text-amber-950 leading-relaxed">
+              <p className="font-extrabold">💡 First-time install note:</p>
               <p>
                 If Windows shows <strong>"Windows protected your PC"</strong>, click{' '}
                 <span className="underline font-bold">More info</span> →{' '}
@@ -2239,9 +2245,9 @@ export default function AdminPage() {
             </div>
 
             {isDownloadLocked && (
-              <div className="pt-2 border-t border-slate-100 space-y-2">
+              <div className="pt-2 border-t border-blue-200/60 space-y-2">
                 {shop.download_requested ? (
-                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-center">
+                  <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-center">
                     <p className="text-[11px] font-bold text-amber-900">
                       ⏳ Unlock Request Sent (Shop Code: {shop.pairing_code})
                     </p>
@@ -2254,41 +2260,41 @@ export default function AdminPage() {
                     type="button"
                     onClick={handleRequestDownloadUnlock}
                     disabled={requestingUnlock}
-                    className="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-[11px] transition flex items-center justify-center gap-1.5 shadow-sm"
+                    className="w-full py-2 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl text-[11px] transition flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <Send className="w-3 h-3" />
                     <span>
                       {requestingUnlock
                         ? 'Sending Request...'
-                        : `Request Re-Download (Code: ${shop.pairing_code})`}
+                        : `🔓 Request Re-Download (Code: ${shop.pairing_code})`}
                     </span>
                   </button>
                 )}
               </div>
             )}
 
-            <p className="text-[10px] text-slate-400 leading-tight">
+            <p className="text-[10px] text-slate-500 leading-tight">
               Maximum {maxDownloads} downloads allowed per shop for security. Request admin unlock if reinstalling on a new PC.
             </p>
           </div>
 
           {/* KIOSK SERVICE FEATURE CONTROLS (SHOP ADMIN & PLAN LOCKS) */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <div className="bg-gradient-to-br from-white via-purple-50/50 to-pink-50/50 rounded-3xl p-5 border-2 border-purple-200 shadow-md space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                Kiosk Service Modules
+              <span className="text-xs font-black text-purple-950 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-purple-600" />
+                <span>✨ Kiosk Service Modules</span>
               </span>
-              <span className="text-[10px] font-bold text-slate-400">Show / Hide on Kiosk</span>
+              <span className="text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">Show / Hide</span>
             </div>
 
             <div className="space-y-2 text-xs">
               {/* ID Card 2-in-1 Toggle */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+              <div className="p-2.5 bg-white border border-indigo-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <UserSquare className="w-4 h-4 text-indigo-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">ID Card Print (2-in-1)</span>
+                    <span className="font-bold text-slate-800 block">🪪 ID Card Print (2-in-1)</span>
                     {isPlanIdLocked && (
                       <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
                     )}
@@ -2302,7 +2308,7 @@ export default function AdminPage() {
                     isPlanIdLocked
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                       : idCardEnabled
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-indigo-600 text-white shadow-sm'
                       : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -2311,11 +2317,11 @@ export default function AdminPage() {
               </div>
 
               {/* Passport Photo (4 & 8 Pics) Toggle */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+              <div className="p-2.5 bg-white border border-pink-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <Camera className="w-4 h-4 text-pink-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">Passport Photo (4 & 8 Pics)</span>
+                    <span className="font-bold text-slate-800 block">📸 Passport Photo (4 & 8 Pics)</span>
                     {isPlanPassportLocked && (
                       <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
                     )}
@@ -2329,7 +2335,7 @@ export default function AdminPage() {
                     isPlanPassportLocked
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                       : passportEnabled
-                      ? 'bg-pink-600 text-white'
+                      ? 'bg-pink-600 text-white shadow-sm'
                       : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -2338,11 +2344,11 @@ export default function AdminPage() {
               </div>
 
               {/* 2 Photos on 1 A4 (Half-Page 2-in-1) Toggle */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+              <div className="p-2.5 bg-white border border-cyan-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <ImageIcon className="w-4 h-4 text-cyan-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">2 Photos on 1 A4 (Half-A4)</span>
+                    <span className="font-bold text-slate-800 block">🖼️ 2 Photos on 1 A4 (Half-A4)</span>
                     {isPlanHalfA4Locked && (
                       <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
                     )}
@@ -2356,7 +2362,7 @@ export default function AdminPage() {
                     isPlanHalfA4Locked
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                       : halfA4Enabled
-                      ? 'bg-cyan-600 text-white'
+                      ? 'bg-cyan-600 text-white shadow-sm'
                       : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -2365,11 +2371,11 @@ export default function AdminPage() {
               </div>
 
               {/* Scan & PDF Tools Toggle */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+              <div className="p-2.5 bg-white border border-amber-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">Scan & PDF Tools</span>
+                    <span className="font-bold text-slate-800 block">📄 Scan & PDF Tools</span>
                     {isPlanScanLocked && (
                       <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
                     )}
@@ -2383,7 +2389,7 @@ export default function AdminPage() {
                     isPlanScanLocked
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                       : scanPdfEnabled
-                      ? 'bg-amber-600 text-white'
+                      ? 'bg-amber-600 text-white shadow-sm'
                       : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -2392,11 +2398,11 @@ export default function AdminPage() {
               </div>
 
               {/* Double-Sided (Duplex) Front & Back Print Toggle */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+              <div className="p-2.5 bg-white border border-blue-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4 text-blue-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">2-Sided Duplex Print</span>
+                    <span className="font-bold text-slate-800 block">🔄 2-Sided Duplex Print</span>
                     {isPlanDuplexLocked && (
                       <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
                     )}
@@ -2410,7 +2416,7 @@ export default function AdminPage() {
                     isPlanDuplexLocked
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                       : duplexSupported
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : 'bg-slate-200 text-slate-600'
                   }`}
                 >
@@ -2419,58 +2425,58 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <p className="text-[10px] text-slate-400 leading-tight">
-              Click <strong>Save Settings</strong> below after toggling services to update your customer kiosk immediately.
+            <p className="text-[10px] text-purple-900/80 leading-tight font-medium">
+              💡 Click <strong>Save Settings</strong> below after toggling services to update your customer kiosk immediately.
             </p>
           </div>
 
           {/* Configuration Form */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
-            <h2 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+          <div className="bg-white rounded-3xl p-6 border-2 border-slate-200 shadow-md">
+            <h2 className="text-sm font-black text-slate-900 mb-4 flex items-center gap-2">
               <Settings className="w-4 h-4 text-emerald-600" />
-              Counter Configuration
+              <span>⚙️ Counter Configuration</span>
             </h2>
 
             <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Shop Display Name</label>
+                <label className="block font-bold text-slate-700 mb-1">🏪 Shop Display Name</label>
                 <input
                   type="text"
                   value={shopName}
                   onChange={(e) => setShopName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Owner Contact Phone</label>
+                  <label className="block font-bold text-slate-700 mb-1">📱 Owner Contact Phone</label>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Owner Email (Statements)</label>
+                  <label className="block font-bold text-slate-700 mb-1">📧 Owner Email (Statements)</label>
                   <input
                     type="email"
                     placeholder="shop@gmail.com"
                     value={ownerEmail}
                     onChange={(e) => setOwnerEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
                   />
                 </div>
               </div>
 
               {/* QR-ONLY KIOSK SECURITY & AUTO-CLOSE SESSION CONTROLS */}
-              <div className="p-3.5 bg-rose-50/70 border border-rose-200 rounded-2xl space-y-2.5">
+              <div className="p-3.5 bg-gradient-to-br from-rose-50 to-orange-50/70 border border-rose-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <span className="font-extrabold text-rose-950 flex items-center gap-1.5 text-xs">
                       <ShieldCheck className="w-3.5 h-3.5 text-rose-600" />
-                      QR-Only Mode (Ban Direct Link)
+                      <span>🛡️ QR-Only Mode (Ban Direct Link)</span>
                     </span>
                     <span className="text-[10px] text-rose-800 block">
                       ON: Only counter QR scan opens kiosk. OFF: Link allowed for 30 min.
@@ -2499,7 +2505,7 @@ export default function AdminPage() {
                 <div className="grid grid-cols-3 gap-2 pt-1 border-t border-rose-200/70">
                   <div>
                     <label className="block text-[10px] font-bold text-rose-950 mb-1">
-                      Session Timeout
+                      ⏱️ Timeout
                     </label>
                     <select
                       value={scanSessionMinutes}
@@ -2515,7 +2521,7 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-[10px] font-bold text-rose-950 mb-1">
-                      Max Pages/Scan
+                      📄 Max Pages
                     </label>
                     <input
                       type="number"
@@ -2529,7 +2535,7 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-[10px] font-bold text-rose-950 mb-1">
-                      Max Copies/Scan
+                      📑 Max Copies
                     </label>
                     <input
                       type="number"
@@ -2552,7 +2558,7 @@ export default function AdminPage() {
                     onClick={handleResetStandeeQr}
                     className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10px] font-bold transition shrink-0"
                   >
-                    {resettingQr ? 'Resetting...' : 'Reset QR'}
+                    {resettingQr ? 'Resetting...' : '🔄 Reset QR'}
                   </button>
                 </div>
 
@@ -2565,7 +2571,7 @@ export default function AdminPage() {
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
                 <label className="block font-bold text-slate-800 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-emerald-600" />
-                  Counter Admin PIN (6 Numbers)
+                  <span>🔐 Counter Admin PIN (6 Numbers)</span>
                 </label>
                 <input
                   type="text"
@@ -2580,11 +2586,11 @@ export default function AdminPage() {
               </div>
 
               {/* ALWAYS VISIBLE UPI ID + REGISTERED BANKING NAME (Scanner Option) */}
-              <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-2.5">
+              <div className="p-3 bg-gradient-to-br from-emerald-50 to-teal-50/70 border border-emerald-200 rounded-2xl space-y-2.5">
                 <div>
                   <label className="block font-bold text-emerald-950 flex items-center gap-1.5 mb-1">
                     <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
-                    Shop Direct UPI ID (QR Scanner Collection)
+                    <span>💸 Shop Direct UPI ID (QR Scanner Collection)</span>
                   </label>
                   <input
                     type="text"
@@ -2597,7 +2603,7 @@ export default function AdminPage() {
 
                 <div>
                   <label className="block font-bold text-emerald-950 mb-1">
-                    UPI Registered Banking Name (Account Holder Name)
+                    🏦 UPI Registered Banking Name (Account Holder Name)
                   </label>
                   <input
                     type="text"
@@ -2608,18 +2614,18 @@ export default function AdminPage() {
                   />
                 </div>
 
-                <p className="text-[10px] text-emerald-700 leading-tight">
+                <p className="text-[10px] text-emerald-800 leading-tight">
                   Generates your shop's direct UPI QR code. Customer payments scanned on this QR go 100% directly into your UPI ID.
                 </p>
               </div>
 
               {/* SELF PAYMENT GATEWAY INTEGRATION BOX */}
-              <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-2xl space-y-2.5">
+              <div className="p-3.5 bg-gradient-to-br from-indigo-50 to-purple-50/70 border border-indigo-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-extrabold text-indigo-950 flex items-center gap-1.5 text-xs">
                       <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
-                      Self Payment Gateway (Optional)
+                      <span>⚡ Self Payment Gateway (Optional)</span>
                     </span>
                     <span className="text-[10px] text-indigo-700 block">
                       {isPlanSelfPgLocked
@@ -2692,12 +2698,12 @@ export default function AdminPage() {
               </div>
 
               {/* RTS AUTOMATIC SPLIT SETTLEMENT */}
-              <div className="p-3.5 bg-teal-50/70 border border-teal-200 rounded-2xl space-y-2.5">
+              <div className="p-3.5 bg-gradient-to-br from-teal-50 to-cyan-50/70 border border-teal-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
                       <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                      <span className="font-extrabold text-teal-950 text-xs">RTS Auto-Split Settlement</span>
+                      <span className="font-extrabold text-teal-950 text-xs">🏛️ RTS Auto-Split Settlement</span>
                       <span className="text-[9px] font-black uppercase bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
                         Coming Soon
                       </span>
@@ -2763,7 +2769,7 @@ export default function AdminPage() {
                 <div>
                   <span className="font-bold text-slate-800 flex items-center gap-1.5 text-xs">
                     <Mail className="w-3.5 h-3.5 text-emerald-600" />
-                    Daily 8:00 PM Statement Email
+                    <span>🕗 Daily 8:00 PM Statement Email</span>
                   </span>
                   <span className="text-[10px] text-slate-500 block">
                     Sends 1 consolidated summary email daily at 8 PM
@@ -2781,11 +2787,11 @@ export default function AdminPage() {
               </div>
 
               {/* PRINTER DOUBLE-SIDED (DUPLEX) CAPABILITY TOGGLE */}
-              <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-2xl flex items-center justify-between">
+              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="font-bold text-blue-950 flex items-center gap-1.5 text-xs">
                     <Layers className="w-3.5 h-3.5 text-blue-600" />
-                    Printer Supports Double-Sided (Duplex)
+                    <span>🔄 Printer Supports Double-Sided (Duplex)</span>
                   </span>
                   <span className="text-[10px] text-blue-700 block">
                     {isPlanDuplexLocked
@@ -2811,7 +2817,7 @@ export default function AdminPage() {
 
               {/* PAYMENT MODE TOGGLE */}
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="font-bold text-slate-800 block text-xs">Customer Payment Mode</span>
+                <span className="font-bold text-slate-800 block text-xs">💳 Customer Payment Mode</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2823,7 +2829,7 @@ export default function AdminPage() {
                     }`}
                   >
                     <Smartphone className="w-4 h-4" />
-                    Direct UPI / Gateway
+                    <span>📱 Direct UPI / Gateway</span>
                   </button>
 
                   <button
@@ -2836,18 +2842,18 @@ export default function AdminPage() {
                     }`}
                   >
                     <Banknote className="w-4 h-4" />
-                    Pay Cash at Counter
+                    <span>💵 Pay Cash at Counter</span>
                   </button>
                 </div>
               </div>
 
               {/* ANTI-SPAM PIN GATE */}
-              <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
+              <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-2.5">
                 <div className="flex justify-between items-center">
                   <div>
                     <div className="flex items-center gap-1.5 font-bold text-slate-900">
                       <Lock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Counter PIN Protection</span>
+                      <span>🔐 Counter PIN Protection</span>
                     </div>
                     {isPlanPinGateLocked && (
                       <span className="text-[9px] font-black text-amber-800 block">
@@ -2889,7 +2895,7 @@ export default function AdminPage() {
 
               {/* PRINT EXECUTION MODE */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-                <span className="font-bold text-slate-800 block text-xs">Print Execution Mode</span>
+                <span className="font-bold text-slate-800 block text-xs">⚡ Print Execution Mode</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2901,7 +2907,7 @@ export default function AdminPage() {
                     }`}
                   >
                     <Play className="w-3.5 h-3.5" />
-                    Auto-Pilot
+                    <span>🤖 Auto-Pilot</span>
                   </button>
 
                   <button
@@ -2914,14 +2920,14 @@ export default function AdminPage() {
                     }`}
                   >
                     <Pause className="w-3.5 h-3.5" />
-                    Manual Approval
+                    <span>✋ Manual Approval</span>
                   </button>
                 </div>
               </div>
 
               {/* TARGET COUNTER PRINTER + OPTIONAL PHOTO PRINTER */}
               <div className="space-y-2">
-                <label className="block font-semibold text-slate-700 mb-1">Primary A4 Document Printer</label>
+                <label className="block font-bold text-slate-700 mb-1">🖨️ Primary A4 Document Printer</label>
                 <select
                   value={isCustomPrinter ? 'CUSTOM' : targetPrinter}
                   onChange={(e) => {
@@ -2933,7 +2939,7 @@ export default function AdminPage() {
                       setTargetPrinter(e.target.value);
                     }
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none font-bold bg-white"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-bold bg-white"
                 >
                   {COMMON_PRINTERS.map((printerName) => (
                     <option key={printerName} value={printerName}>
@@ -2954,25 +2960,25 @@ export default function AdminPage() {
                 )}
 
                 <div className="pt-1">
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Separate Photo / Color Printer (Optional)
+                  <label className="block font-bold text-slate-700 mb-1">
+                    📸 Separate Photo / Color Printer (Optional)
                   </label>
                   <input
                     type="text"
                     placeholder="Leave empty to use Primary Printer"
                     value={photoPrinter}
                     onChange={(e) => setPhotoPrinter(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none text-slate-800"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none text-slate-800"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Auto-Delete Files</label>
+                <label className="block font-bold text-slate-700 mb-1">🧹 Auto-Delete Files</label>
                 <select
                   value={autoDeleteHours}
                   onChange={(e) => setAutoDeleteHours(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none font-bold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-bold bg-white"
                 >
                   <option value={1}>Auto-delete after 1 Hour</option>
                   <option value={4}>Auto-delete after 4 Hours</option>
@@ -2982,23 +2988,23 @@ export default function AdminPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Counter Collection Notice</label>
+                <label className="block font-bold text-slate-700 mb-1">📢 Counter Collection Notice</label>
                 <input
                   type="text"
                   placeholder="e.g. Collect prints at Counter 1"
                   value={counterNotice}
                   onChange={(e) => setCounterNotice(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-1.5 mt-2 shadow"
+                className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl transition flex items-center justify-center gap-1.5 mt-2 shadow-lg shadow-emerald-600/25"
               >
-                <Save className="w-3.5 h-3.5" />
-                {saving ? 'Saving...' : saveSuccess ? 'Saved!' : 'Save Settings'}
+                <Save className="w-4 h-4" />
+                <span>{saving ? '⏳ Saving...' : saveSuccess ? '✅ Saved Successfully!' : '💾 Save Settings'}</span>
               </button>
             </form>
           </div>
@@ -3006,14 +3012,14 @@ export default function AdminPage() {
 
         {/* Right Column: Live Queue, Dynamic Page Rate & 1-Month Statement Ledger */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
+          <div className="bg-white rounded-3xl border-2 border-emerald-200/80 shadow-md overflow-hidden">
+            <div className="p-4 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-cyan-50 border-b border-emerald-100 flex flex-wrap justify-between items-center gap-2">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
                   <Printer className="w-4 h-4 text-emerald-600" />
-                  Live Print Queue
+                  <span>🖨️ Live Print Queue</span>
                 </h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600">
                   Select individual files or click Print Now on the specific file you want to print
                 </p>
               </div>
@@ -3030,22 +3036,24 @@ export default function AdminPage() {
                 )}
                 <button
                   onClick={loadShopData}
-                  className="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-full transition flex items-center gap-1"
+                  className="text-xs font-bold bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full transition flex items-center gap-1 shadow-sm"
                 >
-                  <RefreshCw className="w-3 h-3" />
+                  <RefreshCw className="w-3 h-3 text-emerald-600" />
                   <span>Refresh ({orders.length})</span>
                 </button>
               </div>
             </div>
 
             {orders.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">
-                No orders placed yet today.
+              <div className="p-10 text-center text-slate-400 text-xs space-y-1">
+                <p className="text-2xl">📭</p>
+                <p className="font-bold text-slate-600">No orders placed yet today.</p>
+                <p className="text-[11px]">New customer prints will appear here automatically.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+                  <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-3 w-8">Select</th>
                       <th className="py-2.5 px-3">Order #</th>
@@ -3068,7 +3076,7 @@ export default function AdminPage() {
                       return (
                         <tr 
                           key={o.id} 
-                          className={needsApproval ? 'bg-amber-50/60 font-semibold' : 'hover:bg-slate-50/50'}
+                          className={needsApproval ? 'bg-amber-50/80 font-semibold' : 'hover:bg-emerald-50/30'}
                         >
                           <td className="py-3 px-3">
                             {needsApproval && (
@@ -3080,19 +3088,19 @@ export default function AdminPage() {
                               />
                             )}
                           </td>
-                          <td className="py-3 px-3 font-mono font-bold text-slate-900">{o.order_number}</td>
+                          <td className="py-3 px-3 font-mono font-black text-slate-900">{o.order_number}</td>
                           <td className="py-3 px-3 truncate max-w-[150px]" title={o.file_name}>{o.file_name}</td>
-                          <td className="py-3 px-3">{o.copies}</td>
-                          <td className="py-3 px-3 font-semibold text-slate-900">₹{o.total_amount?.toFixed(2)}</td>
+                          <td className="py-3 px-3 font-bold">{o.copies}</td>
+                          <td className="py-3 px-3 font-black text-emerald-800">₹{o.total_amount?.toFixed(2)}</td>
                           <td className="py-3 px-3">
                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase inline-block ${
-                              o.status === 'completed' ? 'bg-emerald-100 text-emerald-800' :
-                              o.status === 'printing' ? 'bg-blue-100 text-blue-800 animate-pulse' : 
-                              o.status === 'rejected' ? 'bg-rose-100 text-rose-800' : 
+                              o.status === 'completed' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
+                              o.status === 'printing' ? 'bg-blue-100 text-blue-800 animate-pulse border border-blue-200' : 
+                              o.status === 'rejected' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 
                               o.status === 'waiting_counter_approval' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
                               'bg-slate-100 text-slate-800'
                             }`}>
-                              {o.status === 'waiting_counter_approval' ? 'HOLD: NEEDS APPROVAL' : o.status}
+                              {o.status === 'waiting_counter_approval' ? '⏳ HOLD: NEEDS APPROVAL' : o.status}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
@@ -3102,10 +3110,10 @@ export default function AdminPage() {
                                   type="button"
                                   disabled={isCurrentlyApproving}
                                   onClick={() => handleApproveOrder(o)}
-                                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 text-white rounded-xl font-black text-[11px] transition flex items-center gap-1 shadow-md shadow-emerald-600/30"
+                                  className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:bg-slate-300 text-white rounded-xl font-black text-[11px] transition flex items-center gap-1 shadow-md shadow-emerald-600/30"
                                 >
                                   <Check className="w-3.5 h-3.5" />
-                                  <span>{isCurrentlyApproving ? 'Sending...' : 'Print Now'}</span>
+                                  <span>{isCurrentlyApproving ? 'Sending...' : '🖨️ Print Now'}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -3117,7 +3125,7 @@ export default function AdminPage() {
                                 </button>
                               </div>
                             ) : o.status === 'completed' ? (
-                              <span className="text-[10px] font-bold text-emerald-600">Printed</span>
+                              <span className="text-[10px] font-extrabold text-emerald-600">✅ Printed</span>
                             ) : o.status === 'paid' || o.status === 'printing' ? (
                               <div className="flex items-center justify-end gap-1.5">
                                 <span className="text-[10px] font-mono font-bold text-blue-600 animate-pulse">
@@ -3144,39 +3152,46 @@ export default function AdminPage() {
           </div>
 
           {/* Pricing Rules + ID Card 2-in-1 & Passport Photo Custom Rates */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-gradient-to-br from-white via-amber-50/40 to-emerald-50/40 rounded-3xl p-5 border-2 border-amber-200/80 shadow-md space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-emerald-600" />
-                Dynamic Page Rate
+              <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-amber-600" />
+                <span>💰 Dynamic Page Rate</span>
               </h2>
-              <span className="text-[10px] text-slate-400">Auto-saves when you change a rate</span>
+              <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">⚡ Auto-saves when you change a rate</span>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-1">
               {pricing.map((rule) => (
-                <div key={rule.id} className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1.5">
+                <div
+                  key={rule.id}
+                  className={`p-3 rounded-2xl border shadow-sm space-y-1.5 ${
+                    rule.is_color
+                      ? 'bg-gradient-to-br from-pink-50/70 to-amber-50/70 border-pink-200'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-700 block">
-                      {rule.paper_size} {rule.is_color ? 'Color' : 'B&W'}
+                    <span className="text-[11px] font-extrabold text-slate-800 block">
+                      {rule.is_color ? '🌈' : '⬛'} {rule.paper_size} {rule.is_color ? 'Color' : 'B&W'}
                     </span>
                     {savedRuleId === rule.id && (
-                      <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                      <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
                         ✓ Saved
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] text-slate-400 block">
-                    {rule.is_double_sided ? 'Double-sided' : 'Single-sided'}
+                  <span className="text-[10px] text-slate-500 block font-medium">
+                    {rule.is_double_sided ? '🔄 Double-sided' : '📄 Single-sided'}
                   </span>
                   <div className="flex items-center gap-1 pt-1">
-                    <span className="text-xs font-bold text-slate-600">₹</span>
+                    <span className="text-xs font-black text-emerald-700">₹</span>
                     <input
                       key={`${rule.id}-${rule.price_per_page}`}
                       type="number"
                       step="0.5"
                       defaultValue={rule.price_per_page}
                       onBlur={(e) => handleUpdatePrice(rule.id, parseFloat(e.target.value))}
-                      className="w-20 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-1 focus:ring-emerald-500"
+                      className="w-20 px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
                 </div>
@@ -3184,102 +3199,102 @@ export default function AdminPage() {
             </div>
 
             {/* ID CARD PRINT (2-IN-1) & PASSPORT PHOTO (8 PICS) CUSTOM RATES */}
-            <div className="pt-3 border-t border-slate-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
+            <div className="pt-3 border-t border-amber-200/70 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-black text-indigo-950 flex items-center gap-1.5">
                   <Scissors className="w-3.5 h-3.5 text-indigo-600" />
-                  🪪 ID Card (2-in-1) & 📸 Passport Photo (8 Pics) Sheet Rates
+                  <span>🪪 ID Card (2-in-1) & 📸 Passport Photo (8 Pics) Sheet Rates</span>
                 </span>
-                <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                <span className="text-[10px] font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full border border-indigo-200">
                   Per A4 Sheet Rate
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-indigo-50/50 p-3 rounded-2xl border border-indigo-200 flex items-center justify-between">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-gradient-to-r from-indigo-50 to-blue-50 p-3 rounded-2xl border border-indigo-200 flex items-center justify-between shadow-sm">
                   <div>
                     <span className="text-[11px] font-extrabold text-indigo-950 block">
-                      ID Print 2-in-1 (B&W)
+                      🪪 ID Print 2-in-1 (B&W)
                     </span>
-                    <span className="text-[10px] text-indigo-600 block">
+                    <span className="text-[10px] text-indigo-700 block">
                       Front + Back on 1 A4
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-bold text-indigo-900">₹</span>
+                    <span className="text-xs font-black text-indigo-900">₹</span>
                     <input
                       type="number"
                       step="0.5"
                       value={idCardBwPrice}
                       onChange={(e) => setIdCardBwPrice(parseFloat(e.target.value) || 0)}
                       onBlur={(e) => handleUpdateCustomServiceRate('id_card_bw_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-16 px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
 
-                <div className="bg-indigo-50/50 p-3 rounded-2xl border border-indigo-200 flex items-center justify-between">
+                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 p-3 rounded-2xl border border-indigo-200 flex items-center justify-between shadow-sm">
                   <div>
                     <span className="text-[11px] font-extrabold text-indigo-950 block">
-                      ID Print 2-in-1 (Color)
+                      🌈 ID Print 2-in-1 (Color)
                     </span>
-                    <span className="text-[10px] text-indigo-600 block">
+                    <span className="text-[10px] text-indigo-700 block">
                       Front + Back on 1 A4
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-bold text-indigo-900">₹</span>
+                    <span className="text-xs font-black text-indigo-900">₹</span>
                     <input
                       type="number"
                       step="0.5"
                       value={idCardColorPrice}
                       onChange={(e) => setIdCardColorPrice(parseFloat(e.target.value) || 0)}
                       onBlur={(e) => handleUpdateCustomServiceRate('id_card_color_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-16 px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
 
-                <div className="bg-pink-50/50 p-3 rounded-2xl border border-pink-200 flex items-center justify-between">
+                <div className="bg-gradient-to-r from-pink-50 to-rose-50 p-3 rounded-2xl border border-pink-200 flex items-center justify-between shadow-sm">
                   <div>
                     <span className="text-[11px] font-extrabold text-pink-950 block">
-                      Passport 8 Pics (B&W)
+                      📸 Passport 8 Pics (B&W)
                     </span>
-                    <span className="text-[10px] text-pink-600 block">
+                    <span className="text-[10px] text-pink-700 block">
                       8 Photos on 1 A4 Sheet
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-bold text-pink-900">₹</span>
+                    <span className="text-xs font-black text-pink-900">₹</span>
                     <input
                       type="number"
                       step="0.5"
                       value={passportBwPrice}
                       onChange={(e) => setPassportBwPrice(parseFloat(e.target.value) || 0)}
                       onBlur={(e) => handleUpdateCustomServiceRate('passport_bw_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-pink-300 rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-pink-500"
+                      className="w-16 px-2 py-1 bg-white border border-pink-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-pink-500"
                     />
                   </div>
                 </div>
 
-                <div className="bg-pink-50/50 p-3 rounded-2xl border border-pink-200 flex items-center justify-between">
+                <div className="bg-gradient-to-r from-pink-50 to-amber-50 p-3 rounded-2xl border border-pink-200 flex items-center justify-between shadow-sm">
                   <div>
                     <span className="text-[11px] font-extrabold text-pink-950 block">
-                      Passport 8 Pics (Color)
+                      🌈 Passport 8 Pics (Color)
                     </span>
-                    <span className="text-[10px] text-pink-600 block">
+                    <span className="text-[10px] text-pink-700 block">
                       8 Photos on 1 A4 Sheet
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-bold text-pink-900">₹</span>
+                    <span className="text-xs font-black text-pink-900">₹</span>
                     <input
                       type="number"
                       step="0.5"
                       value={passportColorPrice}
                       onChange={(e) => setPassportColorPrice(parseFloat(e.target.value) || 0)}
                       onBlur={(e) => handleUpdateCustomServiceRate('passport_color_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-pink-300 rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-pink-500"
+                      className="w-16 px-2 py-1 bg-white border border-pink-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-pink-500"
                     />
                   </div>
                 </div>
@@ -3288,14 +3303,14 @@ export default function AdminPage() {
           </div>
 
           {/* 1-MONTH TRANSACTION & SETTLEMENT STATEMENT LEDGER */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-white rounded-3xl p-5 border-2 border-teal-200/80 shadow-md space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                  Print Earnings & 30-Day Statement Ledger
+                  <span>📊 Print Earnings & 30-Day Statement Ledger</span>
                 </h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-500">
                   Lightweight 1-month accounting record • Consolidated email sent daily at 8:00 PM
                 </p>
               </div>
@@ -3307,16 +3322,16 @@ export default function AdminPage() {
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-[11px] transition flex items-center gap-1"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Print / PDF</span>
+                  <span>🖨️ Print / PDF</span>
                 </button>
                 <button
                   type="button"
                   disabled={sendingStatementEmail}
                   onClick={() => handleSendStatementEmail(false)}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[11px] transition flex items-center gap-1 shadow-sm"
+                  className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl text-[11px] transition flex items-center gap-1 shadow-sm"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>{sendingStatementEmail ? 'Emailing...' : 'Email Statement Now'}</span>
+                  <span>{sendingStatementEmail ? 'Emailing...' : '📧 Email Statement Now'}</span>
                 </button>
               </div>
             </div>
@@ -3324,10 +3339,10 @@ export default function AdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {[
-                  { id: 'today', label: 'Today' },
-                  { id: '7days', label: 'Last 7 Days' },
-                  { id: '30days', label: 'Last 30 Days (1 Month)' },
-                  { id: 'custom', label: 'Custom Dates' }
+                  { id: 'today', label: '📅 Today' },
+                  { id: '7days', label: '📆 Last 7 Days' },
+                  { id: '30days', label: '🗓️ Last 30 Days (1 Month)' },
+                  { id: 'custom', label: '🔍 Custom Dates' }
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -3363,29 +3378,29 @@ export default function AdminPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-emerald-50/70 border border-emerald-200 p-3 rounded-2xl">
-                <span className="text-[10px] font-bold uppercase text-emerald-700 block">Total Period Collection</span>
-                <span className="text-lg font-black font-mono text-emerald-950">₹{totalPeriodRevenue.toFixed(2)}</span>
-                <span className="text-[10px] text-emerald-600 block">{filteredTransactions.length} Orders</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-gradient-to-br from-emerald-50 to-green-100/70 border border-emerald-300 p-3.5 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-emerald-800 block">💰 Total Period Collection</span>
+                <span className="text-xl font-black font-mono text-emerald-950">₹{totalPeriodRevenue.toFixed(2)}</span>
+                <span className="text-[10px] font-bold text-emerald-700 block">{filteredTransactions.length} Orders</span>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl">
-                <span className="text-[10px] font-bold uppercase text-slate-500 block">Direct Shop (UPI/Cash/Own PG)</span>
-                <span className="text-lg font-black font-mono text-slate-900">₹{directShopRevenue.toFixed(2)}</span>
-                <span className="text-[10px] text-slate-400 block">100% In Your Account</span>
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 p-3.5 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-blue-800 block">🏦 Direct Shop (UPI/Cash/Own PG)</span>
+                <span className="text-xl font-black font-mono text-slate-900">₹{directShopRevenue.toFixed(2)}</span>
+                <span className="text-[10px] font-bold text-blue-700 block">100% In Your Account</span>
               </div>
 
-              <div className="bg-teal-50/60 border border-teal-200 p-3 rounded-2xl">
-                <span className="text-[10px] font-bold uppercase text-teal-700 block">RTS Split Collection</span>
-                <span className="text-lg font-black font-mono text-teal-950">₹{splitSettlementRevenue.toFixed(2)}</span>
-                <span className="text-[10px] text-teal-600 block">Coming Soon Mode</span>
+              <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-200 p-3.5 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ RTS Split Collection</span>
+                <span className="text-xl font-black font-mono text-teal-950">₹{splitSettlementRevenue.toFixed(2)}</span>
+                <span className="text-[10px] font-bold text-teal-700 block">Coming Soon Mode</span>
               </div>
             </div>
 
-            <div className="overflow-x-auto max-h-60 border border-slate-100 rounded-2xl">
+            <div className="overflow-x-auto max-h-60 border border-slate-200 rounded-2xl">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 sticky top-0">
+                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
                   <tr>
                     <th className="py-2 px-3">Date & Time</th>
                     <th className="py-2 px-3">Order #</th>
@@ -3403,7 +3418,7 @@ export default function AdminPage() {
                     </tr>
                   ) : (
                     filteredTransactions.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-slate-50/60">
+                      <tr key={tx.id} className="hover:bg-slate-50/80">
                         <td className="py-2 px-3 text-[11px] text-slate-500">
                           {new Date(tx.created_at).toLocaleString('en-IN', {
                             day: '2-digit',
@@ -3414,7 +3429,7 @@ export default function AdminPage() {
                         </td>
                         <td className="py-2 px-3 font-mono font-bold text-slate-900">{tx.order_number}</td>
                         <td className="py-2 px-3">
-                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[10px]">
                             {tx.payment_mode}
                           </span>
                         </td>
@@ -3427,7 +3442,7 @@ export default function AdminPage() {
                             {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'RTS Split' : 'Direct Shop'}
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                        <td className="py-2 px-3 text-right font-mono font-black text-emerald-800">
                           ₹{Number(tx.amount || 0).toFixed(2)}
                         </td>
                       </tr>
@@ -3443,14 +3458,14 @@ export default function AdminPage() {
       {/* EXPIRED SHOP SUBSCRIPTION UPGRADE MODAL */}
       {showUpgradeModal && isSubscriptionExpired && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 my-auto">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-emerald-200 my-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 block">
-                  Subscription Expired • Kiosk Paused
+                  ⛔ Subscription Expired • Kiosk Paused
                 </span>
                 <h3 className="text-base font-black text-slate-900">
-                  Upgrade / Renew {shop.name}
+                  🚀 Upgrade / Renew {shop.name}
                 </h3>
               </div>
               <button
@@ -3464,7 +3479,7 @@ export default function AdminPage() {
 
             <div>
               <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                Select Subscription Plan:
+                📦 Select Subscription Plan:
               </label>
               <select
                 value={selectedUpgradePlanSlug}
@@ -3480,7 +3495,7 @@ export default function AdminPage() {
             </div>
 
             {activeUpgradePlanObj && (
-              <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-3 border border-slate-800">
+              <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white rounded-2xl p-4 space-y-3 border border-emerald-500/30">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h4 className="font-black text-base text-white">{activeUpgradePlanObj.name}</h4>
@@ -3498,7 +3513,7 @@ export default function AdminPage() {
                       </span>
                     </div>
                   </div>
-                  <span className="text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  <span className="text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-amber-400 text-slate-950">
                     {activeUpgradePlanObj.badge_text}
                   </span>
                 </div>
@@ -3526,13 +3541,13 @@ export default function AdminPage() {
                 type="button"
                 disabled={upgradingSubscription}
                 onClick={handleProceedUpgradePayment}
-                className="w-2/3 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 text-white font-black rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"
+                className="w-2/3 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:bg-slate-300 text-white font-black rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"
               >
                 <CreditCard className="w-4 h-4" />
                 <span>
                   {upgradingSubscription
-                    ? 'Opening Payment Gateway...'
-                    : `Continue to Payment (₹${activeUpgradePlanObj?.offer_price || 199}) →`}
+                    ? '⏳ Opening Payment Gateway...'
+                    : `💳 Continue to Payment (₹${activeUpgradePlanObj?.offer_price || 199}) →`}
                 </span>
               </button>
             </div>
@@ -3544,9 +3559,9 @@ export default function AdminPage() {
       <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
         {supportOpen && (
           <div className="w-[360px] sm:w-[400px] max-w-[calc(100vw-24px)] bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mb-3 flex flex-col">
-            <div className="bg-[#0b3b42] text-white px-4 py-3.5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b3b42] to-[#0b5c58] text-white px-4 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center font-black text-emerald-300 text-base">
+                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-black text-emerald-300 text-base">
                   ⚡
                 </div>
                 <div>
@@ -3564,7 +3579,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setFaqLang(faqLang === 'en' ? 'ml' : 'en')}
-                  className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-emerald-200 flex items-center gap-1 border border-white/15"
+                  className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold text-emerald-200 flex items-center gap-1 border border-white/15"
                 >
                   <Languages className="w-3 h-3" />
                   <span>{faqLang === 'en' ? 'മലയാളം' : 'EN'}</span>
@@ -3590,7 +3605,7 @@ export default function AdminPage() {
                 }`}
               >
                 <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>12 Help FAQs</span>
+                <span>📖 12 Help FAQs</span>
               </button>
               <button
                 type="button"
@@ -3602,7 +3617,7 @@ export default function AdminPage() {
                 }`}
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>Live Chat (Super Admin)</span>
+                <span>💬 Live Chat (Super Admin)</span>
               </button>
             </div>
 
@@ -3755,10 +3770,10 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={() => setSupportOpen(!supportOpen)}
-          className="px-4 py-3 rounded-full bg-[#0b5c58] hover:bg-teal-700 text-white font-extrabold text-xs shadow-xl flex items-center gap-2 border border-teal-400/40"
+          className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-xs shadow-xl flex items-center gap-2 border border-emerald-400/40"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>Shop Help & Super Admin Chat</span>
+          <span>💬 Shop Help & Super Admin Chat</span>
         </button>
       </div>
     </div>

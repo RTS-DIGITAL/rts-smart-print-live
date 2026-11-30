@@ -141,96 +141,96 @@ function loadCashfreeScript(): Promise<boolean> {
 // Beautiful Malayalam Typography Fix: Note the extra line-breaks and non-breaking spaces for proper rendering
 const TEXTS = {
   en: {
-    heroBadge: "Automated Cloud Kiosk & Zero-Touch Print Management",
-    heroTrustLine: "Customer files are deleted automatically from the dashboard and database on your chosen schedule (1h, 4h, 12h, or 24h).",
+    heroBadge: "✨ Automated Cloud Kiosk & Zero-Touch Print Management",
+    heroTrustLine: "🛡️ Customer files are deleted automatically from the dashboard and database on your chosen schedule (1h, 4h, 12h, or 24h).",
     heroTitle: "Transform Your Counter Into an Automated Printing Station",
     heroDesc: "Eliminate WhatsApp file transfers, USB pen drive risks, and crowded counter queues. Customers scan your counter QR code, upload documents, and pay directly into your UPI with 0% platform commission. Print jobs execute via Auto-Pilot Mode (prints automatically after payment is confirmed) or Manual Mode (prints after the shop approves each order).",
-    applyNowBtn: "Activate Free Trial",
-    viewPlansBtn: "View Subscription Plans",
-    privacyTitle: "Customer Privacy First",
+    applyNowBtn: "🚀 Activate Free Trial",
+    viewPlansBtn: "💎 View Subscription Plans",
+    privacyTitle: "🔒 Customer Privacy First",
     privacyDesc: "Encrypted cloud transmission with scheduled auto-deletion. Files are removed from the dashboard and database after 1h, 4h, 12h, or 24h.",
     privacyLinkText: "Read Privacy Policy →",
-    upiTitle: "Direct Bank UPI Settlement",
+    upiTitle: "💸 Direct Bank UPI Settlement",
     upiDesc: "Customer payments go 100% directly to your Google Pay, PhonePe, or Paytm UPI ID with 0% commission.",
-    safeTitle: "Safe for Shop Workstations",
+    safeTitle: "🖨️ Safe for Shop Workstations",
     safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother via our lightweight Windows print agent.",
-    storageHeadline: "Customer Privacy First. Scheduled Automatic File Deletion.",
+    storageHeadline: "🛡️ Customer Privacy First. Scheduled Automatic File Deletion.",
     storageSub: "A modern cloud print-queue architecture built for photocopy, DTP, and citizen service counters.",
-    storageP1Title: "Streamlined Cloud Queue",
+    storageP1Title: "☁️ Streamlined Cloud Queue",
     storageP1Desc: "Uploaded documents are queued securely for counter printing and automatically removed from the dashboard and database on schedule.",
-    storageP2Title: "You Control the Timer",
+    storageP2Title: "⏰ You Control the Timer",
     storageP2Desc: "Shop Admins can customize the file retention schedule. Choose exactly when files are deleted: 1 hour, 4 hours, 12 hours, or 24 hours.",
-    storageP3Title: "Automatic Purge Engine",
+    storageP3Title: "🧹 Automatic Purge Engine",
     storageP3Desc: "Once the timer ends, documents are removed from both the dashboard and database automatically.",
-    videoBadge: "Live Video Demo",
+    videoBadge: "🎬 Live Video Demo",
     videoTitle: "Watch How RTS Smart Print Works in Action",
     videoSub: "See how easily customers scan the counter QR code, upload files, and print at your shop.",
-    plansTitle: "Transparent & Fair Pricing",
+    plansTitle: "💰 Transparent & Fair Pricing",
     plansSubtitle: "Simple subscription plans with free trial access",
-    trialBadge: "Free Trial Included",
+    trialBadge: "🎁 Free Trial Included",
     pricingFootnote: "Prices are shown in Indian Rupees (₹). Standard taxes apply as applicable.",
-    formTitle: "Get RTS Smart Print for Your Shop",
+    formTitle: "🏪 Get RTS Smart Print for Your Shop",
     formSubtitle: "Fill out this short form and our team will contact you to set up your counter station.",
-    businessNameLabel: "Shop / Business Name *",
-    ownerNameLabel: "Owner Name *",
-    whatsappLabel: "WhatsApp Number *",
-    emailLabel: "Email Address *",
-    cityLabel: "City / Taluk (Kerala) *",
-    planLabel: "Selected Subscription Plan",
-    printerLabel: "Counter Printer Model",
-    btnSubmit: "Activate My Counter Station Now",
-    btnSubmitting: "Registering Your Shop...",
+    businessNameLabel: "🏢 Shop / Business Name *",
+    ownerNameLabel: "👤 Owner Name *",
+    whatsappLabel: "📱 WhatsApp Number *",
+    emailLabel: "📧 Email Address *",
+    cityLabel: "📍 City / Taluk (Kerala) *",
+    planLabel: "📦 Selected Subscription Plan",
+    printerLabel: "🖨️ Counter Printer Model",
+    btnSubmit: "⚡ Activate My Counter Station Now",
+    btnSubmitting: "⏳ Registering Your Shop...",
     formPrivacyNote: "Your details are used only to contact you about RTS Smart Print.",
-    successTitle: "Registration Received Successfully!",
+    successTitle: "🎉 Registration Received Successfully!",
     successDesc: "Thank you! Our support team at RTS Reliable Technology Services will connect with you shortly with your pairing code and setup package.",
-    supportSectionTitle: "RTS Smart Print Support",
-    contactSupportBtn: "Contact RTS Support"
+    supportSectionTitle: "🎧 RTS Smart Print Support",
+    contactSupportBtn: "📩 Contact RTS Support"
   },
   ml: {
-    heroBadge: "ഓട്ടോമേറ്റഡ് ക്ലൗഡ് കിയോസ്ക് & പ്രിന്റ് മാനേജ്‌മെന്റ് സിസ്റ്റം",
-    heroTrustLine: "ഉപഭോക്താക്കളുടെ ഫയലുകൾ കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയത്ത് (1h, 4h, 12h, 24h) dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.",
+    heroBadge: "✨ ഓട്ടോമേറ്റഡ് ക്ലൗഡ് കിയോസ്ക് & പ്രിന്റ് മാനേജ്‌മെന്റ് സിസ്റ്റം",
+    heroTrustLine: "🛡️ ഉപഭോക്താക്കളുടെ ഫയലുകൾ കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയത്ത് (1h, 4h, 12h, 24h) dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.",
     heroTitle: "നിങ്ങളുടെ കൗണ്ടർ ഇനി ഒരു ഓട്ടോമേറ്റഡ് സ്മാർട്ട് പ്രിന്റിംഗ് സ്റ്റേഷനാക്കാം!",
     heroDesc: "കടകളിലെ നീണ്ട ക്യൂ, പെൻഡ്രൈവ് കുത്തൽ, വാട്സാപ്പിൽ ഫയലുകൾ ചോദിച്ചു വാങ്ങൽ എന്നിവ ഒഴിവാക്കൂ. കസ്റ്റമർ കൗണ്ടറിലെ ക്യുആർ കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ പണം 0% കമ്മീഷനിൽ നേരിട്ട് നിങ്ങളുടെ UPI-ലേക്ക് എത്തുന്നു. Auto-Pilot Mode വഴി പേയ്‌മെന്റ് കൺഫേം ആയ ഉടൻ തനിയെ പ്രിന്റ് ആകുന്നു, അല്ലെങ്കിൽ Manual Mode വഴി കടയുടമ അപ്രൂവ് ചെയ്ത ശേഷം പ്രിന്റ് ചെയ്യുന്നു.",
-    applyNowBtn: "സൗജന്യ ട്രയൽ ആരംഭിക്കൂ",
-    viewPlansBtn: "പ്ലാനുകൾ കാണുക",
-    privacyTitle: "Customer Privacy First",
+    applyNowBtn: "🚀 സൗജന്യ ട്രയൽ ആരംഭിക്കൂ",
+    viewPlansBtn: "💎 പ്ലാനുകൾ കാണുക",
+    privacyTitle: "🔒 Customer Privacy First",
     privacyDesc: "പ്രിന്റിംഗിന് ശേഷം നിശ്ചിത സമയത്തിനുള്ളിൽ (1h, 4h, 12h, 24h) ഫയലുകൾ dashboard-ൽ നിന്നും database-ൽ നിന്നും നീക്കം ചെയ്യപ്പെടും.",
     privacyLinkText: "പ്രൈവസി പോളിസി കാണുക →",
-    upiTitle: "നേരിട്ടുള്ള UPI പേയ്‌മെന്റ് (0% കമ്മീഷൻ)",
+    upiTitle: "💸 നേരിട്ടുള്ള UPI പേയ്‌മെന്റ് (0% കമ്മീഷൻ)",
     upiDesc: "പണം ഇടനിലക്കാരില്ലാതെ നിങ്ങളുടെ Google Pay, PhonePe, Paytm എന്നിവയിലേക്ക് നേരിട്ടെത്തുന്നു. 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷൻ.",
-    safeTitle: "പരീക്ഷിച്ചുറപ്പിച്ച പ്രിന്റർ സപ്പോർട്ട്",
+    safeTitle: "🖨️ പരീക്ഷിച്ചുറപ്പിച്ച പ്രിന്റർ സപ്പോർട്ട്",
     safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother (വിൻഡോസ് പ്രിന്റ് ഏജന്റ് വഴി പ്രവർത്തിക്കുന്നു).",
-    storageHeadline: "Customer Privacy First. നിശ്ചിത സമയത്ത് സ്വയം ഡിലീറ്റ് ആകുന്ന ഫയലുകൾ.",
+    storageHeadline: "🛡️ Customer Privacy First. നിശ്ചിത സമയത്ത് സ്വയം ഡിലീറ്റ് ആകുന്ന ഫയലുകൾ.",
     storageSub: "ഫോട്ടോകോപ്പി, DTP, ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കായുള്ള സുരക്ഷിത ക്ലൗഡ് പ്രിന്റ് ക്യൂ സംവിധാനം.",
-    storageP1Title: "ക്ലൗഡ് പ്രിന്റ് ക്യൂ",
+    storageP1Title: "☁️ ക്ലൗഡ് പ്രിന്റ് ക്യൂ",
     storageP1Desc: "അപ്‌ലോഡ് ചെയ്യുന്ന ഓരോ ഡോക്യുമെന്റും പ്രിന്റിംഗിനായി ക്ലൗഡിൽ പ്രോസസ്സ് ചെയ്യുകയും നിശ്ചിത സമയത്ത് നീക്കം ചെയ്യപ്പെടുകയും ചെയ്യുന്നു.",
-    storageP2Title: "സമയം നിങ്ങളുടെ നിയന്ത്രണത്തിൽ",
+    storageP2Title: "⏰ സമയം നിങ്ങളുടെ നിയന്ത്രണത്തിൽ",
     storageP2Desc: "ഉപഭോക്താവിന്റെ ഫയലുകൾ എത്ര നേരം സൂക്ഷിക്കണമെന്ന് കടയുടമയ്ക്ക് തിരഞ്ഞെടുക്കാം: 1 മണിക്കൂർ, 4 മണിക്കൂർ, 12 മണിക്കൂർ, അല്ലെങ്കിൽ 24 മണിക്കൂർ.",
-    storageP3Title: "സ്വയം നീക്കം ചെയ്യപ്പെടുന്ന ഫയലുകൾ",
+    storageP3Title: "🧹 സ്വയം നീക്കം ചെയ്യപ്പെടുന്ന ഫയലുകൾ",
     storageP3Desc: "നിശ്ചയിച്ച സമയം കഴിഞ്ഞാൽ dashboard-ൽ നിന്നും database-ൽ നിന്നും ഫയലുകൾ നീക്കം ചെയ്യപ്പെടും.",
-    videoBadge: "തത്സമയ വീഡിയോ ഡെമോ",
+    videoBadge: "🎬 തത്സമയ വീഡിയോ ഡെമോ",
     videoTitle: "നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀",
     videoSub: "QR കോഡ് സ്കാൻ ചെയ്ത് എളുപ്പത്തിൽ ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് പ്രിന്റ് എടുക്കുന്ന രീതി.",
-    plansTitle: "ലളിതമായ സബ്‌സ്‌ക്രിപ്ഷൻ പ്ലാനുകൾ",
+    plansTitle: "💰 ലളിതമായ സബ്‌സ്‌ക്രിപ്ഷൻ പ്ലാനുകൾ",
     plansSubtitle: "പ്രതിമാസ, വാർഷിക പ്ലാനുകളും സൗജന്യ ട്രയലും ഉൾപ്പെടുന്നു",
-    trialBadge: "സൗജന്യ ട്രയൽ ലഭ്യമാണ്",
+    trialBadge: "🎁 സൗജന്യ ട്രയൽ ലഭ്യമാണ്",
     pricingFootnote: "നിരക്കുകൾ ഇന്ത്യൻ രൂപയിലാണ് (₹) നൽകിയിരിക്കുന്നത്.",
-    formTitle: "നിങ്ങളുടെ കടയിൽ RTS Smart Print തുടങ്ങാം",
+    formTitle: "🏪 നിങ്ങളുടെ കടയിൽ RTS Smart Print തുടങ്ങാം",
     formSubtitle: "താഴെയുള്ള ഫോം പൂരിപ്പിക്കുക, ഞങ്ങളുടെ സപ്പോർട്ട് ടീം നിങ്ങളെ ബന്ധപ്പെടുന്നതാണ്.",
-    businessNameLabel: "സ്ഥാപനത്തിന്റെ പേര് *",
-    ownerNameLabel: "ഉടമയുടെ പേര് *",
-    whatsappLabel: "വാട്സാപ്പ് നമ്പർ *",
-    emailLabel: "ഇമെയിൽ വിലാസം *",
-    cityLabel: "സ്ഥലം / താലൂക്ക് *",
-    planLabel: "പ്ലാൻ തിരഞ്ഞെടുക്കുക",
-    printerLabel: "പ്രിന്റർ മോഡൽ",
-    btnSubmit: "ഷോപ്പ് രജിസ്റ്റർ ചെയ്യുക",
-    btnSubmitting: "വിവരങ്ങൾ സമർപ്പിക്കുന്നു...",
+    businessNameLabel: "🏢 സ്ഥാപനത്തിന്റെ പേര് *",
+    ownerNameLabel: "👤 ഉടമയുടെ പേര് *",
+    whatsappLabel: "📱 വാട്സാപ്പ് നമ്പർ *",
+    emailLabel: "📧 ഇമെയിൽ വിലാസം *",
+    cityLabel: "📍 സ്ഥലം / താലൂക്ക് *",
+    planLabel: "📦 പ്ലാൻ തിരഞ്ഞെടുക്കുക",
+    printerLabel: "🖨️ പ്രിന്റർ മോഡൽ",
+    btnSubmit: "⚡ ഷോപ്പ് രജിസ്റ്റർ ചെയ്യുക",
+    btnSubmitting: "⏳ വിവരങ്ങൾ സമർപ്പിക്കുന്നു...",
     formPrivacyNote: "നിങ്ങളുടെ വിവരങ്ങൾ RTS Smart Print സംബന്ധിച്ച ആവശ്യങ്ങൾക്ക് ബന്ധപ്പെടാൻ മാത്രമാണ് ഉപയോഗിക്കുന്നത്.",
-    successTitle: "രജിസ്ട്രേഷൻ വിജയകരമായി ലഭിച്ചു!",
+    successTitle: "🎉 രജിസ്ട്രേഷൻ വിജയകരമായി ലഭിച്ചു!",
     successDesc: "നന്ദി! RTS Reliable Technology Services സപ്പോർട്ട് വിഭാഗം ഉടൻ തന്നെ നിങ്ങളെ ബന്ധപ്പെട്ട് ഇൻസ്റ്റാളേഷൻ വിവരങ്ങൾ നൽകുന്നതാണ്.",
-    supportSectionTitle: "RTS Smart Print സപ്പോർട്ട്",
-    contactSupportBtn: "Contact RTS Support"
+    supportSectionTitle: "🎧 RTS Smart Print സപ്പോർട്ട്",
+    contactSupportBtn: "📩 Contact RTS Support"
   }
 };
 
@@ -1079,13 +1079,18 @@ export const BusinessLandingPage: React.FC = () => {
       `}</style>
 
       {/* Header */}
-      <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 py-3 px-3 sm:px-6 flex justify-between items-center sticky top-0 z-40 shadow-lg">
+      <header className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950/70 backdrop-blur-md border-b border-emerald-500/20 py-3 px-3 sm:px-6 flex justify-between items-center sticky top-0 z-40 shadow-xl">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 bg-emerald-500 rounded-xl flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/20 shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/30 shrink-0">
             ⚡
           </div>
           <div>
-            <h1 className="font-extrabold text-white text-sm sm:text-base leading-tight">RTS Smart Print</h1>
+            <h1 className="font-extrabold text-white text-sm sm:text-base leading-tight flex items-center gap-1.5">
+              <span>RTS Smart Print</span>
+              <span className="hidden md:inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-sans">
+                0% COMM
+              </span>
+            </h1>
             <p className="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-bold uppercase tracking-wider">
               RTS Reliable Technology Services
             </p>
@@ -1096,18 +1101,18 @@ export const BusinessLandingPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setLang(lang === 'en' ? 'ml' : 'en')}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-bold text-slate-200 transition"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-cyan-500/30 bg-cyan-950/40 hover:bg-cyan-900/50 text-[11px] sm:text-xs font-bold text-cyan-200 transition shadow"
           >
-            <Languages className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <Languages className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span className="font-sans">{lang === 'en' ? 'മലയാളം' : 'English'}</span>
           </button>
           
           <button
             type="button"
             onClick={scrollToForm}
-            className="text-[11px] sm:text-xs font-black px-3 sm:px-4 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-md transition flex items-center gap-1"
+            className="text-[11px] sm:text-xs font-black px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center gap-1"
           >
-            <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? 'Buy Subscription' : 'പ്ലാൻ എടുക്കുക')}</span>
+            <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? '💳 Buy Subscription' : '💳 പ്ലാൻ എടുക്കുക')}</span>
             <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
           </button>
         </div>
@@ -1116,14 +1121,14 @@ export const BusinessLandingPage: React.FC = () => {
       {/* SUPER ADMIN DYNAMIC OFFERS & UPDATES MESSAGE BOX */}
       {superAdminAnnouncement && (
         <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-4">
-          <div className="bg-gradient-to-r from-emerald-950/90 via-slate-900 to-emerald-950/90 border-2 border-emerald-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex items-center justify-between gap-3">
+          <div className="bg-gradient-to-r from-amber-950/90 via-emerald-950/90 to-teal-950/90 border-2 border-amber-400/60 rounded-2xl p-3.5 sm:p-4 shadow-xl shadow-amber-950/30 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
                 <Bell className="w-4 h-4 animate-bounce" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
-                  {lang === 'en' ? 'Special Offer & Update' : 'പ്രത്യേക അറിയിപ്പും ഓഫറുകളും'}
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block font-sans">
+                  {lang === 'en' ? '🔥 Special Offer & Update' : '🔥 പ്രത്യേക അറിയിപ്പും ഓഫറുകളും'}
                 </span>
                 <p className={`text-xs sm:text-sm font-bold text-white mt-0.5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
                   {superAdminAnnouncement}
@@ -1133,7 +1138,7 @@ export const BusinessLandingPage: React.FC = () => {
             <button
               type="button"
               onClick={scrollToForm}
-              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] rounded-xl transition shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] rounded-xl transition shadow shrink-0 font-sans"
             >
               <span>Claim Now</span>
               <ArrowRight className="w-3 h-3" />
@@ -1144,20 +1149,20 @@ export const BusinessLandingPage: React.FC = () => {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-10 pb-10 sm:pt-16 sm:pb-14 px-3 sm:px-4">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/40 via-slate-950 to-slate-950 -z-10" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900/45 via-indigo-950/20 to-slate-950 -z-10" />
         
         <div className="max-w-4xl mx-auto text-center space-y-5">
           <div className="inline-flex flex-col items-center gap-2 max-w-xl mx-auto">
-            <span className={`px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] sm:text-[11px] font-black rounded-full uppercase tracking-wider flex items-center gap-1.5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-              <Sparkles className="w-3 h-3 text-emerald-400 shrink-0" />
+            <span className={`px-3.5 py-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] sm:text-[11px] font-black rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+              <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               {t.heroBadge}
             </span>
-            <p className={`text-[11px] sm:text-xs font-medium text-slate-400 leading-relaxed px-2 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+            <p className={`text-[11px] sm:text-xs font-medium text-slate-300 leading-relaxed px-2 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
               {t.heroTrustLine}{' '}
               <button
                 type="button"
                 onClick={() => setActiveModal('privacy')}
-                className="text-emerald-400 hover:underline font-bold"
+                className="text-cyan-400 hover:text-cyan-300 hover:underline font-bold"
               >
                 {t.privacyLinkText}
               </button>
@@ -1165,7 +1170,7 @@ export const BusinessLandingPage: React.FC = () => {
           </div>
 
           {/* Malayalam Heading with proper line-height class applied */}
-          <h2 className={`text-2xl sm:text-5xl md:text-6xl font-black text-white tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
+          <h2 className={`text-2xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-white via-emerald-100 to-teal-200 bg-clip-text text-transparent tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
             {t.heroTitle}
           </h2>
 
@@ -1177,32 +1182,32 @@ export const BusinessLandingPage: React.FC = () => {
             <button
               type="button"
               onClick={scrollToForm}
-              className="px-5 sm:px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm rounded-2xl shadow-xl transition inline-flex items-center gap-2"
+              className="px-6 py-3.5 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs sm:text-sm rounded-2xl shadow-xl shadow-emerald-600/30 transition inline-flex items-center gap-2"
             >
-              <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? 'Buy Subscription' : 'പ്ലാൻ എടുക്കുക')}</span>
+              <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? '💳 Buy Subscription' : '💳 പ്ലാൻ എടുക്കുക')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={scrollToPricing}
-              className="px-5 py-3.5 bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs sm:text-sm rounded-2xl border border-slate-800 transition"
+              className="px-5 py-3.5 bg-gradient-to-r from-indigo-950/90 to-slate-900 hover:from-indigo-900/90 hover:to-slate-800 text-indigo-200 font-bold text-xs sm:text-sm rounded-2xl border border-indigo-500/30 shadow-lg transition"
             >
               {t.viewPlansBtn}
             </button>
           </div>
 
           <div className="pt-6 grid grid-cols-3 gap-2 sm:gap-4 max-w-xl mx-auto border-t border-slate-800/80">
-            <div>
-              <p className="text-lg sm:text-2xl font-black text-emerald-400 font-mono">0%</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-medium font-sans">Commission</p>
+            <div className="bg-emerald-950/30 border border-emerald-500/20 rounded-2xl py-2.5 px-2">
+              <p className="text-lg sm:text-2xl font-black text-emerald-400 font-mono">0% 🎉</p>
+              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Commission</p>
             </div>
-            <div>
-              <p className="text-lg sm:text-2xl font-black text-white font-mono">100%</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-medium font-sans">Direct UPI</p>
+            <div className="bg-cyan-950/30 border border-cyan-500/20 rounded-2xl py-2.5 px-2">
+              <p className="text-lg sm:text-2xl font-black text-cyan-300 font-mono">100% ⚡</p>
+              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Direct UPI</p>
             </div>
-            <div>
-              <p className="text-lg sm:text-2xl font-black text-teal-400 font-mono">1h–24h</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-medium font-sans">Auto-Deletion</p>
+            <div className="bg-amber-950/30 border border-amber-500/20 rounded-2xl py-2.5 px-2">
+              <p className="text-lg sm:text-2xl font-black text-amber-300 font-mono">1h–24h 🧹</p>
+              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Auto-Deletion</p>
             </div>
           </div>
         </div>
@@ -1210,12 +1215,12 @@ export const BusinessLandingPage: React.FC = () => {
 
       {/* Highlights */}
       <section className="max-w-5xl mx-auto px-3 sm:px-4 py-6 grid md:grid-cols-3 gap-4 sm:gap-6">
-        <div className={`bg-slate-900/90 border border-slate-800 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-md ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="w-10 h-10 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center border border-emerald-500/20">
+        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/50 border border-emerald-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-emerald-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+          <div className="w-11 h-11 bg-emerald-500/15 text-emerald-400 rounded-xl flex items-center justify-center border border-emerald-400/30">
             <Lock className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-white text-base">{t.privacyTitle}</h3>
-          <p className="text-xs text-slate-400">{t.privacyDesc}</p>
+          <p className="text-xs text-slate-300">{t.privacyDesc}</p>
           <button
             type="button"
             onClick={() => setActiveModal('privacy')}
@@ -1225,69 +1230,69 @@ export const BusinessLandingPage: React.FC = () => {
           </button>
         </div>
 
-        <div className={`bg-slate-900/90 border border-slate-800 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-md ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="w-10 h-10 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center border border-emerald-500/20">
+        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 border border-cyan-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-cyan-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+          <div className="w-11 h-11 bg-cyan-500/15 text-cyan-300 rounded-xl flex items-center justify-center border border-cyan-400/30">
             <Zap className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-white text-base">{t.upiTitle}</h3>
-          <p className="text-xs text-slate-400">{t.upiDesc}</p>
+          <p className="text-xs text-slate-300">{t.upiDesc}</p>
         </div>
 
-        <div className={`bg-slate-900/90 border border-slate-800 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-md ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="w-10 h-10 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center border border-emerald-500/20">
+        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/50 border border-indigo-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-indigo-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+          <div className="w-11 h-11 bg-indigo-500/15 text-indigo-300 rounded-xl flex items-center justify-center border border-indigo-400/30">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-white text-base">{t.safeTitle}</h3>
-          <p className="text-xs text-slate-400">{t.safeDesc}</p>
+          <p className="text-xs text-slate-300">{t.safeDesc}</p>
         </div>
       </section>
 
       {/* Customer Privacy & File-Deletion Section */}
       <section className="max-w-5xl mx-auto px-3 sm:px-4 py-6">
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-emerald-500/30 p-6 sm:p-10 rounded-3xl shadow-xl space-y-6 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+        <div className={`bg-gradient-to-br from-slate-900 via-indigo-950/30 to-emerald-950/50 border border-emerald-500/35 p-6 sm:p-10 rounded-3xl shadow-2xl space-y-6 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-5">
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-block mb-2 font-sans">
-                Customer Privacy First
+                🛡️ Customer Privacy First
               </span>
               <h3 className="text-lg sm:text-2xl font-black text-white">{t.storageHeadline}</h3>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.storageSub}</p>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">{t.storageSub}</p>
             </div>
-            <div className="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-2xl flex items-center justify-center shrink-0 border border-emerald-500/20">
+            <div className="w-12 h-12 bg-emerald-500/15 text-emerald-400 rounded-2xl flex items-center justify-center shrink-0 border border-emerald-500/30">
               <ServerOff className="w-6 h-6" />
             </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4 sm:gap-5">
-            <div className="bg-slate-950/70 p-5 rounded-2xl border border-slate-800/80 space-y-2">
+            <div className="bg-slate-950/85 p-5 rounded-2xl border border-emerald-500/20 space-y-2 shadow">
               <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
                 <HardDrive className="w-4 h-4 shrink-0" />
                 <h4>{t.storageP1Title}</h4>
               </div>
-              <p className="text-xs text-slate-400">{t.storageP1Desc}</p>
+              <p className="text-xs text-slate-300">{t.storageP1Desc}</p>
             </div>
 
-            <div className="bg-slate-950/70 p-5 rounded-2xl border border-slate-800/80 space-y-2">
-              <div className="flex items-center gap-2 text-teal-400 font-bold text-sm">
+            <div className="bg-slate-950/85 p-5 rounded-2xl border border-cyan-500/20 space-y-2 shadow">
+              <div className="flex items-center gap-2 text-cyan-300 font-bold text-sm">
                 <Sliders className="w-4 h-4 shrink-0" />
                 <h4>{t.storageP2Title}</h4>
               </div>
-              <p className="text-xs text-slate-400">{t.storageP2Desc}</p>
+              <p className="text-xs text-slate-300">{t.storageP2Desc}</p>
               <div className="flex gap-1.5 pt-1">
                 {['1h', '4h', '12h', '24h'].map((time) => (
-                  <span key={time} className="text-[10px] font-mono font-bold bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-teal-300">
+                  <span key={time} className="text-[10px] font-mono font-bold bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded text-cyan-200">
                     {time}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="bg-slate-950/70 p-5 rounded-2xl border border-slate-800/80 space-y-2">
-              <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
+            <div className="bg-slate-950/85 p-5 rounded-2xl border border-amber-500/20 space-y-2 shadow">
+              <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
                 <Trash2 className="w-4 h-4 shrink-0" />
                 <h4>{t.storageP3Title}</h4>
               </div>
-              <p className="text-xs text-slate-400">{t.storageP3Desc}</p>
+              <p className="text-xs text-slate-300">{t.storageP3Desc}</p>
               <button
                 type="button"
                 onClick={() => setActiveModal('privacy')}
@@ -1302,34 +1307,34 @@ export const BusinessLandingPage: React.FC = () => {
 
       {/* Video Demo + 5-Step Process */}
       <section className="max-w-5xl mx-auto px-3 sm:px-4 py-6 space-y-6">
-        <div className={`bg-slate-900/90 border border-slate-800 p-6 sm:p-8 rounded-3xl shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-indigo-500/30 p-6 sm:p-8 rounded-3xl shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <div className="grid md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-7 space-y-4 text-center md:text-left">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-sans">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-sans">
                 <PlayCircle className="w-3.5 h-3.5" />
                 {t.videoBadge}
               </span>
               <h3 className="text-2xl sm:text-3xl font-black text-white">
                 {t.videoTitle}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-300">
                 {t.videoSub}
               </p>
-              <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5 text-xs text-slate-300 font-sans">
-                <span className="bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                  <QrCode className="w-3.5 h-3.5 text-emerald-400" /> Print Standee
+              <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5 text-xs text-slate-200 font-sans">
+                <span className="bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
+                  <QrCode className="w-3.5 h-3.5 text-emerald-400" /> 🪧 Print Standee
                 </span>
-                <span className="bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                  <CreditCard className="w-3.5 h-3.5 text-emerald-400" /> Direct UPI
+                <span className="bg-cyan-950/60 border border-cyan-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
+                  <CreditCard className="w-3.5 h-3.5 text-cyan-300" /> 💳 Direct UPI
                 </span>
-                <span className="bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                  <Printer className="w-3.5 h-3.5 text-emerald-400" /> Auto-Pilot Mode
+                <span className="bg-amber-950/60 border border-amber-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
+                  <Printer className="w-3.5 h-3.5 text-amber-300" /> 🤖 Auto-Pilot Mode
                 </span>
               </div>
             </div>
 
             <div className="md:col-span-5 flex justify-center">
-              <div className="w-full max-w-[300px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-emerald-500/40 shadow-2xl bg-slate-950">
+              <div className="w-full max-w-[300px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-emerald-400/50 shadow-2xl shadow-emerald-950/50 bg-slate-950">
                 <iframe
                   className="w-full h-full"
                   src="https://www.youtube.com/embed/kr7fXGDH_wk"
@@ -1345,9 +1350,9 @@ export const BusinessLandingPage: React.FC = () => {
         </div>
 
         {/* 1. 5-Step Process */}
-        <div className={`bg-slate-900/90 border border-slate-800 p-5 sm:p-8 rounded-3xl space-y-6 shadow-md ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+        <div className={`bg-slate-900/95 border border-slate-800 p-5 sm:p-8 rounded-3xl space-y-6 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <div className="border-b border-slate-800 pb-4">
-            <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider font-sans">Step-By-Step Workflow</span>
+            <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider font-sans">✨ Step-By-Step Workflow</span>
             <h3 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 mt-0.5">
               <Cpu className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 shrink-0" />
               <span>{lang === 'en' ? "1. How RTS Smart Print Works at Your Shop" : "1. RTS Smart Print എങ്ങനെ പ്രവർത്തിക്കുന്നു?"}</span>
@@ -1355,12 +1360,12 @@ export const BusinessLandingPage: React.FC = () => {
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div className="bg-gradient-to-b from-slate-950 to-emerald-950/20 p-4 sm:p-5 rounded-2xl border border-emerald-500/25 hover:border-emerald-400/50 transition">
               <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
                 <img src="/step1_scan_qr_code.png" alt="Step 1" className="max-h-full max-w-full object-contain rounded-lg" />
               </div>
               <span className="text-xs font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "Step 1 • Print Standee" : "ഘട്ടം 1 • Print Standee"}
+                {lang === 'en' ? "🪧 Step 1 • Print Standee" : "🪧 ഘട്ടം 1 • Print Standee"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
                 {lang === 'en' ? "Customer Scans Counter QR" : "QR Code സ്കാൻ ചെയ്യുക"}
@@ -1372,12 +1377,12 @@ export const BusinessLandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div className="bg-gradient-to-b from-slate-950 to-cyan-950/20 p-4 sm:p-5 rounded-2xl border border-cyan-500/25 hover:border-cyan-400/50 transition">
               <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
                 <img src="/step2_upload_file.png" alt="Step 2" className="max-h-full max-w-full object-contain rounded-lg" />
               </div>
-              <span className="text-xs font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "Step 2 • Upload" : "ഘട്ടം 2 • ഫയൽ അപ്‌ലോഡ്"}
+              <span className="text-xs font-black uppercase bg-cyan-500/20 text-cyan-200 border border-cyan-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
+                {lang === 'en' ? "📤 Step 2 • Upload" : "📤 ഘട്ടം 2 • ഫയൽ അപ്‌ലോഡ്"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
                 {lang === 'en' ? "Upload & Select Options" : "ഫയൽ അപ്‌ലോഡ് ചെയ്യുക"}
@@ -1389,12 +1394,12 @@ export const BusinessLandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div className="bg-gradient-to-b from-slate-950 to-amber-950/20 p-4 sm:p-5 rounded-2xl border border-amber-500/25 hover:border-amber-400/50 transition">
               <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
                 <img src="/step3_pay_amount.png" alt="Step 3" className="max-h-full max-w-full object-contain rounded-lg" />
               </div>
-              <span className="text-xs font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "Step 3 • Dynamic Page Rate" : "ഘട്ടം 3 • Dynamic Page Rate"}
+              <span className="text-xs font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
+                {lang === 'en' ? "💳 Step 3 • Dynamic Page Rate" : "💳 ഘട്ടം 3 • Dynamic Page Rate"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
                 {lang === 'en' ? "Direct UPI or Cash Choice" : "തുകയും പേയ്‌മെന്റും"}
@@ -1406,12 +1411,12 @@ export const BusinessLandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div className="bg-gradient-to-b from-slate-950 to-indigo-950/20 p-4 sm:p-5 rounded-2xl border border-indigo-500/25 hover:border-indigo-400/50 transition">
               <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
                 <img src="/step4_order_received.png" alt="Step 4" className="max-h-full max-w-full object-contain rounded-lg" />
               </div>
-              <span className="text-xs font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "Step 4 • Live Print Queue" : "ഘട്ടം 4 • Live Print Queue"}
+              <span className="text-xs font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
+                {lang === 'en' ? "📥 Step 4 • Live Print Queue" : "📥 ഘട്ടം 4 • Live Print Queue"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
                 {lang === 'en' ? "Order Lands in Live Print Queue" : "ഓർഡർ കമ്പ്യൂട്ടറിൽ എത്തുന്നു"}
@@ -1423,12 +1428,12 @@ export const BusinessLandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-slate-800 sm:col-span-2 lg:col-span-1">
+            <div className="bg-gradient-to-b from-slate-950 to-teal-950/20 p-4 sm:p-5 rounded-2xl border border-teal-500/25 hover:border-teal-400/50 transition sm:col-span-2 lg:col-span-1">
               <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
                 <img src="/step5_auto_print.png" alt="Step 5" className="max-h-full max-w-full object-contain rounded-lg" />
               </div>
-              <span className="text-xs font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "Step 5 • Auto-Pilot / Manual Mode" : "ഘട്ടം 5 • Auto-Pilot / Manual Mode"}
+              <span className="text-xs font-black uppercase bg-teal-500/20 text-teal-300 border border-teal-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
+                {lang === 'en' ? "🖨️ Step 5 • Auto-Pilot / Manual Mode" : "🖨️ ഘട്ടം 5 • Auto-Pilot / Manual Mode"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
                 {lang === 'en' ? "Auto-Pilot or Manual Mode Print" : "Auto-Pilot / Manual പ്രിന്റിംഗ്"}
@@ -1443,35 +1448,35 @@ export const BusinessLandingPage: React.FC = () => {
         </div>
 
         {/* 2. Shop Facilities */}
-        <div className={`bg-slate-900/90 border border-slate-800 p-5 sm:p-8 rounded-3xl space-y-4 shadow-md ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+        <div className={`bg-slate-900/95 border border-slate-800 p-5 sm:p-8 rounded-3xl space-y-4 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <h3 className="text-lg sm:text-2xl font-black text-white border-b border-slate-800 pb-3 flex items-center gap-2">
             <Store className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 shrink-0" />
             <span>{lang === 'en' ? "2. Confirmed Dashboard & Counter Features" : "2. കടയുടമയ്ക്ക് ലഭിക്കുന്ന പ്രധാന സൗകര്യങ്ങൾ"}</span>
           </h3>
-          <ul className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-300">
-            <li className="flex items-start gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
+          <ul className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-200">
+            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-emerald-950/20 p-3.5 rounded-xl border border-emerald-500/20">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span><strong>Print Standee:</strong> Counter QR code standee with optional access PIN.</span>
+              <span>🪧 <strong>Print Standee:</strong> Counter QR code standee with optional access PIN.</span>
             </li>
-            <li className="flex items-start gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span><strong>Counter Configuration:</strong> Manage shop name, UPI ID, printer selection, and PIN.</span>
+            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-cyan-950/20 p-3.5 rounded-xl border border-cyan-500/20">
+              <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" /> 
+              <span>⚙️ <strong>Counter Configuration:</strong> Manage shop name, UPI ID, printer selection, and PIN.</span>
             </li>
-            <li className="flex items-start gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span><strong>Dynamic Page Rate:</strong> Configure per-page rates for B&W and Color printing.</span>
+            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-amber-950/20 p-3.5 rounded-xl border border-amber-500/20">
+              <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" /> 
+              <span>₹ <strong>Dynamic Page Rate:</strong> Configure per-page rates for B&W and Color printing.</span>
             </li>
-            <li className="flex items-start gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span><strong>Live Print Queue:</strong> Real-time incoming order management with 0% commission UPI/Cash.</span>
+            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-indigo-950/20 p-3.5 rounded-xl border border-indigo-500/20">
+              <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0 mt-0.5" /> 
+              <span>📋 <strong>Live Print Queue:</strong> Real-time incoming order management with 0% commission UPI/Cash.</span>
             </li>
-            <li className="flex items-start gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span><strong>Auto-Pilot Mode & Manual Mode:</strong> Automatic printing after payment or manual counter release.</span>
+            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-teal-950/20 p-3.5 rounded-xl border border-teal-500/20">
+              <CheckCircle2 className="w-4 h-4 text-teal-300 shrink-0 mt-0.5" /> 
+              <span>🤖 <strong>Auto-Pilot Mode & Manual Mode:</strong> Automatic printing after payment or manual counter release.</span>
             </li>
-            <li className="flex items-start gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span><strong>Scheduled File Deletion:</strong> Automatic removal from dashboard and database (1h, 4h, 12h, 24h).</span>
+            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-rose-950/20 p-3.5 rounded-xl border border-rose-500/20">
+              <CheckCircle2 className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" /> 
+              <span>🧹 <strong>Scheduled File Deletion:</strong> Automatic removal from dashboard and database (1h, 4h, 12h, 24h).</span>
             </li>
           </ul>
         </div>
@@ -1480,11 +1485,11 @@ export const BusinessLandingPage: React.FC = () => {
       {/* DYNAMIC SUBSCRIPTION PRICING CARDS */}
       <section className="max-w-4xl mx-auto px-3 sm:px-4 py-8" id="pricing-section">
         <div className={`text-center mb-8 space-y-1.5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <span className="text-[11px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-0.5 rounded-full inline-flex items-center gap-1 font-sans">
-            <Tag className="w-3 h-3" /> {freeTrialEnabled ? t.trialBadge : 'Direct Subscription Plans'}
+          <span className="text-[11px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3.5 py-1 rounded-full inline-flex items-center gap-1 font-sans shadow">
+            <Tag className="w-3 h-3" /> {freeTrialEnabled ? t.trialBadge : '💎 Direct Subscription Plans'}
           </span>
           <h3 className="text-2xl sm:text-3xl font-black text-white">{t.plansTitle}</h3>
-          <p className="text-xs sm:text-sm text-slate-400">{t.plansSubtitle}</p>
+          <p className="text-xs sm:text-sm text-slate-300">{t.plansSubtitle}</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -1496,42 +1501,42 @@ export const BusinessLandingPage: React.FC = () => {
               return (
                 <div 
                   key={plan.id}
-                  className={`bg-slate-900 rounded-3xl p-6 sm:p-7 shadow-xl relative flex flex-col justify-between ${
+                  className={`bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-7 shadow-2xl relative flex flex-col justify-between transition ${
                     isHighlighted
-                      ? 'border-2 border-emerald-500 shadow-emerald-950/30'
-                      : 'border border-slate-800'
+                      ? 'border-2 border-emerald-400 shadow-emerald-950/40'
+                      : 'border-2 border-amber-400/40 shadow-amber-950/20'
                   }`}
                 >
                   <span className={`absolute top-4 right-4 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow ${
                     isHighlighted
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-amber-500 text-slate-950'
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-amber-400 text-slate-950'
                   }`}>
-                    {plan.badge_text || (isHighlighted ? 'Popular Choice' : 'Best Value')}
+                    {plan.badge_text || (isHighlighted ? '🔥 Popular Choice' : '⭐ Best Value')}
                   </span>
 
                   <div>
-                    <h4 className="font-extrabold text-xl text-white pr-28">{plan.name}</h4>
+                    <h4 className="font-extrabold text-xl text-white pr-28">🏪 {plan.name}</h4>
                     <div className="mt-3 mb-4">
                       <div className="flex items-baseline gap-2">
-                        <span className="text-4xl font-black text-white font-mono">₹{plan.offer_price}</span>
+                        <span className="text-4xl font-black text-emerald-400 font-mono">₹{plan.offer_price}</span>
                         {plan.original_price > plan.offer_price && (
                           <span className="text-sm text-slate-500 line-through font-mono">
                             ₹{plan.original_price}
                           </span>
                         )}
-                        <span className="text-xs text-slate-400 capitalize">/{plan.billing_period}</span>
+                        <span className="text-xs text-slate-300 capitalize">/{plan.billing_period}</span>
                       </div>
 
                       {freeTrialEnabled && plan.trial_days > 0 && (
-                        <p className="text-xs text-emerald-400 font-bold mt-1.5 flex items-center gap-1">
+                        <p className="text-xs text-amber-300 font-bold mt-1.5 flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
-                          {plan.trial_days}-Day Free Trial Included
+                          🎁 {plan.trial_days}-Day Free Trial Included
                         </p>
                       )}
                     </div>
 
-                    <ul className="space-y-2.5 text-xs text-slate-300">
+                    <ul className="space-y-2.5 text-xs text-slate-200">
                       {plan.features && Array.isArray(plan.features) && plan.features.length > 0 ? (
                         plan.features.map((feat, idx) => (
                           <li key={idx} className="flex items-center gap-2">
@@ -1557,7 +1562,7 @@ export const BusinessLandingPage: React.FC = () => {
                       disabled
                       className="mt-6 w-full py-3 bg-slate-800 text-slate-500 rounded-xl text-xs font-bold cursor-not-allowed border border-slate-700"
                     >
-                      Coming Soon
+                      ⏳ Coming Soon
                     </button>
                   ) : (
                     <button
@@ -1569,34 +1574,34 @@ export const BusinessLandingPage: React.FC = () => {
                         setFormData(prev => ({ ...prev, selectedPlan: targetSlug }));
                         scrollToForm();
                       }}
-                      className="mt-6 w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black transition shadow-md"
+                      className="mt-6 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl text-xs font-black transition shadow-lg shadow-emerald-500/20"
                     >
-                      Select {plan.name}
+                      🚀 Select {plan.name}
                     </button>
                   )}
                 </div>
               );
             })
           ) : (
-            <div className="bg-slate-900 border-2 border-emerald-500 rounded-3xl p-6 sm:p-7 shadow-xl flex flex-col justify-between relative">
-              <span className="absolute top-4 right-4 bg-emerald-600 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase">
-                Popular Choice
+            <div className="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-400 rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col justify-between relative">
+              <span className="absolute top-4 right-4 bg-emerald-500 text-slate-950 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase">
+                🔥 Popular Choice
               </span>
               <div>
-                <h4 className="font-extrabold text-xl text-white">Starter Station</h4>
+                <h4 className="font-extrabold text-xl text-white">🏪 Starter Station</h4>
                 <div className="mt-3 mb-4">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-white font-mono">₹{customMonthly}</span>
-                    <span className="text-xs text-slate-400">/Monthly</span>
+                    <span className="text-4xl font-black text-emerald-400 font-mono">₹{customMonthly}</span>
+                    <span className="text-xs text-slate-300">/Monthly</span>
                   </div>
                   {freeTrialEnabled && (
-                    <p className="text-xs text-emerald-400 font-bold mt-1.5 flex items-center gap-1">
+                    <p className="text-xs text-amber-300 font-bold mt-1.5 flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
-                      {customTrialDays}-Day Free Trial Included
+                      🎁 {customTrialDays}-Day Free Trial Included
                     </p>
                   )}
                 </div>
-                <ul className="space-y-2.5 text-xs text-slate-300">
+                <ul className="space-y-2.5 text-xs text-slate-200">
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Counter Configuration & Print Standee</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Live Print Queue & Dynamic Page Rate</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Auto-Pilot Mode & Manual Mode</li>
@@ -1610,9 +1615,9 @@ export const BusinessLandingPage: React.FC = () => {
                   setFormData(prev => ({ ...prev, selectedPlan: 'starter_monthly' }));
                   scrollToForm();
                 }}
-                className="mt-6 w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black transition shadow-md"
+                className="mt-6 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl text-xs font-black transition shadow-lg"
               >
-                Select Starter Station
+                🚀 Select Starter Station
               </button>
             </div>
           )}
@@ -1623,16 +1628,16 @@ export const BusinessLandingPage: React.FC = () => {
 
       {/* Sign-Up Form */}
       <section id="inquiry-form-section" className="max-w-xl mx-auto px-3 sm:px-4 py-8">
-        <div className={`bg-slate-900 border border-slate-800 p-5 sm:p-8 rounded-3xl shadow-2xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+        <div className={`bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/30 border-2 border-emerald-500/30 p-5 sm:p-8 rounded-3xl shadow-2xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           {submitted ? (
             <div className="text-center py-6 space-y-4 font-sans">
-              <div className="w-14 h-14 bg-emerald-500/10 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-500/20">
+              <div className="w-14 h-14 bg-emerald-500/15 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-400/30">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h4 className="text-xl font-black text-white">
-                {provisionedShop ? 'Payment Verified & Shop Approved Automatically!' : t.successTitle}
+                {provisionedShop ? '🎉 Payment Verified & Shop Approved Automatically!' : t.successTitle}
               </h4>
-              <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
                 {provisionedShop
                   ? `Your shop "${provisionedShop.name}" (${provisionedShop.planLabel} • ${provisionedShop.days} days) is now ACTIVE and confirmation details have been sent to ${formData.email}.`
                   : t.successDesc}
@@ -1690,12 +1695,12 @@ export const BusinessLandingPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="text-center mb-4">
                 <h3 className="text-xl font-black text-white">{t.formTitle}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">{t.formSubtitle}</p>
+                <p className="text-xs text-slate-300 mt-0.5">{t.formSubtitle}</p>
               </div>
 
               {freeTrialEnabled ? (
-                <div className="p-3 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-teal-950/80 border border-emerald-400/40 text-xs text-emerald-100 flex items-center gap-2.5 shadow">
+                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
                   <span>
                     {lang === 'en'
                       ? `🎉 Free Trial is currently running (${customTrialDays}-Day Free Trial) — you can register free with no payment required now. Approval is processed by Super Admin.`
@@ -1703,90 +1708,90 @@ export const BusinessLandingPage: React.FC = () => {
                   </span>
                 </div>
               ) : (
-                <div className="p-3 rounded-2xl bg-indigo-950/60 border border-indigo-500/40 text-xs text-indigo-200 flex items-center justify-between gap-2">
+                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-indigo-950/80 to-purple-950/80 border border-indigo-400/40 text-xs text-indigo-100 flex items-center justify-between gap-2 shadow">
                   <span className="flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-indigo-400 shrink-0" />
+                    <CreditCard className="w-4 h-4 text-amber-300 shrink-0" />
                     <span>
                       {lang === 'en'
                         ? 'Direct Payment Checkout: Shop is approved automatically right after payment succeeds.'
                         : 'പേയ്‌മെന്റ് പൂർത്തിയായാലുടൻ ഷോപ്പ് തനിയെ അപ്രൂവ് ആകുന്നതാണ്.'}
                     </span>
                   </span>
-                  <span className="font-mono font-black text-emerald-400 shrink-0">
+                  <span className="font-mono font-black text-emerald-300 shrink-0">
                     ₹{selectedPlanPricingPreview.amount}
                   </span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">{t.businessNameLabel}</label>
+                <label className="block text-xs font-bold text-slate-200 mb-1">{t.businessNameLabel}</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Friends Xerox & Digital Center"
                   value={formData.businessName}
                   onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:border-emerald-500 outline-none font-sans"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">{t.ownerNameLabel}</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.ownerNameLabel}</label>
                   <input
                     type="text"
                     required
                     placeholder="Your Name"
                     value={formData.ownerName}
                     onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:border-emerald-500 outline-none font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">{t.whatsappLabel}</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.whatsappLabel}</label>
                   <input
                     type="tel"
                     required
                     placeholder="10-digit mobile"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:border-emerald-500 outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">{t.emailLabel}</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.emailLabel}</label>
                   <input
                     type="email"
                     required
                     placeholder="email@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:border-emerald-500 outline-none font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">{t.cityLabel}</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.cityLabel}</label>
                   <input
                     type="text"
                     required
                     placeholder="City / Town in Kerala"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:border-emerald-500 outline-none font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">{t.planLabel}</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.planLabel}</label>
                   <select
                     value={formData.selectedPlan}
                     onChange={(e) => setFormData({ ...formData, selectedPlan: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none focus:border-emerald-500 font-bold font-sans"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs outline-none focus:border-emerald-400 font-bold font-sans"
                   >
                     <option value="starter_monthly">Monthly Plan (₹{customMonthly}/mo)</option>
                     <option value="starter_yearly">Yearly Plan (₹{customYearly}/yr)</option>
@@ -1796,13 +1801,13 @@ export const BusinessLandingPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">{t.printerLabel}</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.printerLabel}</label>
                   <input
                     type="text"
                     placeholder="e.g. HP, Canon, Epson, Brother"
                     value={formData.printerModel}
                     onChange={(e) => setFormData({ ...formData, printerModel: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none focus:border-emerald-500 font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs outline-none focus:border-emerald-400 font-sans"
                   />
                 </div>
               </div>
@@ -1810,13 +1815,13 @@ export const BusinessLandingPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-3 text-xs uppercase tracking-wider font-sans"
+                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black rounded-xl shadow-xl shadow-emerald-600/25 transition flex items-center justify-center gap-2 mt-3 text-xs uppercase tracking-wider font-sans"
               >
                 {loading
                   ? t.btnSubmitting
                   : freeTrialEnabled
                   ? t.btnSubmit
-                  : (lang === 'en' ? `Pay ₹${selectedPlanPricingPreview.amount} & Activate Shop` : `₹${selectedPlanPricingPreview.amount} അടച്ച് ഷോപ്പ് തുടങ്ങുക`)}
+                  : (lang === 'en' ? `💳 Pay ₹${selectedPlanPricingPreview.amount} & Activate Shop` : `💳 ₹${selectedPlanPricingPreview.amount} അടച്ച് ഷോപ്പ് തുടങ്ങുക`)}
               </button>
 
               <div className="text-[11px] text-center text-slate-400 space-y-1 pt-1 font-sans">
@@ -1844,12 +1849,12 @@ export const BusinessLandingPage: React.FC = () => {
       {/* ========================================================================= */}
       {showReviewsSection && (
         <section id="reviews-section" className="max-w-4xl mx-auto px-3 sm:px-4 py-8">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
+          <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/25 border border-amber-500/25 rounded-3xl p-6 sm:p-8 shadow-xl">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
               <div>
                 <h3 className="text-xl font-black text-white flex items-center gap-2">
-                  <Star className="w-5 h-5 text-amber-400" />
-                  What Our Print Shop Partners Say
+                  <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+                  <span>⭐ What Our Print Shop Partners Say</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
                   Verified reviews from digital service centers across Kerala
@@ -1883,7 +1888,7 @@ export const BusinessLandingPage: React.FC = () => {
               <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3 h-fit">
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-emerald-400" />
-                  Share Your Experience
+                  <span>✍️ Share Your Experience</span>
                 </h4>
                 <form onSubmit={handleSubmitReview} className="space-y-3 text-xs">
                   <div>
@@ -1922,9 +1927,9 @@ export const BusinessLandingPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={submittingReview}
-                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition shadow"
+                    className="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl transition shadow"
                   >
-                    {submittingReview ? 'Submitting...' : 'Submit Review'}
+                    {submittingReview ? '⏳ Submitting...' : '🌟 Submit Review'}
                   </button>
                   <p className="text-[10px] text-slate-500 text-center">
                     Note: Your review will be visible publicly once approved by our admin team.
@@ -1943,14 +1948,14 @@ export const BusinessLandingPage: React.FC = () => {
                   reviewsList.map((rev) => (
                     <div key={rev.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1.5">
                       <div className="flex justify-between items-start">
-                        <span className="font-extrabold text-white text-xs">{rev.author_name}</span>
+                        <span className="font-extrabold text-white text-xs">🏪 {rev.author_name}</span>
                         <div className="flex gap-0.5 text-amber-400">
                           {Array.from({ length: rev.rating }).map((_, i) => (
                             <Star key={i} className="w-3 h-3 fill-amber-400" />
                           ))}
                         </div>
                       </div>
-                      <p className="text-[11px] text-slate-400 leading-relaxed italic">
+                      <p className="text-[11px] text-slate-300 leading-relaxed italic">
                         "{rev.comment_text}"
                       </p>
                       <span className="text-[9px] text-slate-500 block pt-1 font-mono">
@@ -1967,10 +1972,10 @@ export const BusinessLandingPage: React.FC = () => {
 
       {/* Support Section */}
       <section id="rts-support-section" className="max-w-4xl mx-auto px-3 sm:px-4 py-8">
-        <div className={`bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center space-y-4 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950/35 border border-teal-500/30 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <h3 className="text-lg sm:text-xl font-black text-white">{t.supportSectionTitle}</h3>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
-            <strong>RTS Smart Print, a product of RTS Reliable Technology Services</strong> • Location: Kerala, India
+          <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto">
+            🇮🇳 <strong>RTS Smart Print, a product of RTS Reliable Technology Services</strong> • Location: Kerala, India
           </p>
           <p className="text-xs text-slate-400 font-sans">
             Official Support Email:{' '}
@@ -1981,7 +1986,7 @@ export const BusinessLandingPage: React.FC = () => {
           <div className="pt-1 flex flex-wrap justify-center gap-3">
             <a
               href="mailto:info@rtsdigitalseva.online?subject=RTS%20Smart%20Print%20Support"
-              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs transition inline-flex items-center gap-2 shadow font-sans"
+              className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs transition inline-flex items-center gap-2 shadow-lg font-sans"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>{t.contactSupportBtn}</span>
@@ -1991,7 +1996,7 @@ export const BusinessLandingPage: React.FC = () => {
               onClick={() => setActiveModal('about')}
               className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition font-sans"
             >
-              About Us
+              ℹ️ About Us
             </button>
           </div>
         </div>
@@ -2002,14 +2007,14 @@ export const BusinessLandingPage: React.FC = () => {
         
         {/* SCAMADVISER TRUST BADGES TO BOOST SCORE */}
         <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-950/40 border border-emerald-900/60 rounded-lg text-[10px] font-bold text-emerald-400">
-            <Lock className="w-3.5 h-3.5" /> SSL Secured Connection
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300">
+            <Lock className="w-3.5 h-3.5" /> 🔒 SSL Secured Connection
           </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-950/40 border border-blue-900/60 rounded-lg text-[10px] font-bold text-blue-400">
-            <ShieldCheck className="w-3.5 h-3.5" /> 256-Bit Data Encryption
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-950/50 border border-cyan-500/30 rounded-lg text-[10px] font-bold text-cyan-300">
+            <ShieldCheck className="w-3.5 h-3.5" /> 🛡️ 256-Bit Data Encryption
           </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-950/40 border border-indigo-900/60 rounded-lg text-[10px] font-bold text-indigo-400">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Verified MSME Kerala Business
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-950/50 border border-indigo-500/30 rounded-lg text-[10px] font-bold text-indigo-300">
+            <CheckCircle2 className="w-3.5 h-3.5" /> ✅ Verified MSME Kerala Business
           </span>
         </div>
 
@@ -2041,7 +2046,7 @@ export const BusinessLandingPage: React.FC = () => {
             onClick={scrollToSupport}
             className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-800 rounded-xl text-[11px] font-bold transition"
           >
-            Contact RTS Support
+            💬 Contact RTS Support
           </button>
         </div>
 
@@ -2064,11 +2069,11 @@ export const BusinessLandingPage: React.FC = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl text-xs text-slate-300 font-sans">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-black text-white uppercase">
-                {activeModal === 'privacy' && 'Privacy Policy'}
-                {activeModal === 'terms' && 'Terms and Conditions'}
-                {activeModal === 'refund' && 'Refund Policy'}
-                {activeModal === 'about' && 'About Us'}
-                {activeModal === 'contact' && 'Contact RTS Support'}
+                {activeModal === 'privacy' && '🔒 Privacy Policy'}
+                {activeModal === 'terms' && '📜 Terms and Conditions'}
+                {activeModal === 'refund' && '💸 Refund Policy'}
+                {activeModal === 'about' && 'ℹ️ About Us'}
+                {activeModal === 'contact' && '📩 Contact RTS Support'}
               </h3>
               <button
                 type="button"
@@ -2142,9 +2147,9 @@ export const BusinessLandingPage: React.FC = () => {
         {chatOpen && (
           <div className="w-[350px] sm:w-[375px] max-w-[calc(100vw-24px)] bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mb-3 flex flex-col font-sans">
             {/* Header */}
-            <div className="bg-[#0b3b42] text-white px-4 py-3.5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b3b42] to-[#0b5c58] text-white px-4 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center font-black text-emerald-300 text-base">
+                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-black text-emerald-300 text-base">
                   ⚡
                 </div>
                 <div>
@@ -2298,10 +2303,10 @@ export const BusinessLandingPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setChatOpen(!chatOpen)}
-          className="px-4 py-3 rounded-full bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs shadow-xl flex items-center gap-2 border border-teal-500/40"
+          className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-xs shadow-xl shadow-emerald-950/50 flex items-center gap-2 border border-emerald-400/40"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>Help & Offers Chat</span>
+          <span>💬 Help & Offers Chat</span>
         </button>
       </div>
     </div>

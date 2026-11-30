@@ -156,37 +156,37 @@ type ScanLockReason = 'missing' | 'expired' | 'used' | 'revoked';
 const KIOSK_TEXTS = {
   en: {
     backBtn: 'Back',
-    subtitle: 'Easy Mobile & Kiosk Print Station',
+    subtitle: '✨ Easy Mobile & Kiosk Print Station',
     paymentMode: 'Payment Mode',
     onlineUpi: 'Online UPI',
     cashAtCounter: 'Cash at Counter',
-    pinRequiredTitle: 'Counter PIN Required',
+    pinRequiredTitle: '🔐 Counter PIN Required',
     pinRequiredDesc: 'Please enter the 4-digit PIN displayed on the counter standee to unlock printing.',
-    unlockBtn: 'Unlock Print Station',
-    incorrectPin: 'Incorrect PIN. Please check the counter standee.',
-    scanRequiredTitle: 'Please scan the QR code at the counter to upload your file.',
+    unlockBtn: '🔓 Unlock Print Station',
+    incorrectPin: '❌ Incorrect PIN. Please check the counter standee.',
+    scanRequiredTitle: '📷 Please scan the QR code at the counter to upload your file.',
     scanRequiredDesc: 'Direct link access is disabled for shop security. Point your phone camera at the counter QR standee.',
-    scanExpiredTitle: 'Your session has ended for security. Please scan the counter QR code again.',
+    scanExpiredTitle: '⏰ Your session has ended for security. Please scan the counter QR code again.',
     scanExpiredDesc: 'Scan sessions close automatically after the counter timeout to prevent unauthorized uploads.',
-    scanUsedTitle: 'This session already has an order. Scan the counter QR code to start a new one.',
+    scanUsedTitle: '✅ This session already has an order. Scan the counter QR code to start a new one.',
     scanUsedDesc: 'Each QR scan allows one order session for counter safety.',
-    scanRevokedTitle: 'This QR code is no longer active. Please scan the updated QR code at the counter.',
+    scanRevokedTitle: '🔄 This QR code is no longer active. Please scan the updated QR code at the counter.',
     scanRevokedDesc: 'The shop counter rotated its QR code. Scan the current standee at the counter.',
-    servicesTitle: 'What would you like to print?',
-    docPrintTitle: 'Document / PDF',
+    servicesTitle: '🖨️ What would you like to print?',
+    docPrintTitle: '📄 Document / PDF',
     docPrintSub: 'Normal PDF or Front & Back A4',
-    idPrintTitle: 'ID Card (2-in-1)',
+    idPrintTitle: '🪪 ID Card (2-in-1)',
     idPrintSub: 'Front + Back on 1 Sheet',
-    photoPrintTitle: 'Passport Photo',
+    photoPrintTitle: '📸 Passport Photo',
     photoPrintSub: '4 or 8 Photos on 1 A4 Sheet',
-    scanPdfTitle: 'Scan & Upload',
+    scanPdfTitle: '📤 Scan & Upload',
     scanPdfSub: 'Camera Photo / PDF File',
-    uploadTitle: 'Tap Here to Pick File (PDF or Photos)',
-    uploadReading: 'Preparing your file...',
+    uploadTitle: '👆 Tap Here to Pick File (PDF or Photos)',
+    uploadReading: '⏳ Preparing your file...',
     uploadSub: 'PDF, JPG, PNG, HEIC (Up to 10 MB) • Zero Paper Waste on A4',
     aadhaarSafetyNote:
       '🔒 Safe & Private: Upload only the page/ID you need. You can mask the first 8 digits of your ID number before uploading. Files are auto-deleted after printing.',
-    uploadedFiles: 'Selected Files',
+    uploadedFiles: '📂 Selected Files',
     addMoreBtn: 'Add File',
     copies: 'Copies:',
     singleSided: '1-Sided',
@@ -194,10 +194,10 @@ const KIOSK_TEXTS = {
     totalDocPages: 'Total Pages:',
     actualSheetsNeeded: 'A4 Paper Sheets Used:',
     totalBill: 'Total Amount:',
-    proceedPayBtn: 'Pay & Print Now',
-    sendCashBtn: 'Send to Print (Pay Cash at Counter)',
-    submitStaffBtn: 'Send to Counter',
-    cropGuidance: 'Drag any corner freely to crop, then tap Save Crop.',
+    proceedPayBtn: '💳 Pay & Print Now',
+    sendCashBtn: '🖨️ Send to Print (Pay Cash at Counter)',
+    submitStaffBtn: '📤 Send to Counter',
+    cropGuidance: '✂️ Drag any corner freely to crop, then tap Save Crop.',
     useThisCrop: 'Save Crop',
     resetCrop: 'Reset',
     manualVerifyNote: 'Counter staff will verify payment before releasing your print.',
@@ -208,37 +208,37 @@ const KIOSK_TEXTS = {
   },
   ml: {
     backBtn: 'പിന്നിലേക്ക്',
-    subtitle: 'ലളിതമായ മൊബൈൽ & പ്രിന്റ് കിയോസ്ക്',
+    subtitle: '✨ ലളിതമായ മൊബൈൽ & പ്രിന്റ് കിയോസ്ക്',
     paymentMode: 'പേയ്‌മെന്റ് രീതി',
     onlineUpi: 'ഓൺലൈൻ UPI',
     cashAtCounter: 'കൗണ്ടറിൽ ക്യാഷ്',
-    pinRequiredTitle: 'കൗണ്ടർ PIN ആവശ്യമാണ്',
+    pinRequiredTitle: '🔐 കൗണ്ടർ PIN ആവശ്യമാണ്',
     pinRequiredDesc: 'പ്രിന്റിംഗ് തുടങ്ങാൻ കൗണ്ടറിലെ സ്റ്റാൻഡിയിൽ കാണുന്ന 4-അക്ക PIN നൽകുക.',
-    unlockBtn: 'പ്രിന്റ് സ്റ്റേഷൻ തുറക്കുക',
-    incorrectPin: 'തെറ്റായ PIN. ദയവായി കൗണ്ടറിൽ പരിശോധിക്കുക.',
-    scanRequiredTitle: 'ഫയൽ അപ്‌ലോഡ് ചെയ്യാൻ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്യുക.',
+    unlockBtn: '🔓 പ്രിന്റ് സ്റ്റേഷൻ തുറക്കുക',
+    incorrectPin: '❌ തെറ്റായ PIN. ദയവായി കൗണ്ടറിൽ പരിശോധിക്കുക.',
+    scanRequiredTitle: '📷 ഫയൽ അപ്‌ലോഡ് ചെയ്യാൻ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്യുക.',
     scanRequiredDesc: 'സുരക്ഷാ കാരണങ്ങളാൽ നേരിട്ടുള്ള ലിങ്ക് വഴി അപ്‌ലോഡ് ചെയ്യുന്നത് തടഞ്ഞിരിക്കുന്നു. കൗണ്ടറിലെ QR സ്കാൻ ചെയ്യുക.',
-    scanExpiredTitle: 'സുരക്ഷാ കാരണങ്ങളാൽ സെഷൻ അവസാനിച്ചു. ദയവായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
+    scanExpiredTitle: '⏰ സുരക്ഷാ കാരണങ്ങളാൽ സെഷൻ അവസാനിച്ചു. ദയവായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
     scanExpiredDesc: 'അനാവശ്യ അപ്‌ലോഡുകൾ തടയാൻ നിശ്ചിത സമയത്തിന് ശേഷം സെഷൻ തനിയെ ലോക്ക് ആകുന്നതാണ്.',
-    scanUsedTitle: 'ഈ സെഷനിൽ ഒരു ഓർഡർ പൂർത്തിയായി. പുതിയ ഓർഡറിനായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
+    scanUsedTitle: '✅ ഈ സെഷനിൽ ഒരു ഓർഡർ പൂർത്തിയായി. പുതിയ ഓർഡറിനായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
     scanUsedDesc: 'ഓരോ QR സ്കാനിലും ഒരു ഓർഡർ മാത്രമേ നൽകാൻ സാധിക്കുകയുള്ളൂ.',
-    scanRevokedTitle: 'ഈ QR കോഡ് ഇപ്പോൾ പ്രവർത്തനക്ഷമമല്ല. കൗണ്ടറിലെ പുതിയ QR കോഡ് സ്കാൻ ചെയ്യുക.',
+    scanRevokedTitle: '🔄 ഈ QR കോഡ് ഇപ്പോൾ പ്രവർത്തനക്ഷമമല്ല. കൗണ്ടറിലെ പുതിയ QR കോഡ് സ്കാൻ ചെയ്യുക.',
     scanRevokedDesc: 'കൗണ്ടറിലെ QR കോഡ് പുതുക്കിയിട്ടുണ്ട്. ദയവായി നിലവിലുള്ള QR സ്കാൻ ചെയ്യുക.',
-    servicesTitle: 'നിങ്ങൾക്ക് എന്താണ് പ്രിന്റ് ചെയ്യേണ്ടത്?',
-    docPrintTitle: 'ഡോക്യുമെന്റ് / PDF',
+    servicesTitle: '🖨️ നിങ്ങൾക്ക് എന്താണ് പ്രിന്റ് ചെയ്യേണ്ടത്?',
+    docPrintTitle: '📄 ഡോക്യുമെന്റ് / PDF',
     docPrintSub: 'സാധാരണ PDF അല്ലെങ്കിൽ 2-വശം A4',
-    idPrintTitle: 'ഐഡി കാർഡ് (2-in-1)',
+    idPrintTitle: '🪪 ഐഡി കാർഡ് (2-in-1)',
     idPrintSub: 'മുൻവശവും പിൻവശവും 1 ഷീറ്റിൽ',
-    photoPrintTitle: 'പാസ്‌പോർട്ട് ഫോട്ടോ',
+    photoPrintTitle: '📸 പാസ്‌പോർട്ട് ഫോട്ടോ',
     photoPrintSub: '4 അല്ലെങ്കിൽ 8 ഫോട്ടോ 1 A4 ഷീറ്റിൽ',
-    scanPdfTitle: 'സ്കാൻ & അപ്‌ലോഡ്',
+    scanPdfTitle: '📤 സ്കാൻ & അപ്‌ലോഡ്',
     scanPdfSub: 'ക്യാമറ ഫോട്ടോ / PDF ഫയൽ',
-    uploadTitle: 'ഫയൽ തിരഞ്ഞെടുക്കാൻ ഇവിടെ തൊടുക (PDF / ഫോട്ടോ)',
-    uploadReading: 'ഫയൽ തയ്യാറാക്കുന്നു...',
+    uploadTitle: '👆 ഫയൽ തിരഞ്ഞെടുക്കാൻ ഇവിടെ തൊടുക (PDF / ഫോട്ടോ)',
+    uploadReading: '⏳ ഫയൽ തയ്യാറാക്കുന്നു...',
     uploadSub: 'PDF, JPG, PNG, HEIC (10 MB വരെ) • പേപ്പർ വേസ്റ്റ് ഇല്ലാതെ A4-ൽ പ്രിന്റ്',
     aadhaarSafetyNote:
       '🔒 സുരക്ഷിതം: ആവശ്യമുള്ള ഫയൽ മാത്രം അപ്‌ലോഡ് ചെയ്യുക. തിരിച്ചറിയൽ കാർഡിന്റെ ആദ്യ 8 അക്കങ്ങൾ മറച്ചുവെക്കാവുന്നതാണ്. പ്രിന്റിംഗിന് ശേഷം ഫയലുകൾ തനിയെ ഡിലീറ്റ് ആകും.',
-    uploadedFiles: 'തിരഞ്ഞെടുത്ത ഫയലുകൾ',
+    uploadedFiles: '📂 തിരഞ്ഞെടുത്ത ഫയലുകൾ',
     addMoreBtn: 'ഫയൽ ചേർക്കുക',
     copies: 'കോപ്പികൾ:',
     singleSided: 'ഒരു വശം (1-Sided)',
@@ -246,10 +246,10 @@ const KIOSK_TEXTS = {
     totalDocPages: 'മൊത്തം പേജുകൾ:',
     actualSheetsNeeded: 'ആവശ്യമായ A4 ഷീറ്റുകൾ:',
     totalBill: 'മൊത്തം തുക:',
-    proceedPayBtn: 'പണമടച്ച് പ്രിന്റ് ചെയ്യുക',
-    sendCashBtn: 'പ്രിന്റ് നൽകുക (കൗണ്ടറിൽ പണം നൽകാം)',
-    submitStaffBtn: 'കൗണ്ടറിലേക്ക് അയക്കുക',
-    cropGuidance: 'ഏത് ഭാഗവും സ്വതന്ത്രമായി വലിച്ച് ക്രോപ്പ് ചെയ്ത് Save Crop അമർത്തുക.',
+    proceedPayBtn: '💳 പണമടച്ച് പ്രിന്റ് ചെയ്യുക',
+    sendCashBtn: '🖨️ പ്രിന്റ് നൽകുക (കൗണ്ടറിൽ പണം നൽകാം)',
+    submitStaffBtn: '📤 കൗണ്ടറിലേക്ക് അയക്കുക',
+    cropGuidance: '✂️ ഏത് ഭാഗവും സ്വതന്ത്രമായി വലിച്ച് ക്രോപ്പ് ചെയ്ത് Save Crop അമർത്തുക.',
     useThisCrop: 'Save Crop',
     resetCrop: 'റീസെറ്റ്',
     manualVerifyNote: 'കൗണ്ടറിൽ പേയ്‌മെന്റ് പരിശോധിച്ച് പ്രിന്റ് നൽകുന്നതാണ്.',
@@ -2377,8 +2377,11 @@ export default function KioskPage() {
 
   if (loadingShop) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-xs font-bold text-slate-400 animate-pulse">Connecting to Print Counter...</p>
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 flex items-center justify-center p-4">
+        <div className="bg-white px-6 py-4 rounded-3xl shadow-lg border border-emerald-200 flex items-center gap-3">
+          <span className="text-xl animate-bounce">🖨️</span>
+          <p className="text-xs font-extrabold text-emerald-800 animate-pulse">Connecting to Print Counter...</p>
+        </div>
       </div>
     );
   }
@@ -2396,11 +2399,13 @@ export default function KioskPage() {
 
   if (isShopExpired) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center max-w-sm space-y-3 shadow-sm">
-          <AlertCircle className="w-12 h-12 text-amber-500 mx-auto" />
-          <h2 className="text-lg font-black text-slate-900">{shop?.name || 'Counter Offline'}</h2>
-          <p className="text-xs text-slate-500 leading-relaxed">
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-rose-50 to-slate-100 flex items-center justify-center p-4">
+        <div className="bg-white p-8 rounded-3xl border-2 border-amber-300 text-center max-w-sm space-y-3 shadow-xl">
+          <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-lg font-black text-slate-900">⏸️ {shop?.name || 'Counter Offline'}</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
             {shopRemainingDays <= 0
               ? 'This print counter subscription has expired. Please ask the shop operator to renew their RTS Smart Print plan.'
               : 'This print counter is currently paused or offline. Please contact the shop operator.'}
@@ -2421,7 +2426,7 @@ export default function KioskPage() {
 
   const activeLayoutSpec =
     studioLayout === 'duplex_a4'
-      ? { label: 'Front + Back A4 (2-Sided Sheet)', sizeMm: '210×297mm × 2 Sides' }
+      ? { label: '🔄 Front + Back A4 (2-Sided Sheet)', sizeMm: '210×297mm × 2 Sides' }
       : studioLayout === 'id_card'
       ? backFile
         ? LAYOUTS.id_card_pair
@@ -2440,10 +2445,10 @@ export default function KioskPage() {
       : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50/70 via-sky-50/60 to-indigo-50/70 text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
       <div>
-        <header className="bg-white border-b border-slate-200 py-3.5 px-4 sm:px-6 sticky top-0 z-40 shadow-sm flex justify-between items-center gap-2">
-          <div className="flex items-center gap-2">
+        <header className="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-800 text-white py-3.5 px-4 sm:px-6 sticky top-0 z-40 shadow-lg flex justify-between items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {(items.length > 0 || selectedServiceCategory !== null) && scanUnlocked && (
               <button
                 type="button"
@@ -2452,7 +2457,7 @@ export default function KioskPage() {
                   setSelectedServiceCategory(null);
                   setShowCheckout(false);
                 }}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-700 flex items-center gap-1 transition"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white flex items-center gap-1 transition"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{t.backBtn}</span>
@@ -2460,17 +2465,17 @@ export default function KioskPage() {
             )}
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <h1 className="font-black text-slate-900 text-sm sm:text-base">{shop.name}</h1>
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-300 animate-pulse shadow"></span>
+                <h1 className="font-black text-white text-sm sm:text-base tracking-tight">{shop.name}</h1>
               </div>
-              <p className="text-[11px] text-slate-400">{t.subtitle}</p>
+              <p className="text-[11px] text-emerald-100">{t.subtitle}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {shop.qr_only_enabled && scanUnlocked && formattedSessionTimer && (
-              <span className="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-mono font-black text-[11px] flex items-center gap-1">
-                <Clock className="w-3 h-3 text-amber-600" />
+              <span className="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-mono font-black text-[11px] flex items-center gap-1 shadow">
+                <Clock className="w-3 h-3 text-slate-900" />
                 <span>{formattedSessionTimer}</span>
               </span>
             )}
@@ -2478,27 +2483,27 @@ export default function KioskPage() {
             <button
               type="button"
               onClick={() => setLang(lang === 'en' ? 'ml' : 'en')}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-700 flex items-center gap-1.5 transition"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white flex items-center gap-1.5 transition shadow-sm"
             >
-              <Languages className="w-3.5 h-3.5 text-emerald-600" />
+              <Languages className="w-3.5 h-3.5 text-amber-300" />
               <span>{lang === 'en' ? 'മലയാളം' : 'English'}</span>
             </button>
 
             <div className="text-right hidden sm:block">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">
                 {t.paymentMode}
               </span>
               <span
-                className={`text-xs font-black px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                  shop.require_payment ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
+                className={`text-xs font-black px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm ${
+                  shop.require_payment ? 'bg-amber-300 text-slate-950' : 'bg-white text-emerald-900'
                 }`}
               >
                 {shop.require_payment ? <Smartphone className="w-3 h-3" /> : <Banknote className="w-3 h-3" />}
                 {shop.require_payment
                   ? hasActiveShopGateway
-                    ? `${activeGatewayProvider.toUpperCase()}`
-                    : t.onlineUpi
-                  : t.cashAtCounter}
+                    ? `⚡ ${activeGatewayProvider.toUpperCase()}`
+                    : `📱 ${t.onlineUpi}`
+                  : `💵 ${t.cashAtCounter}`}
               </span>
             </div>
           </div>
@@ -2506,8 +2511,8 @@ export default function KioskPage() {
 
         <main className="max-w-xl mx-auto px-4 pt-6 space-y-5 relative z-10">
           {Boolean(shop.qr_only_enabled) && !scanUnlocked ? (
-            <div className="bg-white rounded-3xl p-8 border-2 border-rose-200 shadow-sm text-center space-y-4">
-              <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto border border-rose-200">
+            <div className="bg-white rounded-3xl p-8 border-2 border-rose-300 shadow-xl text-center space-y-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-rose-100 to-amber-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto border border-rose-200 shadow-inner">
                 <QrCode className="w-8 h-8" />
               </div>
 
@@ -2521,7 +2526,7 @@ export default function KioskPage() {
                     ? t.scanRevokedTitle
                     : t.scanRequiredTitle}
                 </h2>
-                <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+                <p className="text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
                   {scanLockReason === 'expired'
                     ? t.scanExpiredDesc
                     : scanLockReason === 'used'
@@ -2548,14 +2553,14 @@ export default function KioskPage() {
               />
 
               {shop.counter_notice && (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-2.5 rounded-2xl text-xs flex items-center gap-2">
-                  <Printer className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <div className="bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 border-2 border-amber-300 text-slate-900 px-4 py-3 rounded-2xl text-xs font-bold flex items-center gap-2.5 shadow-sm">
+                  <span className="text-base">📢</span>
                   <span>{shop.counter_notice}</span>
                 </div>
               )}
 
               {uploadErrorBanner && (
-                <div className="bg-rose-50 border-2 border-rose-200 text-rose-900 px-4 py-3 rounded-2xl text-xs flex items-start justify-between gap-2">
+                <div className="bg-rose-50 border-2 border-rose-300 text-rose-900 px-4 py-3 rounded-2xl text-xs flex items-start justify-between gap-2 shadow">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <p className="whitespace-pre-line font-semibold leading-relaxed">{uploadErrorBanner}</p>
@@ -2571,14 +2576,14 @@ export default function KioskPage() {
               )}
 
               {!isUnlocked && isPinGateActive ? (
-                <div className="bg-white rounded-3xl p-8 border border-amber-200 shadow-sm text-center space-y-4">
-                  <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
-                    <Lock className="w-7 h-7" />
+                <div className="bg-white rounded-3xl p-8 border-2 border-amber-300 shadow-xl text-center space-y-4">
+                  <div className="w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner border border-amber-200">
+                    <Lock className="w-8 h-8" />
                   </div>
 
                   <div>
                     <h2 className="text-base font-black text-slate-900">{t.pinRequiredTitle}</h2>
-                    <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">{t.pinRequiredDesc}</p>
+                    <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto">{t.pinRequiredDesc}</p>
                   </div>
 
                   <form onSubmit={handleVerifyPin} className="max-w-xs mx-auto space-y-3">
@@ -2589,16 +2594,16 @@ export default function KioskPage() {
                         placeholder="Enter PIN"
                         value={enteredPin}
                         onChange={(e) => setEnteredPin(e.target.value)}
-                        className="w-full min-h-[46px] py-3 px-4 border border-slate-200 rounded-2xl text-center font-mono font-black text-lg tracking-widest text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
+                        className="w-full min-h-[48px] py-3 px-4 border-2 border-amber-300 rounded-2xl text-center font-mono font-black text-lg tracking-widest text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
                       />
-                      <KeyRound className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                      <KeyRound className="w-4 h-4 text-amber-600 absolute left-4 top-1/2 -translate-y-1/2" />
                     </div>
 
                     {pinError && <p className="text-xs font-bold text-rose-600">{t.incorrectPin}</p>}
 
                     <button
                       type="submit"
-                      className="w-full min-h-[46px] py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-2xl text-xs shadow transition flex items-center justify-center gap-1.5"
+                      className="w-full min-h-[48px] py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black rounded-2xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"
                     >
                       <ShieldCheck className="w-4 h-4" />
                       {t.unlockBtn}
@@ -2610,24 +2615,24 @@ export default function KioskPage() {
                   {items.length === 0 ? (
                     <div className="space-y-4">
                       <div className="text-center space-y-1">
-                        <h2 className="text-base sm:text-lg font-black text-slate-900">
+                        <h2 className="text-lg sm:text-xl font-black text-slate-900">
                           {isProcessingFiles ? t.uploadReading : t.servicesTitle}
                         </h2>
-                        <p className="text-[11px] text-slate-500">{t.uploadSub}</p>
+                        <p className="text-[11px] font-semibold text-slate-600">{t.uploadSub}</p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-2 gap-3.5">
                         <button
                           type="button"
                           onClick={() => handleCategoryClick('document')}
-                          className="bg-white border-2 border-slate-200 hover:border-emerald-500 hover:shadow-md rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[135px]"
+                          className="bg-gradient-to-br from-white via-blue-50/70 to-cyan-100/70 border-2 border-blue-200 hover:border-blue-500 hover:shadow-lg rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[142px] shadow-sm"
                         >
-                          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shadow-sm">
+                          <div className="w-13 h-13 p-3 bg-gradient-to-br from-blue-500 to-cyan-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-blue-500/25">
                             <FileText className="w-6 h-6" />
                           </div>
                           <div>
-                            <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">{t.docPrintTitle}</h3>
-                            <p className="text-[10px] text-slate-500 mt-0.5">{t.docPrintSub}</p>
+                            <h3 className="font-black text-slate-900 text-xs sm:text-sm">{t.docPrintTitle}</h3>
+                            <p className="text-[10px] font-semibold text-blue-800 mt-0.5">{t.docPrintSub}</p>
                           </div>
                         </button>
 
@@ -2635,14 +2640,14 @@ export default function KioskPage() {
                           <button
                             type="button"
                             onClick={() => handleCategoryClick('id_card')}
-                            className="bg-white border-2 border-slate-200 hover:border-indigo-500 hover:shadow-md rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[135px]"
+                            className="bg-gradient-to-br from-white via-indigo-50/70 to-purple-100/70 border-2 border-indigo-200 hover:border-indigo-500 hover:shadow-lg rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[142px] shadow-sm"
                           >
-                            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <div className="w-13 h-13 p-3 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-indigo-500/25">
                               <UserSquare className="w-6 h-6" />
                             </div>
                             <div>
-                              <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">{t.idPrintTitle}</h3>
-                              <p className="text-[10px] text-slate-500 mt-0.5">{t.idPrintSub}</p>
+                              <h3 className="font-black text-slate-900 text-xs sm:text-sm">{t.idPrintTitle}</h3>
+                              <p className="text-[10px] font-semibold text-indigo-800 mt-0.5">{t.idPrintSub}</p>
                             </div>
                           </button>
                         )}
@@ -2651,14 +2656,14 @@ export default function KioskPage() {
                           <button
                             type="button"
                             onClick={() => handleCategoryClick('photo')}
-                            className="bg-white border-2 border-slate-200 hover:border-pink-500 hover:shadow-md rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[135px]"
+                            className="bg-gradient-to-br from-white via-pink-50/70 to-rose-100/70 border-2 border-pink-200 hover:border-pink-500 hover:shadow-lg rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[142px] shadow-sm"
                           >
-                            <div className="w-12 h-12 bg-pink-50 text-pink-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <div className="w-13 h-13 p-3 bg-gradient-to-br from-pink-500 to-rose-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-pink-500/25">
                               <Camera className="w-6 h-6" />
                             </div>
                             <div>
-                              <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">{t.photoPrintTitle}</h3>
-                              <p className="text-[10px] text-slate-500 mt-0.5">{t.photoPrintSub}</p>
+                              <h3 className="font-black text-slate-900 text-xs sm:text-sm">{t.photoPrintTitle}</h3>
+                              <p className="text-[10px] font-semibold text-pink-800 mt-0.5">{t.photoPrintSub}</p>
                             </div>
                           </button>
                         )}
@@ -2667,14 +2672,14 @@ export default function KioskPage() {
                           <button
                             type="button"
                             onClick={() => handleCategoryClick('scanner')}
-                            className="bg-white border-2 border-slate-200 hover:border-amber-500 hover:shadow-md rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[135px]"
+                            className="bg-gradient-to-br from-white via-amber-50/70 to-orange-100/70 border-2 border-amber-200 hover:border-amber-500 hover:shadow-lg rounded-3xl p-4 flex flex-col items-center justify-center gap-2.5 transition text-center min-h-[142px] shadow-sm"
                           >
-                            <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <div className="w-13 h-13 p-3 bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-2xl flex items-center justify-center shadow-md shadow-amber-500/25">
                               <UploadCloud className="w-6 h-6" />
                             </div>
                             <div>
-                              <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">{t.scanPdfTitle}</h3>
-                              <p className="text-[10px] text-slate-500 mt-0.5">{t.scanPdfSub}</p>
+                              <h3 className="font-black text-slate-900 text-xs sm:text-sm">{t.scanPdfTitle}</h3>
+                              <p className="text-[10px] font-semibold text-amber-800 mt-0.5">{t.scanPdfSub}</p>
                             </div>
                           </button>
                         )}
@@ -2682,12 +2687,12 @@ export default function KioskPage() {
 
                       <div
                         onClick={() => fileInputRef.current?.click()}
-                        className="border-2 border-dashed border-emerald-500/60 bg-emerald-50/40 hover:bg-emerald-50/70 p-5 rounded-3xl text-center cursor-pointer transition space-y-2"
+                        className="border-2 border-dashed border-emerald-500 bg-gradient-to-br from-emerald-100/80 via-teal-50 to-cyan-100/80 hover:from-emerald-100 hover:to-cyan-100 p-5 rounded-3xl text-center cursor-pointer transition space-y-2.5 shadow-md"
                       >
-                        <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        <h3 className="font-black text-emerald-950 text-sm sm:text-base">
                           {isProcessingFiles ? t.uploadReading : t.uploadTitle}
                         </h3>
-                        <div className="bg-white/90 border border-emerald-200/80 rounded-2xl p-2.5 text-[11px] text-slate-600 leading-relaxed max-w-md mx-auto">
+                        <div className="bg-white/95 border border-emerald-200 rounded-2xl p-3 text-[11px] text-slate-700 leading-relaxed max-w-md mx-auto shadow-sm">
                           {t.aadhaarSafetyNote}
                         </div>
                       </div>
@@ -2701,13 +2706,13 @@ export default function KioskPage() {
                             setItems([]);
                             setSelectedServiceCategory(null);
                           }}
-                          className="min-h-[38px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1"
+                          className="min-h-[38px] px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-xs font-extrabold transition flex items-center gap-1 shadow-sm"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           <span>{t.backBtn}</span>
                         </button>
 
-                        <span className="text-xs font-bold text-slate-700">
+                        <span className="text-xs font-black text-slate-800">
                           {t.uploadedFiles} ({items.length})
                         </span>
 
@@ -2717,10 +2722,10 @@ export default function KioskPage() {
                             setSelectedServiceCategory(null);
                             fileInputRef.current?.click();
                           }}
-                          className="min-h-[40px] px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-extrabold transition flex items-center gap-1 shadow-sm"
+                          className="min-h-[40px] px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-extrabold transition flex items-center gap-1 shadow-md"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          {t.addMoreBtn}
+                          <span>➕ {t.addMoreBtn}</span>
                         </button>
                       </div>
 
@@ -2733,56 +2738,58 @@ export default function KioskPage() {
                           return (
                             <div
                               key={item.id}
-                              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3"
+                              className="bg-white p-4 rounded-3xl border-2 border-emerald-200/80 shadow-md space-y-3"
                             >
                               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5">
                                 <div className="flex items-center gap-2.5 overflow-hidden">
-                                  <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600 flex-shrink-0">
+                                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                                    isPdf ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'
+                                  }`}>
                                     {isPdf ? (
-                                      <FileText className="w-4 h-4 text-rose-500" />
+                                      <FileText className="w-5 h-5" />
                                     ) : (
-                                      <ImageIcon className="w-4 h-4 text-blue-500" />
+                                      <ImageIcon className="w-5 h-5" />
                                     )}
                                   </div>
                                   <div className="truncate">
                                     <div className="flex items-center gap-1.5">
                                       <span
-                                        className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                                        className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
                                           isPdf ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'
                                         }`}
                                       >
-                                        {isPdf ? 'PDF' : 'A4 PDF'}
+                                        {isPdf ? '📄 PDF' : '🖼️ A4 PDF'}
                                       </span>
-                                      <p className="font-bold text-xs text-slate-900 truncate">{item.name}</p>
+                                      <p className="font-extrabold text-xs text-slate-900 truncate">{item.name}</p>
                                     </div>
-                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                    <p className="text-[11px] text-slate-600 mt-0.5">
                                       {item.pages} {item.pages === 1 ? 'Page' : 'Pages'} •{' '}
                                       <strong className="text-emerald-700">
                                         {sheetsCount} A4 {sheetsCount === 1 ? 'Sheet' : 'Sheets'}
                                       </strong>
                                       {item.layoutMode === 'duplex_a4' && (
                                         <span className="ml-1.5 text-teal-700 font-bold">
-- Front + Back A4 (2-Sided)
+- 🔄 Front + Back A4 (2-Sided)
                                         </span>
                                       )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-- ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+- 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- Passport 4 Pics
+- 📸 Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- Passport 8 Pics
+- 📸 Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-- 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+- 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -2797,10 +2804,10 @@ export default function KioskPage() {
                                         isFreshUploadRef.current = false;
                                         openImageStudio(item);
                                       }}
-                                      className="min-h-[38px] px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-extrabold text-[11px] transition flex items-center gap-1"
+                                      className="min-h-[38px] px-3 py-1.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white rounded-xl font-extrabold text-[11px] transition flex items-center gap-1 shadow-sm"
                                     >
                                       <Scissors className="w-3.5 h-3.5" />
-                                      <span>Crop / Layout</span>
+                                      <span>✂️ Crop / Layout</span>
                                     </button>
                                   )}
                                   <button
@@ -2854,8 +2861,8 @@ export default function KioskPage() {
 
                               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-[11px] text-slate-500">{t.copies}</span>
-                                  <div className="flex items-center bg-slate-100 rounded-xl p-1">
+                                  <span className="text-[11px] font-bold text-slate-600">{t.copies}</span>
+                                  <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
                                     <button
                                       type="button"
                                       onClick={() => updateItem(item.id, { copies: Math.max(1, item.copies - 1) })}
@@ -2888,20 +2895,20 @@ export default function KioskPage() {
                                   <button
                                     type="button"
                                     onClick={() => updateItem(item.id, { isColor: false })}
-                                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                                      !item.isColor ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
+                                      !item.isColor ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
-                                    B&W
+                                    ⬛ B&W
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => updateItem(item.id, { isColor: true })}
-                                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                                      item.isColor ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
+                                      item.isColor ? 'bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow' : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
-                                    Color
+                                    🌈 Color
                                   </button>
                                 </div>
 
@@ -2911,7 +2918,7 @@ export default function KioskPage() {
                                       type="button"
                                       onClick={() => updateItem(item.id, { isDoubleSided: false })}
                                       className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                                        !item.isDoubleSided ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                                        !item.isDoubleSided ? 'bg-blue-600 text-white shadow' : 'bg-slate-100 text-slate-600'
                                       }`}
                                     >
                                       {t.singleSided}
@@ -2920,7 +2927,7 @@ export default function KioskPage() {
                                       type="button"
                                       onClick={() => updateItem(item.id, { isDoubleSided: true })}
                                       className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                                        item.isDoubleSided ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                                        item.isDoubleSided ? 'bg-blue-600 text-white shadow' : 'bg-slate-100 text-slate-600'
                                       }`}
                                     >
                                       {t.doubleSided}
@@ -2928,7 +2935,7 @@ export default function KioskPage() {
                                   </div>
                                 )}
 
-                                <div className="font-extrabold text-slate-900 text-sm ml-auto">
+                                <div className="font-black text-emerald-700 text-base ml-auto font-mono">
                                   ₹{itemTotal.toFixed(2)}
                                 </div>
                               </div>
@@ -2937,14 +2944,14 @@ export default function KioskPage() {
                         })}
                       </div>
 
-                      <div className="bg-slate-900 text-white p-5 rounded-3xl shadow-xl space-y-2.5">
-                        <div className="flex justify-between items-center text-xs text-slate-400">
-                          <span>{t.totalDocPages}</span>
+                      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white p-5 rounded-3xl shadow-2xl border-2 border-emerald-500/40 space-y-2.5">
+                        <div className="flex justify-between items-center text-xs text-slate-300">
+                          <span>📄 {t.totalDocPages}</span>
                           <span className="font-bold text-white">
                             {totalPages} {totalPages === 1 ? 'page' : 'pages'}
                           </span>
                         </div>
-                        <div className="flex justify-between items-center text-xs text-emerald-300">
+                        <div className="flex justify-between items-center text-xs text-cyan-300">
                           <span className="flex items-center gap-1">
                             <Layers className="w-3.5 h-3.5" />
                             <span>{t.actualSheetsNeeded}</span>
@@ -2954,8 +2961,8 @@ export default function KioskPage() {
                           </span>
                         </div>
                         <div className="flex justify-between items-baseline border-t border-slate-800 pt-2">
-                          <span className="text-sm font-bold">{t.totalBill}</span>
-                          <span className="text-2xl font-black text-emerald-400">₹{formattedAmount}</span>
+                          <span className="text-sm font-bold">💰 {t.totalBill}</span>
+                          <span className="text-3xl font-black text-emerald-400 font-mono">₹{formattedAmount}</span>
                         </div>
 
                         <button
@@ -2970,16 +2977,16 @@ export default function KioskPage() {
                             }
                           }}
                           disabled={submittingOrder || launchingGateway}
-                          className="w-full min-h-[48px] py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+                          className="w-full min-h-[50px] py-3.5 bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black rounded-2xl shadow-xl shadow-emerald-500/25 transition flex items-center justify-center gap-2 text-xs sm:text-sm"
                         >
                           <Printer className="w-4 h-4" />
                           {submittingOrder
-                            ? 'Sending to Printer...'
+                            ? '⏳ Sending to Printer...'
                             : launchingGateway
-                            ? `Opening ${activeGatewayProvider.toUpperCase()}...`
+                            ? `⏳ Opening ${activeGatewayProvider.toUpperCase()}...`
                             : shop.require_payment
                             ? hasActiveShopGateway
-                              ? `Pay ₹${formattedAmount} via ${activeGatewayProvider.toUpperCase()} & Print`
+                              ? `⚡ Pay ₹${formattedAmount} via ${activeGatewayProvider.toUpperCase()} & Print`
                               : t.proceedPayBtn
                             : shop.auto_print_enabled
                             ? t.sendCashBtn
@@ -2997,7 +3004,7 @@ export default function KioskPage() {
                             <span>
                               {launchingGateway
                                 ? 'Checking Payment...'
-                                : 'Check & Print Now →'}
+                                : '✅ Check & Print Now →'}
                             </span>
                           </button>
                         )}
@@ -3021,13 +3028,13 @@ export default function KioskPage() {
       <div className="mt-10 relative pt-6 bg-gradient-to-b from-transparent via-sky-50/70 to-blue-100/60">
         <div className="max-w-xl mx-auto px-4 text-center">
           <div className="border-t border-slate-200/80 pt-5 mb-6">
-            <p className="text-xs text-slate-500">
-              Own a printing or digital service shop?{' '}
+            <p className="text-xs text-slate-600">
+              🏪 Own a printing or digital service shop?{' '}
               <a
                 href="/for-business"
                 target="_blank"
                 rel="noreferrer"
-                className="text-emerald-600 font-extrabold hover:underline inline-flex items-center gap-1"
+                className="text-emerald-700 font-extrabold hover:underline inline-flex items-center gap-1"
               >
                 Get RTS Smart Print for your shop →
               </a>
@@ -3050,31 +3057,31 @@ export default function KioskPage() {
 
           <div className="grid grid-cols-4 gap-2 max-w-md mx-auto pb-8 px-2">
             <div className="flex flex-col items-center space-y-1.5">
-              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-emerald-100 shadow-sm flex items-center justify-center text-emerald-600">
+              <div className="w-12 h-12 rounded-2xl bg-white/95 border border-emerald-200 shadow-sm flex items-center justify-center text-emerald-600">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-bold text-slate-600 leading-tight">100% Safe</span>
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">🛡️ 100% Safe</span>
             </div>
 
             <div className="flex flex-col items-center space-y-1.5 border-l border-slate-200/70 pl-1">
-              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-blue-100 shadow-sm flex items-center justify-center text-blue-600">
+              <div className="w-12 h-12 rounded-2xl bg-white/95 border border-blue-200 shadow-sm flex items-center justify-center text-blue-600">
                 <FileText className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-bold text-slate-600 leading-tight">SSL Locked</span>
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">🔒 SSL Locked</span>
             </div>
 
             <div className="flex flex-col items-center space-y-1.5 border-l border-slate-200/70 pl-1">
-              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-emerald-100 shadow-sm flex items-center justify-center text-emerald-600">
+              <div className="w-12 h-12 rounded-2xl bg-white/95 border border-emerald-200 shadow-sm flex items-center justify-center text-emerald-600">
                 <Clock className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-bold text-slate-600 leading-tight">Auto-Delete</span>
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">🧹 Auto-Delete</span>
             </div>
 
             <div className="flex flex-col items-center space-y-1.5 border-l border-slate-200/70 pl-1">
-              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-blue-100 shadow-sm flex items-center justify-center text-blue-700">
+              <div className="w-12 h-12 rounded-2xl bg-white/95 border border-blue-200 shadow-sm flex items-center justify-center text-blue-700">
                 <EyeOff className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-bold text-slate-600 leading-tight">Zero Leak</span>
+              <span className="text-[10px] font-bold text-slate-700 leading-tight">👁️ Zero Leak</span>
             </div>
           </div>
         </div>
@@ -3327,7 +3334,7 @@ export default function KioskPage() {
                     className="min-h-[42px] px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs shadow flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>{t.useThisCrop}</span>
+                    <span>✅ {t.useThisCrop}</span>
                   </button>
                 </div>
               )}
@@ -3509,10 +3516,10 @@ export default function KioskPage() {
                 type="button"
                 disabled={applyingStudio || !frontFile}
                 onClick={handleApplyImageStudio}
-                className="col-span-2 sm:flex-1 min-h-[46px] py-2.5 bg-[#003399] hover:bg-blue-800 disabled:bg-slate-300 text-white font-black rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-1.5"
+                className="col-span-2 sm:flex-1 min-h-[46px] py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:bg-slate-300 text-white font-black rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-1.5"
               >
-                <Check className="w-4 h-4 text-[#78C900]" />
-                <span>{applyingStudio ? 'Saving...' : 'Done • Apply to 1 A4 Sheet →'}</span>
+                <Check className="w-4 h-4 text-amber-200" />
+                <span>{applyingStudio ? 'Saving...' : '✅ Done • Apply to 1 A4 Sheet →'}</span>
               </button>
             </div>
           </div>
@@ -3522,14 +3529,14 @@ export default function KioskPage() {
       {/* CONFIRMATION POPUP */}
       {showEditConfirmPopup && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-emerald-100">
-            <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
-              <CheckCircle2 className="w-8 h-8" />
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border-2 border-emerald-200">
+            <div className="w-16 h-16 bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+              <CheckCircle2 className="w-9 h-9" />
             </div>
 
             <div className="space-y-1">
-              <h3 className="font-black text-slate-900 text-base">Ready on 1 A4 Sheet!</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <h3 className="font-black text-slate-900 text-base">✅ Ready on 1 A4 Sheet!</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
                 Formatted cleanly onto <strong>1 A4 PDF</strong>. Continue to print or edit again.
               </p>
             </div>
@@ -3538,10 +3545,10 @@ export default function KioskPage() {
               <button
                 type="button"
                 onClick={() => setShowEditConfirmPopup(false)}
-                className="w-full min-h-[44px] py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-2xl text-xs shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-1.5"
+                className="w-full min-h-[46px] py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-2xl text-xs shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
-                <span>Continue to Print →</span>
+                <span>🖨️ Continue to Print →</span>
               </button>
 
               <button
@@ -3562,8 +3569,8 @@ export default function KioskPage() {
 
       {/* PAYMENT MODAL */}
       {showCheckout && shop.require_payment && scanUnlocked && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 text-center space-y-4 shadow-2xl my-auto">
+        <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 text-center space-y-4 shadow-2xl border-2 border-emerald-200 my-auto">
             <div className="flex items-center justify-between">
               <button
                 type="button"
@@ -3573,18 +3580,18 @@ export default function KioskPage() {
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{t.backBtn}</span>
               </button>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-0.5">
-                Banking Name: {payeeName}
+              <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-0.5">
+                🏦 {payeeName}
               </span>
             </div>
 
             <div>
-              <h3 className="font-extrabold text-slate-900 text-base">Payment for {shop.name}</h3>
+              <h3 className="font-black text-slate-900 text-base">💳 Payment for {shop.name}</h3>
             </div>
 
             {hasActiveShopGateway ? (
               <div className="space-y-4">
-                <div className="p-4 bg-indigo-50 border-2 border-indigo-500/40 rounded-2xl space-y-3">
+                <div className="p-4 bg-gradient-to-br from-indigo-50 to-purple-50 border-2 border-indigo-400/50 rounded-2xl space-y-3">
                   <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 block">
                     ⚡ Verified Merchant Gateway ({activeGatewayProvider.toUpperCase()})
                   </span>
@@ -3592,18 +3599,18 @@ export default function KioskPage() {
                     type="button"
                     disabled={launchingGateway || submittingOrder}
                     onClick={handlePayWithShopGateway}
-                    className="w-full min-h-[46px] py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black rounded-xl text-xs transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2"
                   >
                     <Zap className="w-4 h-4" />
                     <span>
                       {launchingGateway
-                        ? 'Confirming Payment...'
+                        ? '⏳ Confirming Payment...'
                         : pendingCashfreeOrderId
-                        ? 'Check Payment & Print Now →'
-                        : `Pay ₹${formattedAmount} via ${activeGatewayProvider.toUpperCase()} (Auto-Print)`}
+                        ? '✅ Check Payment & Print Now →'
+                        : `⚡ Pay ₹${formattedAmount} via ${activeGatewayProvider.toUpperCase()} (Auto-Print)`}
                     </span>
                   </button>
-                  <p className="text-[11px] text-indigo-800 leading-relaxed">
+                  <p className="text-[11px] text-indigo-900 leading-relaxed">
                     1-Click GPay / PhonePe / Paytm payment. Your document prints right after payment succeeds.
                   </p>
                   {gatewayStatusHint && (
@@ -3624,19 +3631,19 @@ export default function KioskPage() {
             ) : (
               <div className="space-y-3.5">
                 {cleanUpiId && (
-                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+                  <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5">
                     <img
                       src={qrCodeImageUrl}
                       alt="UPI QR Code"
-                      className="w-40 h-40 mx-auto rounded-xl border border-slate-200 bg-white p-1.5"
+                      className="w-40 h-40 mx-auto rounded-xl border-2 border-emerald-300 bg-white p-1.5 shadow-sm"
                     />
 
                     <a
                       href={upiDeepLink}
-                      className="w-full min-h-[44px] py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+                      className="w-full min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md"
                     >
                       <Smartphone className="w-4 h-4" />
-                      <span>Pay ₹{formattedAmount} via UPI App</span>
+                      <span>📱 Pay ₹{formattedAmount} via UPI App</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
 
@@ -3647,9 +3654,9 @@ export default function KioskPage() {
                       className="w-full min-h-[42px] py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>{savingQr ? 'Saving QR...' : 'Save QR & Pay via GPay/PhonePe Gallery'}</span>
+                      <span>{savingQr ? 'Saving QR...' : '📥 Save QR & Pay via GPay/PhonePe Gallery'}</span>
                     </button>
-                    <p className="text-[10px] text-slate-500 leading-tight">
+                    <p className="text-[10px] text-slate-600 leading-tight">
                       Scan with another phone OR tap <strong>Save QR</strong> → Open GPay/PhonePe → <strong>Scan QR</strong> → <strong>Upload from Gallery</strong>.
                     </p>
                   </div>
@@ -3714,9 +3721,9 @@ export default function KioskPage() {
                     type="button"
                     onClick={() => handleProceedOrder()}
                     disabled={submittingOrder}
-                    className="w-1/2 min-h-[44px] py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow transition"
+                    className="w-1/2 min-h-[44px] py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl text-xs shadow transition"
                   >
-                    {submittingOrder ? 'Submitting...' : 'I Have Paid'}
+                    {submittingOrder ? '⏳ Submitting...' : '✅ I Have Paid'}
                   </button>
                 </div>
               </div>

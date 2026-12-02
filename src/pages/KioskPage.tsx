@@ -814,6 +814,7 @@ export default function KioskPage() {
   const [launchingGateway, setLaunchingGateway] = useState(false);
   const [pendingCashfreeOrderId, setPendingCashfreeOrderId] = useState<string | null>(null);
   const [gatewayStatusHint, setGatewayStatusHint] = useState<string | null>(null);
+  const completingCashfreeRef = useRef<boolean>(false);
 
   const [showCheckout, setShowCheckout] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
@@ -1104,6 +1105,60 @@ export default function KioskPage() {
       clearInterval(timer);
     };
   }, [shop]);
+
+  // Auto-verify Cashfree payment the instant the customer returns from Google Pay / PhonePe / Paytm
+  useEffect(() => {
+    if (!pendingCashfreeOrderId || !shop || submittingOrder) return;
+
+    let stopped = false;
+
+    const checkOnce = async () => {
+      if (stopped || completingCashfreeRef.current) return;
+      try {
+        const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'verify_order',
+              shopId: shop.id,
+              orderId: pendingCashfreeOrderId
+            }
+          }
+        );
+
+        if (!stopped && !verifyErr && verifyData?.paid) {
+          if (completingCashfreeRef.current) return;
+          completingCashfreeRef.current = true;
+          stopped = true;
+          const paidId = pendingCashfreeOrderId;
+          setPendingCashfreeOrderId(null);
+          setLaunchingGateway(false);
+          setGatewayStatusHint(null);
+          setShowCheckout(false);
+          await handleProceedOrder(paidId);
+        }
+      } catch {
+        // Ignore transient network errors while switching back from UPI app
+      }
+    };
+
+    const handleReturnToBrowser = () => {
+      if (document.visibilityState === 'visible') {
+        checkOnce();
+      }
+    };
+
+    window.addEventListener('focus', checkOnce);
+    document.addEventListener('visibilitychange', handleReturnToBrowser);
+    const bgInterval = setInterval(checkOnce, 2500);
+
+    return () => {
+      stopped = true;
+      window.removeEventListener('focus', checkOnce);
+      document.removeEventListener('visibilitychange', handleReturnToBrowser);
+      clearInterval(bgInterval);
+    };
+  }, [pendingCashfreeOrderId, shop?.id, submittingOrder]);
 
   const handleVerifyPin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2201,6 +2256,7 @@ export default function KioskPage() {
 
       navigate(`/shop/${shop.slug}/order/${orderNumber}`);
     } catch (err: any) {
+      completingCashfreeRef.current = false;
       alert('Error creating print job: ' + (err?.message || 'Please check with counter staff'));
     } finally {
       setSubmittingOrder(false);
@@ -2208,13 +2264,14 @@ export default function KioskPage() {
   };
 
   const pollAndCompleteCashfreeOrder = async (cfOrderId: string) => {
-    if (!shop) return;
+    if (!shop || completingCashfreeRef.current) return;
     setLaunchingGateway(true);
     try {
       let verifiedPaid = false;
       let lastOrderStatus = 'PENDING';
 
       for (let attempt = 0; attempt < 15; attempt++) {
+        if (completingCashfreeRef.current) return;
         const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
           'shop-gateway-checkout',
           {
@@ -2241,12 +2298,18 @@ export default function KioskPage() {
       }
 
       if (verifiedPaid) {
+        if (completingCashfreeRef.current) return;
+        completingCashfreeRef.current = true;
+        setPendingCashfreeOrderId(null);
+        setGatewayStatusHint(null);
         setShowCheckout(false);
         await handleProceedOrder(cfOrderId);
       } else {
         setPendingCashfreeOrderId(cfOrderId);
-        alert(
-          `Payment status: ${lastOrderStatus}. If you completed UPI payment in your app, tap "Check & Print Now" or pay again.`
+        setGatewayStatusHint(
+          lang === 'ml'
+            ? '⏳ പേയ്‌മെന്റ് പരിശോധിക്കുന്നു... Google Pay-യിൽ പണമടച്ചെങ്കിൽ "Check & Print Now" അമർത്തുക.'
+            : '⏳ Waiting for payment confirmation. If you already paid in Google Pay, tap "Check & Print Now".'
         );
       }
     } catch (err: any) {
@@ -2313,13 +2376,21 @@ export default function KioskPage() {
           mode: sessionData.mode === 'production' ? 'production' : 'sandbox'
         });
 
+        // Release spinner before modal opens so returning from Google Pay never hangs the UI
+        setLaunchingGateway(false);
+        setGatewayStatusHint(
+          lang === 'ml'
+            ? '📱 Google Pay / UPI-യിൽ പണമടച്ച ശേഷം ഈ പേജിലേക്ക് മടങ്ങുക — പ്രിന്റ് തനിയെ തുടങ്ങും.'
+            : '📱 Complete payment in Google Pay / UPI and return here — printing will start automatically.'
+        );
+
         const checkoutResult = await cashfree.checkout({
           paymentSessionId: sessionData.paymentSessionId,
           redirectTarget: '_modal'
         });
 
         if (checkoutResult?.error) {
-          alert(checkoutResult.error.message || 'Payment was cancelled or failed.');
+          await pollAndCompleteCashfreeOrder(sessionData.orderId);
           return;
         }
 

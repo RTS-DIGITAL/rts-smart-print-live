@@ -50,7 +50,8 @@ import {
   UploadCloud,
   QrCode,
   Layers,
-  Image as ImageIcon
+  Image as ImageIcon,
+  PlayCircle
 } from 'lucide-react';
 
 interface ShopTenant {

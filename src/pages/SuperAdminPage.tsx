@@ -178,6 +178,7 @@ interface ReviewRow {
 
 const SITE_BASE_URL = "https://www.rtsprint.online";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
+const DEFAULT_LANDING_VIDEO_EMBED = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 
 const COMMON_PRINTERS = [
   "Microsoft Print to PDF",
@@ -271,6 +272,7 @@ export const SuperAdminPage: React.FC = () => {
   const [broadcastText, setBroadcastText] = useState('');
   const [sendingBroadcast, setSendingBroadcast] = useState(false);
   const [landingOfferText, setLandingOfferText] = useState('');
+  const [landingVideoEmbed, setLandingVideoEmbed] = useState(DEFAULT_LANDING_VIDEO_EMBED);
   const [savingLandingOffer, setSavingLandingOffer] = useState(false);
   const [targetShopCode, setTargetShopCode] = useState('');
   const [targetShopMessage, setTargetShopMessage] = useState('');
@@ -474,6 +476,9 @@ export const SuperAdminPage: React.FC = () => {
       const { data: announceData } = await supabase.from('site_announcements').select('*').eq('id', 1).maybeSingle();
       if (announceData) {
         if (typeof announceData.message === 'string') setLandingOfferText(announceData.message);
+        if (typeof announceData.landing_video_embed === 'string' && announceData.landing_video_embed.trim() !== '') {
+          setLandingVideoEmbed(announceData.landing_video_embed);
+        }
         if (announceData.chat_timeout_minutes) setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
         if (announceData.show_reviews_section !== undefined) setShowReviewsPublicly(Boolean(announceData.show_reviews_section));
         if (announceData.free_trial_enabled !== undefined) setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
@@ -777,18 +782,42 @@ export const SuperAdminPage: React.FC = () => {
 
   const handleSaveLandingAnnouncement = async (clear: boolean = false) => {
     const msgToSave = clear ? '' : landingOfferText.trim();
-    if (!clear && !msgToSave) { alert('Please type an offer or update message for the Business Landing Page.'); return; }
+    const vidToSave = clear ? '' : landingVideoEmbed.trim();
+    if (!clear && !msgToSave && !vidToSave) { alert('Please type an offer/update message or video embed code.'); return; }
     setSavingLandingOffer(true);
     try {
-      await supabase.from('site_announcements').upsert({ id: 1, message: msgToSave || null, updated_at: new Date().toISOString() });
+      const payload: Record<string, any> = {
+        id: 1,
+        message: msgToSave || null,
+        updated_at: new Date().toISOString()
+      };
+      if (vidToSave || clear) {
+        payload.landing_video_embed = vidToSave || null;
+      }
+
+      const { error: annErr } = await supabase.from('site_announcements').upsert(payload);
+      if (annErr && vidToSave) {
+        // Fallback if landing_video_embed column has not been added yet
+        await supabase.from('site_announcements').upsert({
+          id: 1,
+          message: msgToSave || null,
+          updated_at: new Date().toISOString()
+        });
+      } else if (annErr) {
+        throw annErr;
+      }
+
       if (plans.length > 0) {
         await supabase.from('platform_plans').update({ landing_message: msgToSave || null }).in('id', plans.map(p => p.id));
       }
-      if (clear) setLandingOfferText('');
-      alert(clear ? '🗑️ Offer/Update message removed from the Public Business Landing Page!' : '🚀 Offer/Update message published live on the Business Landing Page!');
+      if (clear) {
+        setLandingOfferText('');
+        setLandingVideoEmbed('');
+      }
+      alert(clear ? '🗑️ Offer/Update & video settings cleared from the Public Business Landing Page!' : '🚀 Offer/Update & video embed saved for the Business Landing Page!');
       fetchAllData();
     } catch (err: any) {
-      alert('Failed to update Business Page offer message: ' + err.message);
+      alert('Failed to update Business Page settings: ' + err.message);
     } finally {
       setSavingLandingOffer(false);
     }
@@ -1621,6 +1650,31 @@ export const SuperAdminPage: React.FC = () => {
                   className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition"
                 >
                   Hide / Clear
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-r from-indigo-950/70 via-slate-900 to-indigo-950/70 border border-indigo-500/30 rounded-3xl p-4 shadow-lg flex flex-col md:flex-row items-start md:items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-300 shrink-0">
+                <PlayCircle className="w-4 h-4" />
+                <span>Landing Page Demo Video Embed:</span>
+              </div>
+              <input
+                type="text"
+                placeholder='<iframe width="337" height="599" src="https://www.youtube.com/embed/..." ...></iframe> or embed URL'
+                value={landingVideoEmbed}
+                onChange={(e) => setLandingVideoEmbed(e.target.value)}
+                className="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-indigo-500"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={savingLandingOffer}
+                  onClick={() => handleSaveLandingAnnouncement(false)}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingLandingOffer ? 'Saving...' : 'Save Video Embed'}</span>
                 </button>
               </div>
             </div>

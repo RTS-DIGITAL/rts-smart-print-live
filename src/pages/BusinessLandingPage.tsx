@@ -28,8 +28,7 @@ import {
   ThumbsDown,
   Star,
   MessageSquare,
-  ExternalLink,
-  Copy
+  ExternalLink
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -85,6 +84,7 @@ const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
 const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/YOUR_STORE_PRODUCT_ID";
 const IS_STORE_CERTIFIED = false;
+const DEFAULT_VIDEO_EMBED_INPUT = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
@@ -98,6 +98,56 @@ function generateStandeeToken(): string {
 
 function createStandeeToken(): string {
   return generateStandeeToken();
+}
+
+function parseEmbedConfig(rawInput: string | null | undefined): {
+  src: string;
+  title: string;
+  width?: number;
+  height?: number;
+} {
+  const fallback = {
+    src: 'https://www.youtube.com/embed/kr7fXGDH_wk',
+    title: 'നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print',
+    width: 337,
+    height: 599
+  };
+  const trimmed = (rawInput || '').trim();
+  if (!trimmed) return fallback;
+
+  const srcMatch = trimmed.match(/src=["']([^"']+)["']/i);
+  const candidateSrc = srcMatch ? srcMatch[1].trim() : trimmed;
+
+  let normalizedSrc = '';
+  try {
+    const urlObj = new URL(candidateSrc);
+    if (urlObj.protocol === 'https:' || urlObj.protocol === 'http:') {
+      if (urlObj.hostname.includes('youtu.be')) {
+        const vid = urlObj.pathname.replace('/', '').trim();
+        if (vid) normalizedSrc = `https://www.youtube.com/embed/${vid}`;
+      } else if (urlObj.hostname.includes('youtube.com') && urlObj.pathname.includes('/watch')) {
+        const vid = urlObj.searchParams.get('v');
+        if (vid) normalizedSrc = `https://www.youtube.com/embed/${vid}`;
+      } else {
+        normalizedSrc = urlObj.toString();
+      }
+    }
+  } catch {
+    normalizedSrc = '';
+  }
+
+  if (!normalizedSrc) return fallback;
+
+  const titleMatch = trimmed.match(/title=["']([^"']+)["']/i);
+  const widthMatch = trimmed.match(/width=["']?(\d+)["']?/i);
+  const heightMatch = trimmed.match(/height=["']?(\d+)["']?/i);
+
+  return {
+    src: normalizedSrc,
+    title: titleMatch ? titleMatch[1] : fallback.title,
+    width: widthMatch ? Number(widthMatch[1]) : fallback.width,
+    height: heightMatch ? Number(heightMatch[1]) : fallback.height
+  };
 }
 
 function loadRazorpayScript(): Promise<boolean> {
@@ -237,12 +287,13 @@ const TEXTS = {
 };
 
 export const BusinessLandingPage: React.FC = () => {
-  const [lang, setLang] = useState<'en' | 'ml'>('ml');
+  const [lang, setLang] = useState<'en' | 'ml'>('en');
   const t = TEXTS[lang];
 
   const [dbPlans, setDbPlans] = useState<PlatformPlan[]>([]);
   const [allPlansForForm, setAllPlansForForm] = useState<PlatformPlan[]>([]);
   const [superAdminAnnouncement, setSuperAdminAnnouncement] = useState<string>('');
+  const [videoEmbedRaw, setVideoEmbedRaw] = useState<string>(DEFAULT_VIDEO_EMBED_INPUT);
   const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
   const [provisionedShop, setProvisionedShop] = useState<ProvisionedShopResult | null>(null);
   
@@ -353,6 +404,8 @@ export const BusinessLandingPage: React.FC = () => {
 
     if (urlLang === 'en' || targetModal === 'privacy') {
       setLang('en');
+    } else if (urlLang === 'ml') {
+      setLang('ml');
     }
     if (targetModal && validModals.includes(targetModal as TrustModalType)) {
       setActiveModal(targetModal as TrustModalType);
@@ -366,7 +419,7 @@ export const BusinessLandingPage: React.FC = () => {
     }
   };
 
-  // Load Plans, Super Admin Announcement, Free Trial Flag, Likes & Approved Reviews
+  // Load Plans, Super Admin Announcement, Video Embed, Free Trial Flag, Likes & Approved Reviews
   const loadPlatformData = async () => {
     try {
       const { data, error } = await supabase
@@ -389,13 +442,16 @@ export const BusinessLandingPage: React.FC = () => {
 
       const { data: announceData } = await supabase
         .from('site_announcements')
-        .select('message, chat_timeout_minutes, show_reviews_section, free_trial_enabled')
+        .select('*')
         .eq('id', 1)
         .maybeSingle();
 
       if (announceData) {
         if (typeof announceData.message === 'string') {
           setSuperAdminAnnouncement(announceData.message);
+        }
+        if (typeof announceData.landing_video_embed === 'string' && announceData.landing_video_embed.trim() !== '') {
+          setVideoEmbedRaw(announceData.landing_video_embed);
         }
         if (announceData.chat_timeout_minutes) {
           setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
@@ -538,6 +594,7 @@ export const BusinessLandingPage: React.FC = () => {
   const customMonthly = planWithCustomForm?.form_monthly_price || String(dbPlans[0]?.offer_price || '299');
   const customYearly = planWithCustomForm?.form_yearly_price || String(dbPlans[1]?.offer_price || '1499');
   const customTrialDays = planWithCustomForm?.form_trial_days || String(planWithCustomForm?.trial_days || '7');
+  const videoEmbed = parseEmbedConfig(videoEmbedRaw);
 
   const CHAT_FAQ_OPTIONS = [
     {
@@ -908,10 +965,6 @@ export const BusinessLandingPage: React.FC = () => {
 
   const scrollToSupport = () => {
     document.getElementById('rts-support-section')?.scrollIntoView({ behavior: 'smooth' });
-  };
-  
-  const scrollToReviews = () => {
-    document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const handleSelectChatTopic = async (option: typeof CHAT_FAQ_OPTIONS[0]) => {
@@ -1293,7 +1346,7 @@ export const BusinessLandingPage: React.FC = () => {
                 🖨️ RTS Print Agent for Windows PCs
               </h3>
               <p className="text-xs sm:text-sm text-slate-300">
-                Connects your shop counter directly to local USB & Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting.
+                Connects your shop counter directly to local USB &amp; Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting.
               </p>
             </div>
 
@@ -1328,7 +1381,7 @@ export const BusinessLandingPage: React.FC = () => {
             <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
               <span className="font-black text-emerald-400 block font-sans">Step 1 • Install Safely</span>
               <p className="text-slate-300 leading-relaxed">
-                Install <strong>RTS Print Agent</strong> from the Microsoft Store or via your Shop Admin dashboard setup link.
+                Install <strong>RTS Print Agent</strong> from the Microsoft Store or via your Shop Admin setup link.
               </p>
             </div>
             <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
@@ -1438,11 +1491,13 @@ export const BusinessLandingPage: React.FC = () => {
             </div>
 
             <div className="md:col-span-5 flex justify-center">
-              <div className="w-full max-w-[300px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-emerald-400/50 shadow-2xl shadow-emerald-950/50 bg-slate-950">
+              <div className="w-full max-w-[337px] aspect-[337/599] rounded-3xl overflow-hidden border-2 border-emerald-400/50 shadow-2xl shadow-emerald-950/50 bg-slate-950">
                 <iframe
+                  width={videoEmbed.width}
+                  height={videoEmbed.height}
                   className="w-full h-full"
-                  src="https://www.youtube.com/embed/kr7fXGDH_wk"
-                  title="RTS Smart Print Demo"
+                  src={videoEmbed.src}
+                  title={videoEmbed.title}
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   referrerPolicy="strict-origin-when-cross-origin"

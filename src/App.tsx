@@ -16,6 +16,7 @@ export default function App() {
       {/* 2. Root domain (https://rtsprint.online) opens your professional Business Landing Page */}
       <Route path="/" element={<BusinessLandingPage />} />
       <Route path="/for-business" element={<BusinessLandingPage />} />
+      <Route path="/privacy" element={<BusinessLandingPage initialModal="privacy" />} />
 
       {/* 3. Public Customer Kiosks */}
       <Route path="/shop/:shopSlug" element={<KioskPage />} />

@@ -83,6 +83,8 @@ const SITE_BASE_URL = "https://www.rtsprint.online";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
+const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/YOUR_STORE_PRODUCT_ID";
+const IS_STORE_CERTIFIED = false;
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
@@ -153,7 +155,7 @@ const TEXTS = {
     upiTitle: "💸 Direct Bank UPI Settlement",
     upiDesc: "Customer payments go 100% directly to your Google Pay, PhonePe, or Paytm UPI ID with 0% commission.",
     safeTitle: "🖨️ Safe for Shop Workstations",
-    safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother via our lightweight Windows print agent.",
+    safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother via RTS Print Agent for Windows.",
     storageHeadline: "🛡️ Customer Privacy First. Scheduled Automatic File Deletion.",
     storageSub: "A modern cloud print-queue architecture built for photocopy, DTP, and citizen service counters.",
     storageP1Title: "☁️ Streamlined Cloud Queue",
@@ -182,7 +184,7 @@ const TEXTS = {
     btnSubmitting: "⏳ Registering Your Shop...",
     formPrivacyNote: "Your details are used only to contact you about RTS Smart Print.",
     successTitle: "🎉 Registration Received Successfully!",
-    successDesc: "Thank you! Our support team at RTS Reliable Technology Services will connect with you shortly with your pairing code and setup package.",
+    successDesc: "Thank you! Our support team at RTS Digital Seva (RTS Reliable Technology Services) will connect with you shortly with your pairing code and setup package.",
     supportSectionTitle: "🎧 RTS Smart Print Support",
     contactSupportBtn: "📩 Contact RTS Support"
   },
@@ -199,7 +201,7 @@ const TEXTS = {
     upiTitle: "💸 നേരിട്ടുള്ള UPI പേയ്‌മെന്റ് (0% കമ്മീഷൻ)",
     upiDesc: "പണം ഇടനിലക്കാരില്ലാതെ നിങ്ങളുടെ Google Pay, PhonePe, Paytm എന്നിവയിലേക്ക് നേരിട്ടെത്തുന്നു. 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷൻ.",
     safeTitle: "🖨️ പരീക്ഷിച്ചുറപ്പിച്ച പ്രിന്റർ സപ്പോർട്ട്",
-    safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother (വിൻഡോസ് പ്രിന്റ് ഏജന്റ് വഴി പ്രവർത്തിക്കുന്നു).",
+    safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother via RTS Print Agent for Windows.",
     storageHeadline: "🛡️ Customer Privacy First. നിശ്ചിത സമയത്ത് സ്വയം ഡിലീറ്റ് ആകുന്ന ഫയലുകൾ.",
     storageSub: "ഫോട്ടോകോപ്പി, DTP, ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കായുള്ള സുരക്ഷിത ക്ലൗഡ് പ്രിന്റ് ക്യൂ സംവിധാനം.",
     storageP1Title: "☁️ ക്ലൗഡ് പ്രിന്റ് ക്യൂ",
@@ -228,7 +230,7 @@ const TEXTS = {
     btnSubmitting: "⏳ വിവരങ്ങൾ സമർപ്പിക്കുന്നു...",
     formPrivacyNote: "നിങ്ങളുടെ വിവരങ്ങൾ RTS Smart Print സംബന്ധിച്ച ആവശ്യങ്ങൾക്ക് ബന്ധപ്പെടാൻ മാത്രമാണ് ഉപയോഗിക്കുന്നത്.",
     successTitle: "🎉 രജിസ്ട്രേഷൻ വിജയകരമായി ലഭിച്ചു!",
-    successDesc: "നന്ദി! RTS Reliable Technology Services സപ്പോർട്ട് വിഭാഗം ഉടൻ തന്നെ നിങ്ങളെ ബന്ധപ്പെട്ട് ഇൻസ്റ്റാളേഷൻ വിവരങ്ങൾ നൽകുന്നതാണ്.",
+    successDesc: "നന്ദി! RTS Digital Seva (RTS Reliable Technology Services) സപ്പോർട്ട് വിഭാഗം ഉടൻ തന്നെ നിങ്ങളെ ബന്ധപ്പെട്ട് ഇൻസ്റ്റാളേഷൻ വിവരങ്ങൾ നൽകുന്നതാണ്.",
     supportSectionTitle: "🎧 RTS Smart Print സപ്പോർട്ട്",
     contactSupportBtn: "📩 Contact RTS Support"
   }
@@ -327,7 +329,7 @@ export const BusinessLandingPage: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = "RTS Smart Print: QR Print & Pay for Shops | RTS Reliable Technology Services";
+    document.title = "RTS Smart Print: QR Print & Pay for Shops | RTS Digital Seva";
     
     // Inject Custom Malayalam Web Font dynamically to ensure gorgeous Malayalam text alignment
     const link = document.createElement('link');
@@ -339,6 +341,30 @@ export const BusinessLandingPage: React.FC = () => {
       document.head.removeChild(link);
     }
   }, [lang]);
+
+  // Direct English URL support for Microsoft Store reviewers (?lang=en&modal=privacy or ?lang=en#privacy)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlLang = params.get('lang');
+    const queryModal = params.get('modal')?.toLowerCase();
+    const hashModal = window.location.hash.replace('#', '').toLowerCase();
+    const targetModal = queryModal || hashModal;
+    const validModals: TrustModalType[] = ['privacy', 'terms', 'refund', 'about', 'contact'];
+
+    if (urlLang === 'en' || targetModal === 'privacy') {
+      setLang('en');
+    }
+    if (targetModal && validModals.includes(targetModal as TrustModalType)) {
+      setActiveModal(targetModal as TrustModalType);
+    }
+  }, []);
+
+  const handleCloseModal = () => {
+    setActiveModal(null);
+    if (window.location.hash) {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    }
+  };
 
   // Load Plans, Super Admin Announcement, Free Trial Flag, Likes & Approved Reviews
   const loadPlatformData = async () => {
@@ -517,8 +543,8 @@ export const BusinessLandingPage: React.FC = () => {
     {
       id: 'what_is',
       label: '🖨️ What RTS Smart Print does',
-      answerEn: 'RTS Smart Print, a product of RTS Reliable Technology Services (Kerala, India), is a zero-touch automated printing kiosk system for shops. Customers scan your shop QR code, upload documents, and pay via UPI with 0% commission.',
-      answerMl: 'RTS Reliable Technology Services (Kerala, India) പുറത്തിറക്കുന്ന ഓട്ടോമേറ്റഡ് ക്യുആർ പ്രിന്റിംഗ് കിയോസ്ക് സിസ്റ്റമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴി പണമടച്ച് പ്രിന്റ് എടുക്കാം.'
+      answerEn: 'RTS Smart Print & RTS Print Agent, published by RTS Digital Seva (RTS Reliable Technology Services, Kerala, India), provide a zero-touch automated printing kiosk system for shops. Customers scan your shop QR code, upload documents, and pay via UPI with 0% commission.',
+      answerMl: 'RTS Digital Seva (RTS Reliable Technology Services, Kerala, India) പുറത്തിറക്കുന്ന ഓട്ടോമേറ്റഡ് ക്യുആർ പ്രിന്റിംഗ് കിയോസ്ക് സിസ്റ്റമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴി പണമടച്ച് പ്രിന്റ് എടുക്കാം.'
     },
     {
       id: 'pricing',
@@ -645,10 +671,10 @@ export const BusinessLandingPage: React.FC = () => {
     const adminUrl = `${SITE_BASE_URL}/shop/${slug}/admin`;
     const kioskUrl = `${SITE_BASE_URL}/shop/${slug}`;
     const aboutUs =
-      'RTS Smart Print (by Reliable Technology & Services) is a QR & self-service document printing platform for print shops and digital seva centers.';
+      'RTS Smart Print & RTS Print Agent (published by RTS Digital Seva / RTS Reliable Technology Services) provide a QR & self-service document printing platform for print shops and digital seva centers.';
     const howToUse = [
       `1. Open your Shop Admin Link (${adminUrl}) using User ID "${adminUsername}" and 6-Digit PIN "${adminPin}".`,
-      '2. First-time install note: If Windows shows "Windows protected your PC", click More info -> Run anyway to continue installation.',
+      '2. Install RTS Print Agent from the Microsoft Store (or use your Shop Admin setup link), then enter your 6-digit Pairing Code.',
       `3. Enter your 6-digit Pairing Code (${pairingCode}) when setting up your counter agent, and share your Customer Kiosk Link (${kioskUrl}) with customers.`
     ].join('\n');
 
@@ -1092,7 +1118,7 @@ export const BusinessLandingPage: React.FC = () => {
               </span>
             </h1>
             <p className="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-bold uppercase tracking-wider">
-              RTS Reliable Technology Services
+              RTS Digital Seva • RTS Reliable Technology Services
             </p>
           </div>
         </div>
@@ -1159,13 +1185,17 @@ export const BusinessLandingPage: React.FC = () => {
             </span>
             <p className={`text-[11px] sm:text-xs font-medium text-slate-300 leading-relaxed px-2 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
               {t.heroTrustLine}{' '}
-              <button
-                type="button"
-                onClick={() => setActiveModal('privacy')}
+              <a
+                href="/?lang=en&modal=privacy#privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setLang('en');
+                  setActiveModal('privacy');
+                }}
                 className="text-cyan-400 hover:text-cyan-300 hover:underline font-bold"
               >
                 {t.privacyLinkText}
-              </button>
+              </a>
             </p>
           </div>
 
@@ -1221,13 +1251,17 @@ export const BusinessLandingPage: React.FC = () => {
           </div>
           <h3 className="font-bold text-white text-base">{t.privacyTitle}</h3>
           <p className="text-xs text-slate-300">{t.privacyDesc}</p>
-          <button
-            type="button"
-            onClick={() => setActiveModal('privacy')}
+          <a
+            href="/?lang=en&modal=privacy#privacy"
+            onClick={(e) => {
+              e.preventDefault();
+              setLang('en');
+              setActiveModal('privacy');
+            }}
             className="text-[11px] font-bold text-emerald-400 hover:underline inline-block pt-1"
           >
             {t.privacyLinkText}
-          </button>
+          </a>
         </div>
 
         <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 border border-cyan-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-cyan-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
@@ -1244,6 +1278,72 @@ export const BusinessLandingPage: React.FC = () => {
           </div>
           <h3 className="font-bold text-white text-base">{t.safeTitle}</h3>
           <p className="text-xs text-slate-300">{t.safeDesc}</p>
+        </div>
+      </section>
+
+      {/* RTS Print Agent (Windows Desktop App) & Microsoft Store Section */}
+      <section id="windows-agent-section" className="max-w-5xl mx-auto px-3 sm:px-4 py-6">
+        <div className={`bg-gradient-to-br from-slate-900 via-blue-950/35 to-indigo-950/50 border-2 border-blue-500/35 p-6 sm:p-8 rounded-3xl shadow-2xl space-y-5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+            <div className="space-y-1">
+              <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 inline-block font-sans">
+                💻 Windows Desktop Companion • RTS Print Agent
+              </span>
+              <h3 className="text-lg sm:text-2xl font-black text-white">
+                🖨️ RTS Print Agent for Windows PCs
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300">
+                Connects your shop counter directly to local USB & Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting.
+              </p>
+            </div>
+
+            {IS_STORE_CERTIFIED ? (
+              <a
+                href={MICROSOFT_STORE_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-3 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white border border-slate-700 shadow-lg flex items-center gap-3 shrink-0 font-sans transition"
+              >
+                <svg className="w-5 h-5 shrink-0" viewBox="0 0 21 21" fill="none">
+                  <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+                  <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+                  <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+                  <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+                </svg>
+                <div className="text-left leading-tight">
+                  <span className="text-[9px] uppercase tracking-wider text-slate-300 block font-semibold">
+                    Get it from
+                  </span>
+                  <span className="text-sm font-black text-white">Microsoft Store</span>
+                </div>
+              </a>
+            ) : (
+              <span className="px-3.5 py-2 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-extrabold shrink-0 font-sans">
+                🪟 Microsoft Store Submission Ready
+              </span>
+            )}
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4 text-xs">
+            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
+              <span className="font-black text-emerald-400 block font-sans">Step 1 • Install Safely</span>
+              <p className="text-slate-300 leading-relaxed">
+                Install <strong>RTS Print Agent</strong> from the Microsoft Store or via your Shop Admin dashboard setup link.
+              </p>
+            </div>
+            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
+              <span className="font-black text-cyan-300 block font-sans">Step 2 • Pair Your Counter</span>
+              <p className="text-slate-300 leading-relaxed">
+                Open <strong>RTS Print Agent</strong> and enter your shop&apos;s 6-digit Pairing Code from Counter Configuration.
+              </p>
+            </div>
+            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
+              <span className="font-black text-amber-300 block font-sans">Step 3 • Print Automatically</span>
+              <p className="text-slate-300 leading-relaxed">
+                Choose your local printer (HP, Canon, Epson, or Brother) and run in <strong>Auto-Pilot</strong> or <strong>Manual Mode</strong>.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1293,13 +1393,17 @@ export const BusinessLandingPage: React.FC = () => {
                 <h4>{t.storageP3Title}</h4>
               </div>
               <p className="text-xs text-slate-300">{t.storageP3Desc}</p>
-              <button
-                type="button"
-                onClick={() => setActiveModal('privacy')}
+              <a
+                href="/?lang=en&modal=privacy#privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setLang('en');
+                  setActiveModal('privacy');
+                }}
                 className="text-[11px] font-bold text-emerald-400 hover:underline inline-block pt-1 font-sans"
               >
                 {t.privacyLinkText}
-              </button>
+              </a>
             </div>
           </div>
         </div>
@@ -1423,8 +1527,8 @@ export const BusinessLandingPage: React.FC = () => {
               </h4>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
                 {lang === 'en' 
-                  ? "Incoming order appears immediately in your Shop Admin Live Print Queue and Windows Print Agent."
-                  : "ഓർഡർ നിങ്ങളുടെ കമ്പ്യൂട്ടറിലെ Live Print Queue-ലും RTS Windows Print Agent-ലും തൽക്ഷണം ലഭിക്കുന്നു."}
+                  ? "Incoming order appears immediately in your Shop Admin Live Print Queue and RTS Print Agent for Windows."
+                  : "ഓർഡർ നിങ്ങളുടെ കമ്പ്യൂട്ടറിലെ Live Print Queue-ലും RTS Print Agent-ലും തൽക്ഷണം ലഭിക്കുന്നു."}
               </p>
             </div>
 
@@ -1827,16 +1931,20 @@ export const BusinessLandingPage: React.FC = () => {
               <div className="text-[11px] text-center text-slate-400 space-y-1 pt-1 font-sans">
                 <p>
                   {t.formPrivacyNote}{' '}
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal('privacy')}
+                  <a
+                    href="/?lang=en&modal=privacy#privacy"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setLang('en');
+                      setActiveModal('privacy');
+                    }}
                     className="text-emerald-400 hover:underline font-semibold"
                   >
                     Privacy Policy
-                  </button>
+                  </a>
                 </p>
                 <p className="text-slate-500">
-                  RTS Smart Print, a product of RTS Reliable Technology Services (info@rtsdigitalseva.online).
+                  RTS Smart Print &amp; RTS Print Agent — Developed &amp; Published by RTS Digital Seva (RTS Reliable Technology Services), Kerala, India (info@rtsdigitalseva.online).
                 </p>
               </div>
             </form>
@@ -1975,7 +2083,7 @@ export const BusinessLandingPage: React.FC = () => {
         <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950/35 border border-teal-500/30 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <h3 className="text-lg sm:text-xl font-black text-white">{t.supportSectionTitle}</h3>
           <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto">
-            🇮🇳 <strong>RTS Smart Print, a product of RTS Reliable Technology Services</strong> • Location: Kerala, India
+            🇮🇳 <strong>RTS Smart Print &amp; RTS Print Agent — Published by RTS Digital Seva (RTS Reliable Technology Services)</strong> • Location: Kerala, India
           </p>
           <p className="text-xs text-slate-400 font-sans">
             Official Support Email:{' '}
@@ -1991,13 +2099,17 @@ export const BusinessLandingPage: React.FC = () => {
               <Mail className="w-3.5 h-3.5" />
               <span>{t.contactSupportBtn}</span>
             </a>
-            <button
-              type="button"
-              onClick={() => setActiveModal('about')}
+            <a
+              href="/?lang=en&modal=about#about"
+              onClick={(e) => {
+                e.preventDefault();
+                setLang('en');
+                setActiveModal('about');
+              }}
               className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition font-sans"
             >
               ℹ️ About Us
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -2019,10 +2131,10 @@ export const BusinessLandingPage: React.FC = () => {
         </div>
 
         <p className="font-bold text-slate-200">
-          © 2026 RTS Smart Print. A product of RTS Reliable Technology Services, Kerala, India.
+          © 2026 RTS Smart Print — Developed &amp; Published by RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.
         </p>
         <p className="text-[11px] sm:text-xs text-slate-400">
-          Our other service:{' '}
+          Our citizen service portal:{' '}
           <a
             href="https://rtsdigitalseva.online/"
             target="_blank"
@@ -2032,7 +2144,7 @@ export const BusinessLandingPage: React.FC = () => {
             RTS Digital Seva
           </a>{' '}
           <span className="text-slate-500">
-            (an online citizen services portal in Kerala, also owned and operated by RTS Reliable Technology Services)
+            (an online citizen services portal in Kerala, operated by RTS Digital Seva / RTS Reliable Technology Services)
           </span>{' '}
           | Contact:{' '}
           <a href="mailto:info@rtsdigitalseva.online" className="text-emerald-400 hover:underline">
@@ -2051,25 +2163,78 @@ export const BusinessLandingPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-2 text-[11px] font-semibold text-slate-400">
-          <button type="button" onClick={() => setActiveModal('privacy')} className="hover:text-emerald-400">Privacy Policy</button>
+          <a
+            href="/?lang=en&modal=privacy#privacy"
+            onClick={(e) => {
+              e.preventDefault();
+              setLang('en');
+              setActiveModal('privacy');
+            }}
+            className="hover:text-emerald-400"
+          >
+            Privacy Policy
+          </a>
           <span className="text-slate-700">|</span>
-          <button type="button" onClick={() => setActiveModal('terms')} className="hover:text-emerald-400">Terms and Conditions</button>
+          <a
+            href="/?lang=en&modal=terms#terms"
+            onClick={(e) => {
+              e.preventDefault();
+              setLang('en');
+              setActiveModal('terms');
+            }}
+            className="hover:text-emerald-400"
+          >
+            Terms and Conditions
+          </a>
           <span className="text-slate-700">|</span>
-          <button type="button" onClick={() => setActiveModal('refund')} className="hover:text-emerald-400">Refund Policy</button>
+          <a
+            href="/?lang=en&modal=refund#refund"
+            onClick={(e) => {
+              e.preventDefault();
+              setLang('en');
+              setActiveModal('refund');
+            }}
+            className="hover:text-emerald-400"
+          >
+            Refund Policy
+          </a>
           <span className="text-slate-700">|</span>
-          <button type="button" onClick={() => setActiveModal('about')} className="hover:text-emerald-400">About Us</button>
+          <a
+            href="/?lang=en&modal=about#about"
+            onClick={(e) => {
+              e.preventDefault();
+              setLang('en');
+              setActiveModal('about');
+            }}
+            className="hover:text-emerald-400"
+          >
+            About Us
+          </a>
           <span className="text-slate-700">|</span>
-          <button type="button" onClick={() => setActiveModal('contact')} className="hover:text-emerald-400">Contact</button>
+          <a
+            href="/?lang=en&modal=contact#contact"
+            onClick={(e) => {
+              e.preventDefault();
+              setLang('en');
+              setActiveModal('contact');
+            }}
+            className="hover:text-emerald-400"
+          >
+            Contact
+          </a>
         </div>
       </footer>
 
       {/* Legal & Trust Modals */}
       {activeModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div
+          id={activeModal}
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        >
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl text-xs text-slate-300 font-sans">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-black text-white uppercase">
-                {activeModal === 'privacy' && '🔒 Privacy Policy'}
+                {activeModal === 'privacy' && '🔒 Privacy Policy — RTS Smart Print & RTS Print Agent'}
                 {activeModal === 'terms' && '📜 Terms and Conditions'}
                 {activeModal === 'refund' && '💸 Refund Policy'}
                 {activeModal === 'about' && 'ℹ️ About Us'}
@@ -2077,7 +2242,7 @@ export const BusinessLandingPage: React.FC = () => {
               </h3>
               <button
                 type="button"
-                onClick={() => setActiveModal(null)}
+                onClick={handleCloseModal}
                 className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
               >
                 <X className="w-4 h-4" />
@@ -2086,13 +2251,13 @@ export const BusinessLandingPage: React.FC = () => {
 
             {activeModal === 'about' && (
               <div className="space-y-3 leading-relaxed">
-                <p><strong>Company:</strong> RTS Reliable Technology Services</p>
-                <p><strong>Location:</strong> Kerala, India</p>
+                <p><strong>Publisher / Company:</strong> RTS Digital Seva (RTS Reliable Technology Services)</p>
+                <p><strong>Location:</strong> Cheruthazham, Kannur, Kerala, India</p>
                 <p>
-                  <strong>What RTS Smart Print Does:</strong> RTS Smart Print, a product of RTS Reliable Technology Services, is a zero-touch automated printing kiosk system for print shops. Customers scan a counter QR code, upload documents, and pay via UPI with 0% commission, while shops print orders automatically in Auto-Pilot Mode or after approval in Manual Mode.
+                  <strong>What RTS Smart Print &amp; RTS Print Agent Do:</strong> RTS Smart Print (web kiosk and shop counter console) and RTS Print Agent (Windows desktop print spooler), published by RTS Digital Seva (RTS Reliable Technology Services), enable print shops and service centers to receive QR-submitted documents, collect direct UPI or counter payments with 0% commission, and print automatically via Auto-Pilot Mode or after approval in Manual Mode.
                 </p>
                 <p>
-                  <strong>Related Service:</strong> RTS Digital Seva (https://rtsdigitalseva.online/) is an online citizen services portal in Kerala, also owned and operated by RTS Reliable Technology Services.
+                  <strong>Related Service:</strong> RTS Digital Seva (https://rtsdigitalseva.online/) is an online citizen services portal in Kerala, also operated by RTS Digital Seva (RTS Reliable Technology Services).
                 </p>
                 <p className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">
                   RTS Smart Print is not connected to any business in the UK that uses rtsprint.co.uk.
@@ -2108,31 +2273,35 @@ export const BusinessLandingPage: React.FC = () => {
 
             {activeModal === 'privacy' && (
               <div className="space-y-3 leading-relaxed">
-                <p><strong>Customer Privacy First:</strong> Uploaded print files are used solely to fulfill the customer's print job at the selected counter.</p>
-                <p><strong>Automatic File Deletion:</strong> Files are deleted automatically from the dashboard and database after the retention timer selected by the shop: <strong>1 hour, 4 hours, 12 hours, or 24 hours</strong>.</p>
-                <p><strong>Sign-Up Data:</strong> Shop registration form details are used only to contact you about RTS Smart Print.</p>
+                <p><strong>Publisher:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.</p>
+                <p>
+                  <strong>RTS Print Agent (Windows Desktop App) &amp; Web Kiosk Data Access:</strong> When a shop pairs <strong>RTS Print Agent</strong> using its 6-digit Pairing Code, the Windows desktop app accesses authenticated print job metadata, local printer names installed on the Windows PC, and temporary document files from that shop&apos;s print queue solely to spool and print customer orders on the selected local printer.
+                </p>
+                <p><strong>Customer Privacy First:</strong> Uploaded print files are used solely to fulfill the customer&apos;s print job at the selected counter and are not sold or shared with third-party data brokers.</p>
+                <p><strong>Automatic File Deletion:</strong> Files are deleted automatically from the dashboard, storage, and database after the retention timer selected by the shop: <strong>1 hour, 4 hours, 12 hours, or 24 hours</strong>.</p>
+                <p><strong>Sign-Up Data:</strong> Shop registration form details are used only to provision and support your RTS Smart Print account.</p>
                 <p><strong>Contact:</strong> info@rtsdigitalseva.online</p>
               </div>
             )}
 
             {activeModal === 'terms' && (
               <div className="space-y-3 leading-relaxed">
-                <p><strong>Operator:</strong> RTS Smart Print, a product of RTS Reliable Technology Services, Kerala, India.</p>
-                <p><strong>Licence & Pricing:</strong> Subscribing shops receive access to the Counter Configuration dashboard, QR Print Standee, and Windows Print Agent. Subscription plans are billed in Indian Rupees (₹).</p>
-                <p><strong>Direct UPI Payments:</strong> Customer UPI payments go directly to the shop's configured UPI ID with 0% commission.</p>
+                <p><strong>Publisher &amp; Operator:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.</p>
+                <p><strong>Licence &amp; Pricing:</strong> Subscribing shops receive access to the Counter Configuration dashboard, QR Print Standee, and RTS Print Agent for Windows. Subscription plans are billed in Indian Rupees (₹).</p>
+                <p><strong>Direct UPI Payments:</strong> Customer UPI payments go directly to the shop&apos;s configured UPI ID with 0% commission.</p>
               </div>
             )}
 
             {activeModal === 'refund' && (
               <div className="space-y-3 leading-relaxed">
                 <p><strong>Free Trial:</strong> Every new shop receives a Free Trial to test printer compatibility before billing.</p>
-                <p><strong>Support & Refunds:</strong> For subscription billing assistance, contact info@rtsdigitalseva.online.</p>
+                <p><strong>Support &amp; Refunds:</strong> For subscription billing assistance, contact info@rtsdigitalseva.online.</p>
               </div>
             )}
 
             {activeModal === 'contact' && (
               <div className="space-y-3 leading-relaxed">
-                <p><strong>Company:</strong> RTS Reliable Technology Services, Kerala, India</p>
+                <p><strong>Publisher:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India</p>
                 <p><strong>Email:</strong> <a href="mailto:info@rtsdigitalseva.online" className="text-emerald-400 underline">info@rtsdigitalseva.online</a></p>
               </div>
             )}
@@ -2306,7 +2475,7 @@ export const BusinessLandingPage: React.FC = () => {
           className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-xs shadow-xl shadow-emerald-950/50 flex items-center gap-2 border border-emerald-400/40"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>💬 Help & Offers Chat</span>
+          <span>💬 Help &amp; Offers Chat</span>
         </button>
       </div>
     </div>

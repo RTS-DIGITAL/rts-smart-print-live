@@ -164,6 +164,8 @@ interface UpgradePlanOption {
 }
 
 const AGENT_DOWNLOAD_URL = "https://github.com/RTS-DIGITAL/rts-smart-print-live/releases/download/v1.0.0/RTS-Print-Setup.exe";
+const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/YOUR_STORE_PRODUCT_ID";
+const IS_STORE_CERTIFIED = false;
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
@@ -231,10 +233,10 @@ const COMMON_PRINTERS = [
 const SHOP_ADMIN_FAQS = [
   {
     id: 'q1',
-    qEn: '1. What is RTS Smart Print?',
-    aEn: 'RTS Smart Print is an automated printing system for your shop. Customers scan your counter QR code, upload their file, choose copies and colour, and pay by UPI or cash. Your shop computer receives the order and prints it.',
-    qMl: '1. എന്താണ് RTS Smart Print?',
-    aMl: 'നിങ്ങളുടെ കടയ്ക്കായുള്ള ഒരു ഓട്ടോമേറ്റഡ് പ്രിന്റിംഗ് സംവിധാനമാണ് RTS Smart Print. ഉപഭോക്താക്കൾ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയൽ അപ്‌ലോഡ് ചെയ്യുകയും UPI വഴിയോ ക്യാഷ് ആയോ പണമടയ്ക്കുകയും ചെയ്യുന്നു. ഓർഡർ നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ എത്തുകയും പ്രിന്റ് ആകുകയും ചെയ്യുന്നു.'
+    qEn: '1. What is RTS Smart Print & RTS Print Agent?',
+    aEn: 'RTS Smart Print is an automated printing system for your shop, paired with RTS Print Agent on Windows. Customers scan your counter QR code, upload their file, choose copies and colour, and pay by UPI or cash. Your shop computer receives the order and prints it.',
+    qMl: '1. എന്താണ് RTS Smart Print & RTS Print Agent?',
+    aMl: 'നിങ്ങളുടെ കടയ്ക്കായുള്ള ഒരു ഓട്ടോമേറ്റഡ് പ്രിന്റിംഗ് സംവിധാനമാണ് RTS Smart Print. ഉപഭോക്താക്കൾ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയൽ അപ്‌ലോഡ് ചെയ്യുകയും UPI വഴിയോ ക്യാഷ് ആയോ പണമടയ്ക്കുകയും ചെയ്യുന്നു. ഓർഡർ നിങ്ങളുടെ കമ്പ്യൂട്ടറിലെ RTS Print Agent വഴി പ്രിന്റ് ആകുന്നു.'
   },
   {
     id: 'q2',
@@ -266,17 +268,17 @@ const SHOP_ADMIN_FAQS = [
   },
   {
     id: 'q6',
-    qEn: '6. How do I connect or update my shop computer Print Agent?',
-    aEn: '1. Log in to the Shop Admin Dashboard and copy your permanent 6-digit pairing code.\n2. Download the latest PC Print Agent (RTS-Print-Setup.exe) from the dashboard.\n3. First-time install note: If Windows shows "Windows protected your PC", click More info -> Run anyway.\n4. Close any running rts_agent in Task Manager, install the new setup, and run it.\n5. Enter your 6-digit pairing code when asked (if resetting pairing code, clear %LOCALAPPDATA%\\RTS_Smart_Print\\rts_agent_config.json).',
-    qMl: '6. കടയിലെ കമ്പ്യൂട്ടർ എങ്ങനെ കണക്റ്റ് / അപ്ഡേറ്റ് ചെയ്യാം?',
-    aMl: '1. ഡാഷ്‌ബോർഡിലെ 6-അക്ക Pairing Code കോപ്പി ചെയ്യുക.\n2. പുതിയ RTS-Print-Setup.exe ഡൗൺലോഡ് ചെയ്ത് കമ്പ്യൂട്ടറിൽ തുറക്കുക.\n3. ആദ്യമായി ഇൻസ്റ്റാൾ ചെയ്യുമ്പോൾ Windows-ൽ "Windows protected your PC" എന്ന് കാണിച്ചാൽ More info -> Run anyway ക്ലിക്ക് ചെയ്യുക.\n4. അതിൽ 6-അക്ക Pairing Code നൽകുക. പഴയ സെറ്റപ്പ് അപ്‌ഡേറ്റ് ചെയ്യുമ്പോൾ ആദ്യം പഴയ ആപ്പ് ക്ലോസ് ചെയ്ത ശേഷം പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക.'
+    qEn: '6. How do I connect or update RTS Print Agent on my shop PC?',
+    aEn: '1. Log in to the Shop Admin Dashboard and copy your permanent 6-digit pairing code.\n2. Install or open RTS Print Agent on your Windows PC.\n3. Enter your 6-digit pairing code when prompted (if resetting pairing code, clear %LOCALAPPDATA%\\RTS_Smart_Print\\rts_agent_config.json).\n4. Select your default local printer and run in Auto-Pilot or Manual Mode.',
+    qMl: '6. കടയിലെ കമ്പ്യൂട്ടറിൽ RTS Print Agent എങ്ങനെ കണക്റ്റ് ചെയ്യാം?',
+    aMl: '1. ഡാഷ്‌ബോർഡിലെ 6-അക്ക Pairing Code കോപ്പി ചെയ്യുക.\n2. കമ്പ്യൂട്ടറിൽ RTS Print Agent തുറക്കുക.\n3. അതിൽ 6-അക്ക Pairing Code നൽകുക.\n4. നിങ്ങളുടെ പ്രിന്റർ തിരഞ്ഞെടുത്ത് Auto-Pilot അല്ലെങ്കിൽ Manual മോഡിൽ പ്രവർത്തിപ്പിക്കുക.'
   },
   {
     id: 'q7',
     qEn: '7. Do I need to install anything on my phone?',
-    aEn: 'No app is needed for customers. They scan the QR code with their phone camera and use the web page. You only need the PC Print Agent on your shop computer.',
+    aEn: 'No app is needed for customers. They scan the QR code with their phone camera and use the web page. You only need RTS Print Agent on your shop computer.',
     qMl: '7. ഫോണിൽ ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യേണ്ടതുണ്ടോ?',
-    aMl: 'ഇല്ല. ഉപഭോക്താക്കൾക്ക് ആപ്പിന്റെ ആവശ്യമില്ല. അവർ ഫോൺ ക്യാമറ വഴി QR കോഡ് സ്കാൻ ചെയ്ത് വെബ് പേജ് ഉപയോഗിക്കുന്നു. കടയിലെ കമ്പ്യൂട്ടറിൽ മാത്രം PC Print Agent ഉണ്ടായാൽ മതി.'
+    aMl: 'ഇല്ല. ഉപഭോക്താക്കൾക്ക് ആപ്പിന്റെ ആവശ്യമില്ല. അവർ ഫോൺ ക്യാമറ വഴി QR കോഡ് സ്കാൻ ചെയ്ത് വെബ് പേജ് ഉപയോഗിക്കുന്നു. കടയിലെ കമ്പ്യൂട്ടറിൽ മാത്രം RTS Print Agent ഉണ്ടായാൽ മതി.'
   },
   {
     id: 'q8',
@@ -1760,7 +1762,7 @@ export default function AdminPage() {
           <td>${new Date(r.created_at).toLocaleString('en-IN')}</td>
           <td><strong>${r.order_number}</strong></td>
           <td>${r.payment_mode}</td>
-          <td>${r.collection_type === 'SPLIT_SETTLEMENT' ? 'RTS Split Settlement' : 'Direct Shop Collection'}</td>
+          <td>${r.collection_type === 'SPLIT_SETTLEMENT' ? 'Split Settlement' : 'Direct Shop Collection'}</td>
           <td style="text-align:right;font-weight:bold;">₹${Number(r.amount || 0).toFixed(2)}</td>
         </tr>`
       )
@@ -2166,7 +2168,7 @@ export default function AdminPage() {
           {/* PERMANENT AGENT PAIRING CODE CARD */}
           <div className="bg-gradient-to-br from-white via-emerald-50/60 to-teal-50/70 rounded-3xl p-5 border-2 border-emerald-200 shadow-md space-y-2.5">
             <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider block">
-              🔑 Permanent Windows Pairing Code
+              🔑 RTS Print Agent Pairing Code
             </span>
             <div className="flex items-center justify-between gap-2">
               <span className="text-2xl font-mono font-black text-slate-900 tracking-widest bg-white px-3.5 py-1.5 rounded-xl border-2 border-emerald-300 shadow-inner">
@@ -2195,87 +2197,119 @@ export default function AdminPage() {
             )}
 
             <p className="text-[11px] text-slate-600 leading-relaxed pt-0.5">
-              Enter this permanent 6-digit code in <code>RTS-Print-Setup.exe</code>. Never changes on refresh!
+              Enter this 6-digit Pairing Code in <strong>RTS Print Agent</strong> on your Windows PC. Never changes on refresh!
             </p>
           </div>
 
-          {/* WINDOWS PRINT AGENT DOWNLOAD CARD */}
+          {/* RTS PRINT AGENT (MICROSOFT STORE & WINDOWS SETUP) CARD */}
           <div className="bg-gradient-to-br from-white via-blue-50/60 to-indigo-50/70 rounded-3xl p-5 border-2 border-blue-200 shadow-md space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase text-blue-700 tracking-wider">
-                💻 PC Print Agent Software
+                💻 RTS Print Agent (Windows)
               </span>
-              <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full ${
-                isDownloadLocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-              }`}>
-                {downloadsUsed} / {maxDownloads} Downloads
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDownloadSetup}
-              disabled={isDownloadLocked || downloading}
-              className={`w-full py-3 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition shadow-md ${
-                isDownloadLocked
-                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-600/25'
-              }`}
-            >
-              {isDownloadLocked ? (
-                <>
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>🔒 Download Paused ({downloadsUsed}/{maxDownloads} Used)</span>
-                </>
+              {IS_STORE_CERTIFIED ? (
+                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  ✅ Microsoft Store
+                </span>
               ) : (
-                <>
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{downloading ? '⏳ Preparing...' : '⬇️ Download RTS-Print-Setup.exe'}</span>
-                </>
+                <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full ${
+                  isDownloadLocked ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                }`}>
+                  {downloadsUsed} / {maxDownloads} Downloads
+                </span>
               )}
-            </button>
-
-            <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] text-amber-950 leading-relaxed">
-              <p className="font-extrabold">💡 First-time install note:</p>
-              <p>
-                If Windows shows <strong>"Windows protected your PC"</strong>, click{' '}
-                <span className="underline font-bold">More info</span> →{' '}
-                <strong>Run anyway</strong> to start the installer.
-              </p>
             </div>
 
-            {isDownloadLocked && (
-              <div className="pt-2 border-t border-blue-200/60 space-y-2">
-                {shop.download_requested ? (
-                  <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-center">
-                    <p className="text-[11px] font-bold text-amber-900">
-                      ⏳ Unlock Request Sent (Shop Code: {shop.pairing_code})
-                    </p>
-                    <p className="text-[10px] text-amber-700 mt-0.5">
-                      Waiting for Super Admin approval to re-enable download.
-                    </p>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRequestDownloadUnlock}
-                    disabled={requestingUnlock}
-                    className="w-full py-2 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl text-[11px] transition flex items-center justify-center gap-1.5 shadow-sm"
-                  >
-                    <Send className="w-3 h-3" />
-                    <span>
-                      {requestingUnlock
-                        ? 'Sending Request...'
-                        : `🔓 Request Re-Download (Code: ${shop.pairing_code})`}
-                    </span>
-                  </button>
-                )}
+            {IS_STORE_CERTIFIED ? (
+              <div className="space-y-2.5">
+                <a
+                  href={MICROSOFT_STORE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-3 px-4 rounded-xl bg-slate-950 hover:bg-slate-900 text-white font-black text-xs flex items-center justify-center gap-2.5 transition shadow-md border border-slate-700"
+                >
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 21 21" fill="none">
+                    <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+                    <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+                    <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+                    <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+                  </svg>
+                  <span>Get it from Microsoft Store</span>
+                </a>
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[10px] text-emerald-950 space-y-1 leading-relaxed">
+                  <p><strong>1.</strong> Install <strong>RTS Print Agent</strong> from Microsoft Store.</p>
+                  <p><strong>2.</strong> Enter Pairing Code <code className="font-mono font-bold">{shop.pairing_code}</code>.</p>
+                  <p><strong>3.</strong> Pick your local printer and choose Auto-Pilot or Manual Mode.</p>
+                </div>
               </div>
-            )}
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleDownloadSetup}
+                  disabled={isDownloadLocked || downloading}
+                  className={`w-full py-3 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition shadow-md ${
+                    isDownloadLocked
+                      ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-600/25'
+                  }`}
+                >
+                  {isDownloadLocked ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>🔒 Download Paused ({downloadsUsed}/{maxDownloads} Used)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{downloading ? '⏳ Preparing...' : '⬇️ Download RTS-Print-Setup.exe'}</span>
+                    </>
+                  )}
+                </button>
 
-            <p className="text-[10px] text-slate-500 leading-tight">
-              Maximum {maxDownloads} downloads allowed per shop for security. Request admin unlock if reinstalling on a new PC.
-            </p>
+                <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] text-amber-950 leading-relaxed">
+                  <p className="font-extrabold">💡 First-time install note:</p>
+                  <p>
+                    If Windows shows <strong>"Windows protected your PC"</strong>, click{' '}
+                    <span className="underline font-bold">More info</span> →{' '}
+                    <strong>Run anyway</strong> to start the installer.
+                  </p>
+                </div>
+
+                {isDownloadLocked && (
+                  <div className="pt-2 border-t border-blue-200/60 space-y-2">
+                    {shop.download_requested ? (
+                      <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-center">
+                        <p className="text-[11px] font-bold text-amber-900">
+                          ⏳ Unlock Request Sent (Shop Code: {shop.pairing_code})
+                        </p>
+                        <p className="text-[10px] text-amber-700 mt-0.5">
+                          Waiting for Super Admin approval to re-enable download.
+                        </p>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleRequestDownloadUnlock}
+                        disabled={requestingUnlock}
+                        className="w-full py-2 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl text-[11px] transition flex items-center justify-center gap-1.5 shadow-sm"
+                      >
+                        <Send className="w-3 h-3" />
+                        <span>
+                          {requestingUnlock
+                            ? 'Sending Request...'
+                            : `🔓 Request Re-Download (Code: ${shop.pairing_code})`}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <p className="text-[10px] text-slate-500 leading-tight">
+                  Maximum {maxDownloads} downloads allowed per shop for security. Request admin unlock if reinstalling on a new PC.
+                </p>
+              </>
+            )}
           </div>
 
           {/* KIOSK SERVICE FEATURE CONTROLS (SHOP ADMIN & PLAN LOCKS) */}
@@ -2697,19 +2731,16 @@ export default function AdminPage() {
                 )}
               </div>
 
-              {/* RTS AUTOMATIC SPLIT SETTLEMENT */}
+              {/* BANK PAYOUT DETAILS (OPTIONAL) */}
               <div className="p-3.5 bg-gradient-to-br from-teal-50 to-cyan-50/70 border border-teal-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
                       <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                      <span className="font-extrabold text-teal-950 text-xs">🏛️ RTS Auto-Split Settlement</span>
-                      <span className="text-[9px] font-black uppercase bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
-                        Coming Soon
-                      </span>
+                      <span className="font-extrabold text-teal-950 text-xs">🏦 Bank Account Details</span>
                     </div>
                     <span className="text-[10px] text-teal-700 block">
-                      1-Click UPI collection & direct bank split settlement
+                      Optional bank account record for shop settlement &amp; statements
                     </span>
                   </div>
                   <button
@@ -2719,15 +2750,12 @@ export default function AdminPage() {
                       splitPaymentEnabled ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
                     }`}
                   >
-                    {splitPaymentEnabled ? 'OPTED IN' : 'PAUSED / OFF'}
+                    {splitPaymentEnabled ? 'SAVED' : 'OFF'}
                   </button>
                 </div>
 
                 {splitPaymentEnabled && (
                   <div className="space-y-2 pt-1 border-t border-teal-200/60">
-                    <p className="text-[10px] font-semibold text-amber-900 bg-amber-100/80 border border-amber-300 rounded-xl p-2 leading-tight">
-                      ⏳ RTS Central Split Gateway is currently in <strong>Coming Soon (Paused)</strong> mode. Pre-fill your bank details below to be ready when activated by Super Admin.
-                    </p>
                     <div>
                       <label className="block text-[11px] font-bold text-teal-950 mb-1">Bank Account Holder Name</label>
                       <input
@@ -3392,9 +3420,9 @@ export default function AdminPage() {
               </div>
 
               <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-200 p-3.5 rounded-2xl shadow-sm">
-                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ RTS Split Collection</span>
+                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ Gateway / Settled Collection</span>
                 <span className="text-xl font-black font-mono text-teal-950">₹{splitSettlementRevenue.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-teal-700 block">Coming Soon Mode</span>
+                <span className="text-[10px] font-bold text-teal-700 block">Recorded Ledger Total</span>
               </div>
             </div>
 
@@ -3439,7 +3467,7 @@ export default function AdminPage() {
                               ? 'bg-teal-100 text-teal-800'
                               : 'bg-emerald-100 text-emerald-800'
                           }`}>
-                            {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'RTS Split' : 'Direct Shop'}
+                            {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'Gateway Settled' : 'Direct Shop'}
                           </span>
                         </td>
                         <td className="py-2 px-3 text-right font-mono font-black text-emerald-800">

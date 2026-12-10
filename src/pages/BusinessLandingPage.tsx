@@ -51,6 +51,10 @@ interface PlatformPlan {
 
 type TrustModalType = 'privacy' | 'terms' | 'refund' | 'about' | 'contact' | null;
 
+interface BusinessLandingPageProps {
+  initialModal?: TrustModalType;
+}
+
 interface ChatMessage {
   id: string;
   sender: 'bot' | 'user' | 'admin';
@@ -286,7 +290,7 @@ const TEXTS = {
   }
 };
 
-export const BusinessLandingPage: React.FC = () => {
+export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initialModal = null }) => {
   const [lang, setLang] = useState<'en' | 'ml'>('en');
   const t = TEXTS[lang];
 
@@ -308,7 +312,7 @@ export const BusinessLandingPage: React.FC = () => {
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [activeModal, setActiveModal] = useState<TrustModalType>(null);
+  const [activeModal, setActiveModal] = useState<TrustModalType>(initialModal);
 
   // Live Chat & Per-Tab Independent Session Storage (So 2 tabs never overwrite each other)
   const [chatOpen, setChatOpen] = useState(false);
@@ -399,18 +403,18 @@ export const BusinessLandingPage: React.FC = () => {
     const urlLang = params.get('lang');
     const queryModal = params.get('modal')?.toLowerCase();
     const hashModal = window.location.hash.replace('#', '').toLowerCase();
-    const targetModal = queryModal || hashModal;
+    const targetModal = (queryModal || hashModal || initialModal || '') as TrustModalType | '';
     const validModals: TrustModalType[] = ['privacy', 'terms', 'refund', 'about', 'contact'];
 
-    if (urlLang === 'en' || targetModal === 'privacy') {
+    if (urlLang === 'en' || targetModal === 'privacy' || initialModal === 'privacy') {
       setLang('en');
     } else if (urlLang === 'ml') {
       setLang('ml');
     }
-    if (targetModal && validModals.includes(targetModal as TrustModalType)) {
-      setActiveModal(targetModal as TrustModalType);
+    if (targetModal && validModals.includes(targetModal)) {
+      setActiveModal(targetModal);
     }
-  }, []);
+  }, [initialModal]);
 
   const handleCloseModal = () => {
     setActiveModal(null);

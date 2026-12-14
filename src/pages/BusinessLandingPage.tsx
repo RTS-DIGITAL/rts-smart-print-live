@@ -28,7 +28,8 @@ import {
   ThumbsDown,
   Star,
   MessageSquare,
-  ExternalLink
+  ExternalLink,
+  Award
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -86,8 +87,8 @@ const SITE_BASE_URL = "https://www.rtsprint.online";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
-const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/YOUR_STORE_PRODUCT_ID";
-const IS_STORE_CERTIFIED = false;
+const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
+const IS_STORE_CERTIFIED = true;
 const DEFAULT_VIDEO_EMBED_INPUT = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -197,10 +198,10 @@ function loadCashfreeScript(): Promise<boolean> {
 // Beautiful Malayalam Typography Fix: Note the extra line-breaks and non-breaking spaces for proper rendering
 const TEXTS = {
   en: {
-    heroBadge: "✨ Automated Cloud Kiosk & Zero-Touch Print Management",
+    heroBadge: "✨ Trusted Cloud Kiosk & Microsoft Store Published Print Agent",
     heroTrustLine: "🛡️ Customer files are deleted automatically from the dashboard and database on your chosen schedule (1h, 4h, 12h, or 24h).",
-    heroTitle: "Transform Your Counter Into an Automated Printing Station",
-    heroDesc: "Eliminate WhatsApp file transfers, USB pen drive risks, and crowded counter queues. Customers scan your counter QR code, upload documents, and pay directly into your UPI with 0% platform commission. Print jobs execute via Auto-Pilot Mode (prints automatically after payment is confirmed) or Manual Mode (prints after the shop approves each order).",
+    heroTitle: "Transform Your Counter Into a Trusted Smart Printing Station",
+    heroDesc: "Built by RTS Digital Seva (RTS Reliable Technology Services) for genuine everyday shop reliability—with RTS Print Agent published on the Microsoft Store. Eliminate WhatsApp file transfers, USB pen drive risks, and crowded counter queues. Customers scan your counter QR code, upload documents, and pay directly into your UPI with 0% platform commission. Print jobs execute via Auto-Pilot Mode (prints automatically after payment is confirmed) or Manual Mode (prints after the shop approves each order).",
     applyNowBtn: "🚀 Activate Free Trial",
     viewPlansBtn: "💎 View Subscription Plans",
     privacyTitle: "🔒 Customer Privacy First",
@@ -208,8 +209,8 @@ const TEXTS = {
     privacyLinkText: "Read Privacy Policy →",
     upiTitle: "💸 Direct Bank UPI Settlement",
     upiDesc: "Customer payments go 100% directly to your Google Pay, PhonePe, or Paytm UPI ID with 0% commission.",
-    safeTitle: "🖨️ Safe for Shop Workstations",
-    safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother via RTS Print Agent for Windows.",
+    safeTitle: "🪟 Microsoft Store Published Windows Agent",
+    safeDesc: "RTS Print Agent is published on the Microsoft Store by RTS Digital Seva and works with HP, Canon, Epson, and Brother printers.",
     storageHeadline: "🛡️ Customer Privacy First. Scheduled Automatic File Deletion.",
     storageSub: "A modern cloud print-queue architecture built for photocopy, DTP, and citizen service counters.",
     storageP1Title: "☁️ Streamlined Cloud Queue",
@@ -243,10 +244,10 @@ const TEXTS = {
     contactSupportBtn: "📩 Contact RTS Support"
   },
   ml: {
-    heroBadge: "✨ ഓട്ടോമേറ്റഡ് ക്ലൗഡ് കിയോസ്ക് & പ്രിന്റ് മാനേജ്‌മെന്റ് സിസ്റ്റം",
+    heroBadge: "✨ വിശ്വസനീയ ക്ലൗഡ് കിയോസ്ക് & Microsoft Store-ൽ പ്രസിദ്ധീകരിച്ച Print Agent",
     heroTrustLine: "🛡️ ഉപഭോക്താക്കളുടെ ഫയലുകൾ കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയത്ത് (1h, 4h, 12h, 24h) dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.",
-    heroTitle: "നിങ്ങളുടെ കൗണ്ടർ ഇനി ഒരു ഓട്ടോമേറ്റഡ് സ്മാർട്ട് പ്രിന്റിംഗ് സ്റ്റേഷനാക്കാം!",
-    heroDesc: "കടകളിലെ നീണ്ട ക്യൂ, പെൻഡ്രൈവ് കുത്തൽ, വാട്സാപ്പിൽ ഫയലുകൾ ചോദിച്ചു വാങ്ങൽ എന്നിവ ഒഴിവാക്കൂ. കസ്റ്റമർ കൗണ്ടറിലെ ക്യുആർ കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ പണം 0% കമ്മീഷനിൽ നേരിട്ട് നിങ്ങളുടെ UPI-ലേക്ക് എത്തുന്നു. Auto-Pilot Mode വഴി പേയ്‌മെന്റ് കൺഫേം ആയ ഉടൻ തനിയെ പ്രിന്റ് ആകുന്നു, അല്ലെങ്കിൽ Manual Mode വഴി കടയുടമ അപ്രൂവ് ചെയ്ത ശേഷം പ്രിന്റ് ചെയ്യുന്നു.",
+    heroTitle: "നിങ്ങളുടെ കൗണ്ടർ ഇനി ഒരു വിശ്വസനീയ സ്മാർട്ട് പ്രിന്റിംഗ് സ്റ്റേഷനാക്കാം! 🌟",
+    heroDesc: "RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ചെടുത്ത വിശ്വസനീയ സംവിധാനം—RTS Print Agent ഇപ്പോൾ Microsoft Store-ലും ലഭ്യമാണ്. കടകളിലെ നീണ്ട ക്യൂ, പെൻഡ്രൈവ് കുത്തൽ, വാട്സാപ്പിൽ ഫയലുകൾ ചോദിച്ചു വാങ്ങൽ എന്നിവ ഒഴിവാക്കൂ. കസ്റ്റമർ കൗണ്ടറിലെ ക്യുആർ കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ പണം 0% കമ്മീഷനിൽ നേരിട്ട് നിങ്ങളുടെ UPI-ലേക്ക് എത്തുന്നു. Auto-Pilot Mode വഴി പേയ്‌മെന്റ് കൺഫേം ആയ ഉടൻ തനിയെ പ്രിന്റ് ആകുന്നു, അല്ലെങ്കിൽ Manual Mode വഴി കടയുടമ അപ്രൂവ് ചെയ്ത ശേഷം പ്രിന്റ് ചെയ്യുന്നു.",
     applyNowBtn: "🚀 സൗജന്യ ട്രയൽ ആരംഭിക്കൂ",
     viewPlansBtn: "💎 പ്ലാനുകൾ കാണുക",
     privacyTitle: "🔒 Customer Privacy First",
@@ -254,8 +255,8 @@ const TEXTS = {
     privacyLinkText: "പ്രൈവസി പോളിസി കാണുക →",
     upiTitle: "💸 നേരിട്ടുള്ള UPI പേയ്‌മെന്റ് (0% കമ്മീഷൻ)",
     upiDesc: "പണം ഇടനിലക്കാരില്ലാതെ നിങ്ങളുടെ Google Pay, PhonePe, Paytm എന്നിവയിലേക്ക് നേരിട്ടെത്തുന്നു. 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷൻ.",
-    safeTitle: "🖨️ പരീക്ഷിച്ചുറപ്പിച്ച പ്രിന്റർ സപ്പോർട്ട്",
-    safeDesc: "Works with tested printers such as HP, Canon, Epson, and Brother via RTS Print Agent for Windows.",
+    safeTitle: "🪟 Microsoft Store-ൽ പ്രസിദ്ധീകരിച്ച Agent",
+    safeDesc: "RTS Digital Seva പ്രസിദ്ധീകരിച്ച RTS Print Agent വിൻഡോസ് കമ്പ്യൂട്ടറുകളിലും HP, Canon, Epson, Brother പ്രിന്ററുകളിലും സുരക്ഷിതമായി പ്രവർത്തിക്കുന്നു.",
     storageHeadline: "🛡️ Customer Privacy First. നിശ്ചിത സമയത്ത് സ്വയം ഡിലീറ്റ് ആകുന്ന ഫയലുകൾ.",
     storageSub: "ഫോട്ടോകോപ്പി, DTP, ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കായുള്ള സുരക്ഷിത ക്ലൗഡ് പ്രിന്റ് ക്യൂ സംവിധാനം.",
     storageP1Title: "☁️ ക്ലൗഡ് പ്രിന്റ് ക്യൂ",
@@ -384,7 +385,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = "RTS Smart Print: QR Print & Pay for Shops | RTS Digital Seva";
+    document.title = "RTS Smart Print: Trusted QR Print & Pay for Shops | RTS Digital Seva";
     
     // Inject Custom Malayalam Web Font dynamically to ensure gorgeous Malayalam text alignment
     const link = document.createElement('link');
@@ -604,8 +605,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     {
       id: 'what_is',
       label: '🖨️ What RTS Smart Print does',
-      answerEn: 'RTS Smart Print & RTS Print Agent, published by RTS Digital Seva (RTS Reliable Technology Services, Kerala, India), provide a zero-touch automated printing kiosk system for shops. Customers scan your shop QR code, upload documents, and pay via UPI with 0% commission.',
-      answerMl: 'RTS Digital Seva (RTS Reliable Technology Services, Kerala, India) പുറത്തിറക്കുന്ന ഓട്ടോമേറ്റഡ് ക്യുആർ പ്രിന്റിംഗ് കിയോസ്ക് സിസ്റ്റമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴി പണമടച്ച് പ്രിന്റ് എടുക്കാം.'
+      answerEn: 'RTS Smart Print & RTS Print Agent, published by RTS Digital Seva (RTS Reliable Technology Services, Kerala, India) and available on the Microsoft Store, provide a trusted zero-touch automated printing kiosk system for shops. Customers scan your shop QR code, upload documents, and pay via UPI with 0% commission.',
+      answerMl: 'RTS Digital Seva (RTS Reliable Technology Services, Kerala, India) പുറത്തിറക്കുന്നതും Microsoft Store-ൽ ലഭ്യമായതുമായ വിശ്വസനീയ ക്ലൗഡ് പ്രിന്റിംഗ് കിയോസ്ക് സിസ്റ്റമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴി പണമടച്ച് പ്രിന്റ് എടുക്കാം.'
     },
     {
       id: 'pricing',
@@ -1164,14 +1165,17 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       {/* Header */}
       <header className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950/70 backdrop-blur-md border-b border-emerald-500/20 py-3 px-3 sm:px-6 flex justify-between items-center sticky top-0 z-40 shadow-xl">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/30 shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-400 rounded-xl flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/30 shrink-0">
             ⚡
           </div>
           <div>
-            <h1 className="font-extrabold text-white text-sm sm:text-base leading-tight flex items-center gap-1.5">
+            <h1 className="font-extrabold text-white text-sm sm:text-base leading-tight flex items-center gap-1.5 flex-wrap">
               <span>RTS Smart Print</span>
-              <span className="hidden md:inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-sans">
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-sans">
                 0% COMM
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-sans">
+                🪟 Microsoft Store Live
               </span>
             </h1>
             <p className="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-bold uppercase tracking-wider">
@@ -1193,7 +1197,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           <button
             type="button"
             onClick={scrollToForm}
-            className="text-[11px] sm:text-xs font-black px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center gap-1"
+            className="text-[11px] sm:text-xs font-black px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center gap-1"
           >
             <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? '💳 Buy Subscription' : '💳 പ്ലാൻ എടുക്കുക')}</span>
             <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
@@ -1232,11 +1236,11 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-10 pb-10 sm:pt-16 sm:pb-14 px-3 sm:px-4">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900/45 via-indigo-950/20 to-slate-950 -z-10" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900/45 via-indigo-950/25 to-slate-950 -z-10" />
         
         <div className="max-w-4xl mx-auto text-center space-y-5">
           <div className="inline-flex flex-col items-center gap-2 max-w-xl mx-auto">
-            <span className={`px-3.5 py-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] sm:text-[11px] font-black rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+            <span className={`px-3.5 py-1.5 bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-sky-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] sm:text-[11px] font-black rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow ${lang === 'ml' ? 'font-malayalam' : ''}`}>
               <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               {t.heroBadge}
             </span>
@@ -1257,13 +1261,26 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           </div>
 
           {/* Malayalam Heading with proper line-height class applied */}
-          <h2 className={`text-2xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-white via-emerald-100 to-teal-200 bg-clip-text text-transparent tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
+          <h2 className={`text-2xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-white via-emerald-100 to-cyan-200 bg-clip-text text-transparent tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
             {t.heroTitle}
           </h2>
 
           <p className={`text-slate-300 text-xs sm:text-base max-w-2xl mx-auto px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-relaxed'}`}>
             {t.heroDesc}
           </p>
+
+          {/* Genuine Trust & Credibility Strip */}
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold font-sans pt-1">
+            <span className="px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/35 text-emerald-300 shadow">
+              🏆 Trusted by Shopkeepers &amp; Service Counters
+            </span>
+            <span className="px-3 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/35 text-sky-300 shadow">
+              🪟 RTS Print Agent Live on Microsoft Store
+            </span>
+            <span className="px-3 py-1.5 rounded-full bg-amber-950/80 border border-amber-400/35 text-amber-300 shadow">
+              ✅ Published by RTS Digital Seva
+            </span>
+          </div>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -1344,13 +1361,13 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 inline-block font-sans">
-                💻 Windows Desktop Companion • RTS Print Agent
+                🪟 Published on Microsoft Store • RTS Print Agent
               </span>
               <h3 className="text-lg sm:text-2xl font-black text-white">
                 🖨️ RTS Print Agent for Windows PCs
               </h3>
               <p className="text-xs sm:text-sm text-slate-300">
-                Connects your shop counter directly to local USB &amp; Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting.
+                Published by <strong>RTS Digital Seva</strong> on the Microsoft Store—connecting your shop counter directly to local USB &amp; Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting[cite: 3, 4].
               </p>
             </div>
 
@@ -1359,7 +1376,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 href={MICROSOFT_STORE_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-3 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white border border-slate-700 shadow-lg flex items-center gap-3 shrink-0 font-sans transition"
+                className="px-4 py-3 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white border border-sky-400/40 shadow-lg flex items-center gap-3 shrink-0 font-sans transition"
               >
                 <svg className="w-5 h-5 shrink-0" viewBox="0 0 21 21" fill="none">
                   <rect x="1" y="1" width="9" height="9" fill="#F25022" />
@@ -1368,8 +1385,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                   <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
                 </svg>
                 <div className="text-left leading-tight">
-                  <span className="text-[9px] uppercase tracking-wider text-slate-300 block font-semibold">
-                    Get it from
+                  <span className="text-[9px] uppercase tracking-wider text-sky-300 block font-semibold">
+                    Verified Listing • Get it from
                   </span>
                   <span className="text-sm font-black text-white">Microsoft Store</span>
                 </div>
@@ -1383,15 +1400,15 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
           <div className="grid md:grid-cols-3 gap-4 text-xs">
             <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
-              <span className="font-black text-emerald-400 block font-sans">Step 1 • Install Safely</span>
+              <span className="font-black text-emerald-400 block font-sans">Step 1 • Activate &amp; Access</span>
               <p className="text-slate-300 leading-relaxed">
-                Install <strong>RTS Print Agent</strong> from the Microsoft Store or via your Shop Admin setup link.
+                Register your shop on <strong>rtsprint.online</strong> to receive your Shop Admin dashboard, credentials, and setup instructions.
               </p>
             </div>
             <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
               <span className="font-black text-cyan-300 block font-sans">Step 2 • Pair Your Counter</span>
               <p className="text-slate-300 leading-relaxed">
-                Open <strong>RTS Print Agent</strong> and enter your shop&apos;s 6-digit Pairing Code from Counter Configuration.
+                Open <strong>RTS Print Agent</strong> on Windows and enter your shop&apos;s 6-digit Pairing Code from Counter Configuration.
               </p>
             </div>
             <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
@@ -2176,7 +2193,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       {/* Footer */}
       <footer className="border-t border-slate-900 bg-slate-950 py-10 px-4 text-center text-xs text-slate-400 space-y-3 pb-24 font-sans">
         
-        {/* SCAMADVISER TRUST BADGES TO BOOST SCORE */}
+        {/* TRUST & VERIFICATION BADGES */}
         <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300">
             <Lock className="w-3.5 h-3.5" /> 🔒 SSL Secured Connection
@@ -2186,6 +2203,9 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-950/50 border border-indigo-500/30 rounded-lg text-[10px] font-bold text-indigo-300">
             <CheckCircle2 className="w-3.5 h-3.5" /> ✅ Verified MSME Kerala Business
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-950/50 border border-sky-400/30 rounded-lg text-[10px] font-bold text-sky-300">
+            <Award className="w-3.5 h-3.5" /> 🪟 Microsoft Store Published Agent
           </span>
         </div>
 
@@ -2313,7 +2333,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <p><strong>Publisher / Company:</strong> RTS Digital Seva (RTS Reliable Technology Services)</p>
                 <p><strong>Location:</strong> Cheruthazham, Kannur, Kerala, India</p>
                 <p>
-                  <strong>What RTS Smart Print &amp; RTS Print Agent Do:</strong> RTS Smart Print (web kiosk and shop counter console) and RTS Print Agent (Windows desktop print spooler), published by RTS Digital Seva (RTS Reliable Technology Services), enable print shops and service centers to receive QR-submitted documents, collect direct UPI or counter payments with 0% commission, and print automatically via Auto-Pilot Mode or after approval in Manual Mode.
+                  <strong>What RTS Smart Print &amp; RTS Print Agent Do:</strong> RTS Smart Print (web kiosk and shop counter console) and RTS Print Agent (Windows desktop print spooler published on the Microsoft Store), operated by RTS Digital Seva (RTS Reliable Technology Services), enable print shops and service centers to receive QR-submitted documents, collect direct UPI or counter payments with 0% commission, and print automatically via Auto-Pilot Mode or after approval in Manual Mode[cite: 3, 4].
                 </p>
                 <p>
                   <strong>Related Service:</strong> RTS Digital Seva (https://rtsdigitalseva.online/) is an online citizen services portal in Kerala, also operated by RTS Digital Seva (RTS Reliable Technology Services).

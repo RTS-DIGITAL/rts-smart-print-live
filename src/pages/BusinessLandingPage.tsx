@@ -88,13 +88,22 @@ const SITE_BASE_URL = "https://www.rtsprint.online";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
-const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
+const MICROSOFT_STORE_REFERENCE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
 const IS_STORE_CERTIFIED = true;
 const DEFAULT_VIDEO_EMBED_INPUT = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 
 const SEO_PAGE_TITLE = "Online Print Order in Payyanur & Kannur | RTS Smart Print";
 const SEO_META_DESCRIPTION =
   "Upload documents online, pay by UPI with 0% commission, and pick up prints at your local shop in Payyanur, Kannur.";
+
+const MicrosoftStoreEmblem: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg className={`${className} shrink-0`} viewBox="0 0 21 21" fill="none" aria-hidden="true">
+    <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+    <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+    <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+    <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+  </svg>
+);
 
 const FAQ_ITEMS = [
   {
@@ -106,7 +115,7 @@ const FAQ_ITEMS = [
   {
     qEn: "How do I get documents printed online in Payyanur?",
     aEn: "Scan the shop's counter QR code on your phone camera, upload your PDF or image, choose copies and print settings, and complete payment according to the shop's counter option. Your job is sent to the counter queue so you can collect your prints without pen-drive or WhatsApp delays.",
-    aEn: "ഫോൺ ക്യാമറ ഉപയോഗിച്ച് കടയിലെ QR കോഡ് സ്കാൻ ചെയ്ത് PDF അല്ലെങ്കിൽ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക. കോപ്പികളും പ്രിന്റ് സെറ്റിംഗുകളും തിരഞ്ഞെടുത്ത് കടയുടെ പേയ്‌മെന്റ് രീതി വഴി പണമടച്ചാൽ പെൻഡ്രൈവ്, വാട്സാപ്പ് കാലതാമസമില്ലാതെ പ്രിന്റ് ലഭിക്കും."
+    qMl: "ഫോൺ ക്യാമറ ഉപയോഗിച്ച് കടയിലെ QR കോഡ് സ്കാൻ ചെയ്ത് PDF അല്ലെങ്കിൽ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക. കോപ്പികളും പ്രിന്റ് സെറ്റിംഗുകളും തിരഞ്ഞെടുത്ത് കടയുടെ പേയ്‌മെന്റ് രീതി വഴി പണമടച്ചാൽ പെൻഡ്രൈവ്, വാട്സാപ്പ് കാലതാമസമില്ലാതെ പ്രിന്റ് ലഭിക്കും."
   },
   {
     qEn: "Is UPI payment safe for print orders?",
@@ -136,7 +145,7 @@ const AIO_AND_FAQ_JSON_LD = {
       "url": "https://www.rtsprint.online/",
       "sameAs": [
         "https://rtsdigitalseva.online/",
-        MICROSOFT_STORE_URL
+        MICROSOFT_STORE_REFERENCE_URL
       ],
       "address": {
         "@type": "PostalAddress",
@@ -158,7 +167,7 @@ const AIO_AND_FAQ_JSON_LD = {
       "publisher": {
         "@id": "https://www.rtsprint.online/#org"
       },
-      "url": MICROSOFT_STORE_URL
+      "url": MICROSOFT_STORE_REFERENCE_URL
     },
     {
       "@type": "FAQPage",
@@ -1275,7 +1284,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 0% COMM
               </span>
               <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-sans">
-                🪟 Microsoft Store Live
+                <MicrosoftStoreEmblem className="w-3 h-3" />
+                <span>Microsoft Store Agent</span>
               </span>
             </h1>
             <p className="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-bold uppercase tracking-wider">
@@ -1379,8 +1389,9 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             <span className="px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/35 text-emerald-300 shadow">
               🏆 Payyanur &amp; Kannur Counter Ready
             </span>
-            <span className="px-3 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/35 text-sky-300 shadow">
-              🪟 RTS Print Agent Live on Microsoft Store
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/35 text-sky-300 shadow">
+              <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
+              <span>RTS Print Agent • Microsoft Store</span>
             </span>
             <span className="px-3 py-1.5 rounded-full bg-amber-950/80 border border-amber-400/35 text-amber-300 shadow">
               ✅ Published by RTS Digital Seva
@@ -1403,15 +1414,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             >
               {t.viewPlansBtn}
             </button>
-            <a
-              href={MICROSOFT_STORE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="px-5 py-3.5 bg-slate-900 hover:bg-slate-800 text-sky-300 font-bold text-xs sm:text-sm rounded-2xl border border-sky-500/35 shadow-lg transition inline-flex items-center gap-1.5"
-            >
-              <span>🪟 Microsoft Store Agent</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <div className="px-5 py-3.5 bg-slate-900 text-sky-200 font-bold text-xs sm:text-sm rounded-2xl border border-sky-500/35 shadow-lg inline-flex items-center gap-2 select-none">
+              <MicrosoftStoreEmblem className="w-4 h-4" />
+              <span>Microsoft Store Published Agent</span>
+            </div>
           </div>
 
           <div className="pt-6 grid grid-cols-3 gap-2 sm:gap-4 max-w-xl mx-auto border-t border-slate-800/80">
@@ -1462,20 +1468,21 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
         <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/50 border border-indigo-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-indigo-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <div className="w-11 h-11 bg-indigo-500/15 text-indigo-300 rounded-xl flex items-center justify-center border border-indigo-400/30">
-            <ShieldCheck className="w-5 h-5" />
+            <MicrosoftStoreEmblem className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-white text-base">{t.safeTitle}</h3>
           <p className="text-xs text-slate-300">{t.safeDesc}</p>
         </div>
       </section>
 
-      {/* RTS Print Agent (Windows Desktop App) & Microsoft Store Section */}
+      {/* RTS Print Agent (Windows Desktop App) & Microsoft Store Emblem Section */}
       <section id="windows-agent-section" className="max-w-5xl mx-auto px-3 sm:px-4 py-6">
         <div className={`bg-gradient-to-br from-slate-900 via-blue-950/35 to-indigo-950/50 border-2 border-blue-500/35 p-6 sm:p-8 rounded-3xl shadow-2xl space-y-5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
             <div className="space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 inline-block font-sans">
-                🪟 Published on Microsoft Store • RTS Print Agent
+              <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 inline-flex items-center gap-1.5 font-sans">
+                <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
+                <span>Microsoft Store Published • RTS Print Agent</span>
               </span>
               <h3 className="text-lg sm:text-2xl font-black text-white">
                 🖨️ RTS Print Agent for Windows PCs
@@ -1485,31 +1492,15 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               </p>
             </div>
 
-            {IS_STORE_CERTIFIED ? (
-              <a
-                href={MICROSOFT_STORE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="px-4 py-3 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white border border-sky-400/40 shadow-lg flex items-center gap-3 shrink-0 font-sans transition"
-              >
-                <svg className="w-5 h-5 shrink-0" viewBox="0 0 21 21" fill="none">
-                  <rect x="1" y="1" width="9" height="9" fill="#F25022" />
-                  <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
-                  <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
-                  <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
-                </svg>
-                <div className="text-left leading-tight">
-                  <span className="text-[9px] uppercase tracking-wider text-sky-300 block font-semibold">
-                    Verified Listing • Get it from
-                  </span>
-                  <span className="text-sm font-black text-white">Microsoft Store</span>
-                </div>
-              </a>
-            ) : (
-              <span className="px-3.5 py-2 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-extrabold shrink-0 font-sans">
-                🪟 Microsoft Store Submission Ready
-              </span>
-            )}
+            <div className="px-4 py-3 rounded-2xl bg-slate-950 text-white border border-sky-400/40 shadow-lg flex items-center gap-3 shrink-0 font-sans select-none">
+              <MicrosoftStoreEmblem className="w-5 h-5" />
+              <div className="text-left leading-tight">
+                <span className="text-[9px] uppercase tracking-wider text-sky-300 block font-semibold">
+                  {IS_STORE_CERTIFIED ? 'Verified Windows App' : 'Windows Desktop Agent'}
+                </span>
+                <span className="text-sm font-black text-white">Microsoft Store</span>
+              </div>
+            </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4 text-xs">
@@ -2347,7 +2338,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             <CheckCircle2 className="w-3.5 h-3.5" /> ✅ Verified MSME Kerala Business
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-950/50 border border-sky-400/30 rounded-lg text-[10px] font-bold text-sky-300">
-            <Award className="w-3.5 h-3.5" /> 🪟 Microsoft Store Published Agent
+            <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
+            <span>Microsoft Store Published Agent</span>
           </span>
         </div>
 

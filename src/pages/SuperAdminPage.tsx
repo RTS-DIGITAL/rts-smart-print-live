@@ -178,8 +178,18 @@ interface ReviewRow {
 }
 
 const SITE_BASE_URL = "https://www.rtsprint.online";
+const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const DEFAULT_LANDING_VIDEO_EMBED = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+
+const MicrosoftStoreIcon: React.FC<{ className?: string }> = ({ className = "w-3.5 h-3.5" }) => (
+  <svg className={`${className} shrink-0`} viewBox="0 0 21 21" fill="none" aria-hidden="true">
+    <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+    <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+    <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+    <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+  </svg>
+);
 
 const COMMON_PRINTERS = [
   "Microsoft Print to PDF",
@@ -389,14 +399,14 @@ export const SuperAdminPage: React.FC = () => {
     const adminUrl = `${SITE_BASE_URL}/shop/${slug}/admin`;
     const kioskUrl = `${SITE_BASE_URL}/shop/${slug}`;
     const aboutUs =
-      'RTS Smart Print (by Reliable Technology & Services) is a QR & self-service document printing platform for print shops and digital seva centers.';
+      'RTS Smart Print & RTS Print Agent (published by RTS Digital Seva / RTS Reliable Technology Services) provide a QR & self-service document printing platform for print shops and digital seva centers.';
     const howToUse = [
       `1. Open your Shop Admin Link (${adminUrl}) to manage counter settings and print jobs.`,
-      '2. First-time install note: If Windows shows "Windows protected your PC", click More info -> Run anyway to continue installation.',
+      `2. Install RTS Print Agent from the Microsoft Store (${MICROSOFT_STORE_URL}) on your Windows PC.`,
       `3. Enter your 6-digit Pairing Code (${pairingCode}) when setting up your counter agent, and share your Customer Kiosk Link (${kioskUrl}) with customers.`
     ].join('\n');
 
-    return { adminUrl, kioskUrl, aboutUs, howToUse };
+    return { adminUrl, kioskUrl, microsoftStoreUrl: MICROSOFT_STORE_URL, aboutUs, howToUse };
   };
 
   const sendShopStatusEmail = async (
@@ -424,11 +434,12 @@ export const SuperAdminPage: React.FC = () => {
             pairingCode: generatedCode,
             adminUrl: info.adminUrl,
             kioskUrl: info.kioskUrl,
+            microsoftStoreUrl: info.microsoftStoreUrl,
             aboutUs: info.aboutUs,
             howToUse: info.howToUse
           })
         });
-        alert(`📧 Official activation email sent successfully to ${email}!`);
+        alert(`📧 Official activation email (with Microsoft Store link) sent successfully to ${email}!`);
       } catch (err) {
         alert('Failed to send automated email.');
       }
@@ -437,7 +448,7 @@ export const SuperAdminPage: React.FC = () => {
         action === 'suspended'
           ? `⚠️ RTS Smart Print Account Suspended: ${shopName}`
           : `✅ RTS Smart Print Account Reactivated: ${shopName}`;
-      const body = `Hi ${shopName},\n\nYour account status has been updated to: ${action}. Please contact RTS Support (info@rtsdigitalseva.online) for assistance.`;
+      const body = `Hi ${shopName},\n\nYour account status has been updated to: ${action}. Microsoft Store (RTS Print Agent): ${MICROSOFT_STORE_URL}\nPlease contact RTS Support (info@rtsdigitalseva.online) for assistance.`;
       window.open(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
     }
   };
@@ -684,15 +695,16 @@ export const SuperAdminPage: React.FC = () => {
       ``,
       `*Your Shop Details:*`,
       `🔑 *6-Digit Pairing Code:* *${pairingCode}*`,
+      `🪟 *Microsoft Store (RTS Print Agent):* ${info.microsoftStoreUrl}`,
       `⚙️ *Shop Admin Link:* ${info.adminUrl}`,
       `🔗 *Shop Kiosk Link:* ${info.kioskUrl}`,
       ``,
       `*How to Use:*`,
       `1. Open your *Shop Admin Link* above on your counter computer to configure settings and manage print orders.`,
-      `2. *First-Time Install Note:* When running the setup on Windows, if you see *"Windows protected your PC"*, click *More info* → *Run anyway*.`,
+      `2. Install *RTS Print Agent* from the *Microsoft Store* link above on your Windows PC.`,
       `3. Enter your 6-digit Pairing Code (*${pairingCode}*) when pairing your counter station, and share your *Shop Kiosk Link* with customers.`,
       ``,
-      `_Support: RTS Reliable Technology Services (info@rtsdigitalseva.online)_`
+      `_Support: RTS Digital Seva / RTS Reliable Technology Services (info@rtsdigitalseva.online)_`
     ].join('\n');
 
     return `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
@@ -761,7 +773,7 @@ export const SuperAdminPage: React.FC = () => {
       await supabase.from('shop_inquiries').update({ status: 'approved' }).eq('id', inq.id);
       await sendShopStatusEmail(inq.email, inq.business_name, 'approved', { slug, pairingCode: uniquePairingCode });
 
-      alert(`🎉 Shop created successfully!\nSlug: /shop/${slug}\nPairing Code: ${uniquePairingCode}\nLogin ID: ${shortUsername}`);
+      alert(`🎉 Shop created successfully!\nSlug: /shop/${slug}\nPairing Code: ${uniquePairingCode}\nLogin ID: ${shortUsername}\nMicrosoft Store: ${MICROSOFT_STORE_URL}`);
       setActiveTab('shops');
       fetchAllData();
     } catch (err: any) {
@@ -2007,7 +2019,7 @@ export const SuperAdminPage: React.FC = () => {
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="text-base font-black text-white">Pending Partner Inquiries</h2>
-                <p className="text-xs text-slate-400">Review registrations, activate shops, and manage leads.</p>
+                <p className="text-xs text-slate-400">Review registrations, activate shops, and share Microsoft Store setup kits.</p>
               </div>
               <span className="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full font-bold">
                 {inquiries.length} submitted
@@ -2067,6 +2079,7 @@ export const SuperAdminPage: React.FC = () => {
                           rel="noreferrer"
                           className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm"
                         >
+                          <MicrosoftStoreIcon className="w-3.5 h-3.5" />
                           <MessageCircle className="w-3.5 h-3.5 text-slate-950" />
                           <span>Send WhatsApp Kit</span>
                         </a>
@@ -2074,8 +2087,9 @@ export const SuperAdminPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => sendShopStatusEmail(inq.email, inq.business_name, 'approved', { slug: generatedSlug, pairingCode: generatedPairingCode })}
-                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-xs transition flex items-center gap-1"
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-xs transition flex items-center gap-1.5 border border-slate-700"
                         >
+                          <MicrosoftStoreIcon className="w-3.5 h-3.5" />
                           <Mail className="w-3.5 h-3.5 text-emerald-400" />
                           <span>Email</span>
                         </button>

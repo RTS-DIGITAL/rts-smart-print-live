@@ -29,7 +29,8 @@ import {
   Star,
   MessageSquare,
   ExternalLink,
-  Award
+  Award,
+  HelpCircle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -90,6 +91,88 @@ const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
 const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
 const IS_STORE_CERTIFIED = true;
 const DEFAULT_VIDEO_EMBED_INPUT = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+
+const SEO_PAGE_TITLE = "Online Print Order in Payyanur & Kannur | RTS Smart Print";
+const SEO_META_DESCRIPTION =
+  "Upload documents online, pay by UPI with 0% commission, and pick up prints at your local shop in Payyanur, Kannur.";
+
+const FAQ_ITEMS = [
+  {
+    qEn: "What is RTS Smart Print?",
+    aEn: "RTS Smart Print is a QR and cloud print-queue kiosk system from RTS Digital Seva (RTS Reliable Technology Services) for print shops and digital service centers. Customers scan a counter QR code, upload documents, select print options, and send jobs to the shop's counter queue.",
+    qMl: "എന്താണ് RTS Smart Print?",
+    aMl: "പ്രിന്റ് ഷോപ്പുകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കുമായി RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ച ക്ലൗഡ് പ്രിന്റ് ക്യൂ കിയോസ്ക് സംവിധാനമാണ് RTS Smart Print. കസ്റ്റമർ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ പ്രിന്റ് ജോബ് കടയുടെ ക്യൂവിലേക്ക് എത്തുന്നു."
+  },
+  {
+    qEn: "How do I get documents printed online in Payyanur?",
+    aEn: "Scan the shop's counter QR code on your phone camera, upload your PDF or image, choose copies and print settings, and complete payment according to the shop's counter option. Your job is sent to the counter queue so you can collect your prints without pen-drive or WhatsApp delays.",
+    aEn: "ഫോൺ ക്യാമറ ഉപയോഗിച്ച് കടയിലെ QR കോഡ് സ്കാൻ ചെയ്ത് PDF അല്ലെങ്കിൽ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക. കോപ്പികളും പ്രിന്റ് സെറ്റിംഗുകളും തിരഞ്ഞെടുത്ത് കടയുടെ പേയ്‌മെന്റ് രീതി വഴി പണമടച്ചാൽ പെൻഡ്രൈവ്, വാട്സാപ്പ് കാലതാമസമില്ലാതെ പ്രിന്റ് ലഭിക്കും."
+  },
+  {
+    qEn: "Is UPI payment safe for print orders?",
+    aEn: "Yes, customer payments are handled through the shop's configured payment option or counter collection with 0% platform commission from RTS Smart Print. Shopkeepers can also use Auto-Pilot or Manual approval modes to verify orders before printing.",
+    aEn: "അതെ, RTS Smart Print-ന് 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷനാണ്, കടയുടെ ക്രമീകരണമനുസരിച്ച് കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പേയ്‌മെന്റ് പൂർത്തിയാക്കാം. Auto-Pilot അല്ലെങ്കിൽ Manual Approval മോഡുകൾ വഴി കടയുടമയ്ക്ക് ഓർഡറുകൾ സുരക്ഷിതമായി കൈകാര്യം ചെയ്യാം."
+  },
+  {
+    qEn: "How long are my files stored?",
+    aEn: "Uploaded files are deleted automatically on the shop's chosen schedule of 1, 4, 12, or 24 hours after upload. The RTS Print Agent Windows app also handles counter print jobs without keeping permanent customer files on the kiosk.",
+    aEn: "കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയക്രമം അനുസരിച്ച് (1, 4, 12, അല്ലെങ്കിൽ 24 മണിക്കൂർ) ഫയലുകൾ ഡാഷ്‌ബോർഡിൽ നിന്നും ഡാറ്റാബേസിൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും. വിൻഡോസിലെ RTS Print Agent വഴിയും ഫയലുകൾ സ്ഥിരമായി സൂക്ഷിക്കപ്പെടുന്നില്ല."
+  },
+  {
+    qEn: "Which printers are supported?",
+    aEn: "RTS Print Agent for Windows works with standard local USB and Wi-Fi printers installed on the shop PC, such as HP, Canon, Epson, and Brother models. Shopkeepers select their target printer inside the Shop Admin dashboard.",
+    aEn: "വിൻഡോസ് PC-യിൽ ഇൻസ്റ്റാൾ ചെയ്തിട്ടുള്ള HP, Canon, Epson, Brother തുടങ്ങിയ സാധാരണ USB/Wi-Fi പ്രിന്ററുകളിൽ RTS Print Agent പ്രവർത്തിക്കുന്നു. Shop Admin ഡാഷ്‌ബോർഡിൽ കടയുടമയ്ക്ക് പ്രിന്റർ തിരഞ്ഞെടുക്കാം."
+  }
+];
+
+const AIO_AND_FAQ_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.rtsprint.online/#org",
+      "name": "RTS Digital Seva",
+      "alternateName": "RTS Reliable Technology Services",
+      "url": "https://www.rtsprint.online/",
+      "sameAs": [
+        "https://rtsdigitalseva.online/",
+        MICROSOFT_STORE_URL
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Payyanur",
+        "addressRegion": "Kerala",
+        "addressCountry": "IN"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "RTS Print Agent",
+      "operatingSystem": "Windows",
+      "applicationCategory": "UtilitiesApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "publisher": {
+        "@id": "https://www.rtsprint.online/#org"
+      },
+      "url": MICROSOFT_STORE_URL
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": FAQ_ITEMS.map((item) => ({
+        "@type": "Question",
+        "name": item.qEn,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": item.aEn
+        }
+      }))
+    }
+  ]
+};
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
@@ -202,6 +285,7 @@ const TEXTS = {
     heroTrustLine: "🛡️ Customer files are deleted automatically from the dashboard and database on your chosen schedule (1h, 4h, 12h, or 24h).",
     heroTitle: "Turn Your Print Counter Into a Fast, Trusted Smart Station! 🚀",
     heroDesc: "Made by RTS Digital Seva (RTS Reliable Technology Services) for everyday shops—with RTS Print Agent published on the Microsoft Store. No more WhatsApp file hunting, pen-drive virus worries, or long counter lines. Customers scan your counter QR code, pick their print options, pay at your counter/UPI with 0% platform commission, and print via Auto-Pilot or Manual Approval.",
+    geoSummary: "RTS Smart Print is an online printing kiosk system from RTS Reliable Technology Services, Kerala. Customers upload documents by QR code, pay by UPI, and the shop prints them automatically.",
     applyNowBtn: "🚀 Activate Free Trial",
     viewPlansBtn: "💎 View Subscription Plans",
     privacyTitle: "🔒 Customer Privacy First",
@@ -248,6 +332,7 @@ const TEXTS = {
     heroTrustLine: "🛡️ ഉപഭോക്താക്കളുടെ ഫയലുകൾ കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയത്ത് (1h, 4h, 12h, 24h) dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.",
     heroTitle: "നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി ഒരു വിശ്വസനീയ സ്മാർട്ട് സ്റ്റേഷനാക്കാം! 🚀",
     heroDesc: "സാധാരണ കടകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കും എളുപ്പത്തിൽ ഉപയോഗിക്കാനായി RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ച സംവിധാനം—RTS Print Agent ഇപ്പോൾ Microsoft Store-ലും ലഭ്യമാണ്. വാട്സാപ്പിൽ ഫയലുകൾ തേടലും പെൻഡ്രൈവ് പ്രശ്നങ്ങളും ക്യൂവും ഒഴിവാക്കാം. കസ്റ്റമർ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ 0% കമ്മീഷനിൽ Auto-Pilot Mode അല്ലെങ്കിൽ Manual Approval വഴി പ്രിന്റ് ചെയ്യാം.",
+    geoSummary: "RTS Reliable Technology Services, Kerala വികസിപ്പിച്ചെടുത്ത ഓൺലൈൻ പ്രിന്റിംഗ് കിയോസ്ക് സംവിധാനമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR കോഡ് വഴി ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് പേയ്‌മെന്റ് പൂർത്തിയാക്കി കടയിൽ നിന്ന് എളുപ്പത്തിൽ പ്രിന്റ് എടുക്കാം.",
     applyNowBtn: "🚀 സൗജന്യ ട്രയൽ ആരംഭിക്കൂ",
     viewPlansBtn: "💎 പ്ലാനുകൾ കാണുക",
     privacyTitle: "🔒 Customer Privacy First",
@@ -385,17 +470,32 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = "RTS Smart Print: Trusted QR Print & Pay for Shops | RTS Digital Seva";
+    document.title = SEO_PAGE_TITLE;
+
+    let metaDesc = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+    if (!metaDesc) {
+      metaDesc = document.createElement('meta');
+      metaDesc.name = 'description';
+      document.head.appendChild(metaDesc);
+    }
+    metaDesc.content = SEO_META_DESCRIPTION;
     
     // Inject Custom Malayalam Web Font dynamically to ensure gorgeous Malayalam text alignment
     const link = document.createElement('link');
     link.href = 'https://fonts.googleapis.com/css2?family=Manjari:wght@400;700&family=Noto+Sans+Malayalam:wght@400;700;900&display=swap';
     link.rel = 'stylesheet';
     document.head.appendChild(link);
+
+    const ldScript = document.createElement('script');
+    ldScript.type = 'application/ld+json';
+    ldScript.id = 'rts-aio-faq-jsonld';
+    ldScript.text = JSON.stringify(AIO_AND_FAQ_JSON_LD);
+    document.head.appendChild(ldScript);
     
     return () => {
-      document.head.removeChild(link);
-    }
+      if (link.parentNode) link.parentNode.removeChild(link);
+      if (ldScript.parentNode) ldScript.parentNode.removeChild(ldScript);
+    };
   }, [lang]);
 
   // Direct English URL support for Microsoft Store reviewers (?lang=en&modal=privacy or ?lang=en#privacy)
@@ -1265,6 +1365,11 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             {t.heroTitle}
           </h2>
 
+          {/* GEO Self-Contained Entity Definition */}
+          <div className="max-w-2xl mx-auto bg-emerald-950/40 border border-emerald-500/25 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-emerald-100 font-medium">
+            {t.geoSummary}
+          </div>
+
           <p className={`text-slate-300 text-xs sm:text-base max-w-2xl mx-auto px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-relaxed'}`}>
             {t.heroDesc}
           </p>
@@ -1272,7 +1377,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           {/* Genuine Trust & Credibility Strip */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold font-sans pt-1">
             <span className="px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/35 text-emerald-300 shadow">
-              🏆 Trusted by Shopkeepers &amp; Service Counters
+              🏆 Payyanur &amp; Kannur Counter Ready
             </span>
             <span className="px-3 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/35 text-sky-300 shadow">
               🪟 RTS Print Agent Live on Microsoft Store
@@ -1298,6 +1403,15 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             >
               {t.viewPlansBtn}
             </button>
+            <a
+              href={MICROSOFT_STORE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="px-5 py-3.5 bg-slate-900 hover:bg-slate-800 text-sky-300 font-bold text-xs sm:text-sm rounded-2xl border border-sky-500/35 shadow-lg transition inline-flex items-center gap-1.5"
+            >
+              <span>🪟 Microsoft Store Agent</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
 
           <div className="pt-6 grid grid-cols-3 gap-2 sm:gap-4 max-w-xl mx-auto border-t border-slate-800/80">
@@ -1582,12 +1696,12 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 {lang === 'en' ? "💳 Step 3 • Dynamic Page Rate" : "💳 ഘട്ടം 3 • Dynamic Page Rate"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Counter Cash or Gateway Choice" : "തുകയും പേയ്‌മെന്റും"}
+                {lang === 'en' ? "Direct UPI or Cash Choice" : "തുകയും പേയ്‌മെന്റും"}
               </h4>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
                 {lang === 'en' 
-                  ? "Amount is calculated via your Dynamic Page Rate with 0% platform commission—collected via Cash at Counter or your configured gateway."
-                  : "നിരക്കുകൾ അനുസരിച്ച് തുക കാണിക്കുന്നു. 0% കമ്മീഷനിൽ കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പണമടയ്ക്കാം."}
+                  ? "Amount is calculated via your Dynamic Page Rate. Customer pays via Direct UPI (0% commission) or cash at counter."
+                  : "നിരക്കുകൾ അനുസരിച്ച് തുക കാണിക്കുന്നു. 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴിയോ കൗണ്ടറിൽ പണമായോ നൽകാം."}
               </p>
             </div>
 
@@ -1804,6 +1918,34 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         </div>
 
         <p className="text-center text-xs text-slate-400 mt-5 font-sans">{t.pricingFootnote}</p>
+      </section>
+
+      {/* AEO VISIBLE FAQ SECTION (MATCHES FAQPage JSON-LD) */}
+      <section id="faq-section" className="max-w-4xl mx-auto px-3 sm:px-4 py-8">
+        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/30 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
+          <div className="border-b border-slate-800 pb-4">
+            <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 inline-block mb-2 font-sans">
+              💡 Quick Answers • Payyanur &amp; Kannur
+            </span>
+            <h3 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+              <HelpCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+              <span>{lang === 'en' ? 'Frequently Asked Questions' : 'പൊതുവായ ചോദ്യങ്ങളും ഉത്തരങ്ങളും'}</span>
+            </h3>
+          </div>
+
+          <div className="space-y-3">
+            {FAQ_ITEMS.map((item, idx) => (
+              <div key={idx} className="bg-slate-950/85 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+                <h4 className="font-extrabold text-sm text-emerald-300">
+                  {lang === 'en' ? item.qEn : item.qMl}
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {lang === 'en' ? item.aEn : item.aMl}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* Sign-Up Form */}

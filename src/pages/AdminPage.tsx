@@ -164,8 +164,8 @@ interface UpgradePlanOption {
 }
 
 const AGENT_DOWNLOAD_URL = "https://github.com/RTS-DIGITAL/rts-smart-print-live/releases/download/v1.0.0/RTS-Print-Setup.exe";
-const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/YOUR_STORE_PRODUCT_ID";
-const IS_STORE_CERTIFIED = false;
+const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
+const IS_STORE_CERTIFIED = true;
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
@@ -269,9 +269,9 @@ const SHOP_ADMIN_FAQS = [
   {
     id: 'q6',
     qEn: '6. How do I connect or update RTS Print Agent on my shop PC?',
-    aEn: '1. Log in to the Shop Admin Dashboard and copy your permanent 6-digit pairing code.\n2. Install or open RTS Print Agent on your Windows PC.\n3. Enter your 6-digit pairing code when prompted (if resetting pairing code, clear %LOCALAPPDATA%\\RTS_Smart_Print\\rts_agent_config.json).\n4. Select your default local printer and run in Auto-Pilot or Manual Mode.',
+    aEn: '1. Log in to the Shop Admin Dashboard and copy your permanent 6-digit pairing code.\n2. Install or open RTS Print Agent from the Microsoft Store on your Windows PC.\n3. Enter your 6-digit pairing code when prompted (if resetting pairing code, clear %LOCALAPPDATA%\\RTS_Smart_Print\\rts_agent_config.json).\n4. Select your default local printer and run in Auto-Pilot or Manual Mode.',
     qMl: '6. കടയിലെ കമ്പ്യൂട്ടറിൽ RTS Print Agent എങ്ങനെ കണക്റ്റ് ചെയ്യാം?',
-    aMl: '1. ഡാഷ്‌ബോർഡിലെ 6-അക്ക Pairing Code കോപ്പി ചെയ്യുക.\n2. കമ്പ്യൂട്ടറിൽ RTS Print Agent തുറക്കുക.\n3. അതിൽ 6-അക്ക Pairing Code നൽകുക.\n4. നിങ്ങളുടെ പ്രിന്റർ തിരഞ്ഞെടുത്ത് Auto-Pilot അല്ലെങ്കിൽ Manual മോഡിൽ പ്രവർത്തിപ്പിക്കുക.'
+    aMl: '1. ഡാഷ്‌ബോർഡിലെ 6-അക്ക Pairing Code കോപ്പി ചെയ്യുക.\n2. Microsoft Store-ൽ നിന്ന് RTS Print Agent ഇൻസ്റ്റാൾ ചെയ്ത് തുറക്കുക.\n3. അതിൽ 6-അക്ക Pairing Code നൽകുക.\n4. നിങ്ങളുടെ പ്രിന്റർ തിരഞ്ഞെടുത്ത് Auto-Pilot അല്ലെങ്കിൽ Manual മോഡിൽ പ്രവർത്തിപ്പിക്കുക.'
   },
   {
     id: 'q7',

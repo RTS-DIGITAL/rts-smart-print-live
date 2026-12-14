@@ -198,27 +198,27 @@ function loadCashfreeScript(): Promise<boolean> {
 // Beautiful Malayalam Typography Fix: Note the extra line-breaks and non-breaking spaces for proper rendering
 const TEXTS = {
   en: {
-    heroBadge: "✨ Trusted Cloud Kiosk & Microsoft Store Published Print Agent",
+    heroBadge: "✨ Trusted Counter Print Kiosk • Microsoft Store Published Agent",
     heroTrustLine: "🛡️ Customer files are deleted automatically from the dashboard and database on your chosen schedule (1h, 4h, 12h, or 24h).",
-    heroTitle: "Transform Your Counter Into a Trusted Smart Printing Station",
-    heroDesc: "Built by RTS Digital Seva (RTS Reliable Technology Services) for genuine everyday shop reliability—with RTS Print Agent published on the Microsoft Store. Eliminate WhatsApp file transfers, USB pen drive risks, and crowded counter queues. Customers scan your counter QR code, upload documents, and pay directly into your UPI with 0% platform commission. Print jobs execute via Auto-Pilot Mode (prints automatically after payment is confirmed) or Manual Mode (prints after the shop approves each order).",
+    heroTitle: "Turn Your Print Counter Into a Fast, Trusted Smart Station! 🚀",
+    heroDesc: "Made by RTS Digital Seva (RTS Reliable Technology Services) for everyday shops—with RTS Print Agent published on the Microsoft Store. No more WhatsApp file hunting, pen-drive virus worries, or long counter lines. Customers scan your counter QR code, pick their print options, pay at your counter/UPI with 0% platform commission, and print via Auto-Pilot or Manual Approval.",
     applyNowBtn: "🚀 Activate Free Trial",
     viewPlansBtn: "💎 View Subscription Plans",
     privacyTitle: "🔒 Customer Privacy First",
-    privacyDesc: "Encrypted cloud transmission with scheduled auto-deletion. Files are removed from the dashboard and database after 1h, 4h, 12h, or 24h.",
+    privacyDesc: "Encrypted file queue with automatic deletion after 1h, 4h, 12h, or 24h—so customer documents never stay around unnecessarily.",
     privacyLinkText: "Read Privacy Policy →",
-    upiTitle: "💸 Direct Bank UPI Settlement",
-    upiDesc: "Customer payments go 100% directly to your Google Pay, PhonePe, or Paytm UPI ID with 0% commission.",
+    upiTitle: "💸 0% Commission & Easy Counter Collection",
+    upiDesc: "Zero cut from RTS Smart Print. Shops can collect cash at counter, scan QR, or connect their own payment gateway.",
     safeTitle: "🪟 Microsoft Store Published Windows Agent",
-    safeDesc: "RTS Print Agent is published on the Microsoft Store by RTS Digital Seva and works with HP, Canon, Epson, and Brother printers.",
+    safeDesc: "RTS Print Agent is published on the Microsoft Store by RTS Digital Seva and works smoothly with HP, Canon, Epson, and Brother printers.",
     storageHeadline: "🛡️ Customer Privacy First. Scheduled Automatic File Deletion.",
-    storageSub: "A modern cloud print-queue architecture built for photocopy, DTP, and citizen service counters.",
-    storageP1Title: "☁️ Streamlined Cloud Queue",
-    storageP1Desc: "Uploaded documents are queued securely for counter printing and automatically removed from the dashboard and database on schedule.",
+    storageSub: "Built for busy photocopy shops, DTP centers, and citizen service counters across Kerala.",
+    storageP1Title: "☁️ Clean Cloud Print Queue",
+    storageP1Desc: "Customer PDFs and photos arrive neatly in your counter queue and are removed on your chosen timer.",
     storageP2Title: "⏰ You Control the Timer",
-    storageP2Desc: "Shop Admins can customize the file retention schedule. Choose exactly when files are deleted: 1 hour, 4 hours, 12 hours, or 24 hours.",
+    storageP2Desc: "Pick the exact auto-delete timer inside Shop Admin: 1 hour, 4 hours, 12 hours, or 24 hours.",
     storageP3Title: "🧹 Automatic Purge Engine",
-    storageP3Desc: "Once the timer ends, documents are removed from both the dashboard and database automatically.",
+    storageP3Desc: "Once your timer finishes, files are cleared automatically from the dashboard and database.",
     videoBadge: "🎬 Live Video Demo",
     videoTitle: "Watch How RTS Smart Print Works in Action",
     videoSub: "See how easily customers scan the counter QR code, upload files, and print at your shop.",
@@ -244,19 +244,19 @@ const TEXTS = {
     contactSupportBtn: "📩 Contact RTS Support"
   },
   ml: {
-    heroBadge: "✨ വിശ്വസനീയ ക്ലൗഡ് കിയോസ്ക് & Microsoft Store-ൽ പ്രസിദ്ധീകരിച്ച Print Agent",
+    heroBadge: "✨ വിശ്വസനീയ കൗണ്ടർ പ്രിന്റ് കിയോസ്ക് • Microsoft Store-ൽ ലഭ്യമായ Agent",
     heroTrustLine: "🛡️ ഉപഭോക്താക്കളുടെ ഫയലുകൾ കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയത്ത് (1h, 4h, 12h, 24h) dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.",
-    heroTitle: "നിങ്ങളുടെ കൗണ്ടർ ഇനി ഒരു വിശ്വസനീയ സ്മാർട്ട് പ്രിന്റിംഗ് സ്റ്റേഷനാക്കാം! 🌟",
-    heroDesc: "RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ചെടുത്ത വിശ്വസനീയ സംവിധാനം—RTS Print Agent ഇപ്പോൾ Microsoft Store-ലും ലഭ്യമാണ്. കടകളിലെ നീണ്ട ക്യൂ, പെൻഡ്രൈവ് കുത്തൽ, വാട്സാപ്പിൽ ഫയലുകൾ ചോദിച്ചു വാങ്ങൽ എന്നിവ ഒഴിവാക്കൂ. കസ്റ്റമർ കൗണ്ടറിലെ ക്യുആർ കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ പണം 0% കമ്മീഷനിൽ നേരിട്ട് നിങ്ങളുടെ UPI-ലേക്ക് എത്തുന്നു. Auto-Pilot Mode വഴി പേയ്‌മെന്റ് കൺഫേം ആയ ഉടൻ തനിയെ പ്രിന്റ് ആകുന്നു, അല്ലെങ്കിൽ Manual Mode വഴി കടയുടമ അപ്രൂവ് ചെയ്ത ശേഷം പ്രിന്റ് ചെയ്യുന്നു.",
+    heroTitle: "നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി ഒരു വിശ്വസനീയ സ്മാർട്ട് സ്റ്റേഷനാക്കാം! 🚀",
+    heroDesc: "സാധാരണ കടകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കും എളുപ്പത്തിൽ ഉപയോഗിക്കാനായി RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ച സംവിധാനം—RTS Print Agent ഇപ്പോൾ Microsoft Store-ലും ലഭ്യമാണ്. വാട്സാപ്പിൽ ഫയലുകൾ തേടലും പെൻഡ്രൈവ് പ്രശ്നങ്ങളും ക്യൂവും ഒഴിവാക്കാം. കസ്റ്റമർ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ 0% കമ്മീഷനിൽ Auto-Pilot Mode അല്ലെങ്കിൽ Manual Approval വഴി പ്രിന്റ് ചെയ്യാം.",
     applyNowBtn: "🚀 സൗജന്യ ട്രയൽ ആരംഭിക്കൂ",
     viewPlansBtn: "💎 പ്ലാനുകൾ കാണുക",
     privacyTitle: "🔒 Customer Privacy First",
-    privacyDesc: "പ്രിന്റിംഗിന് ശേഷം നിശ്ചിത സമയത്തിനുള്ളിൽ (1h, 4h, 12h, 24h) ഫയലുകൾ dashboard-ൽ നിന്നും database-ൽ നിന്നും നീക്കം ചെയ്യപ്പെടും.",
+    privacyDesc: "1h, 4h, 12h, അല്ലെങ്കിൽ 24h സമയത്തിനുള്ളിൽ ഫയലുകൾ dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടുന്നു.",
     privacyLinkText: "പ്രൈവസി പോളിസി കാണുക →",
-    upiTitle: "💸 നേരിട്ടുള്ള UPI പേയ്‌മെന്റ് (0% കമ്മീഷൻ)",
-    upiDesc: "പണം ഇടനിലക്കാരില്ലാതെ നിങ്ങളുടെ Google Pay, PhonePe, Paytm എന്നിവയിലേക്ക് നേരിട്ടെത്തുന്നു. 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷൻ.",
+    upiTitle: "💸 0% കമ്മീഷൻ & എളുപ്പമുള്ള കളക്ഷൻ",
+    upiDesc: "RTS Smart Print-ന് യാതൊരു കമ്മീഷനും ഇല്ല. കൗണ്ടറിൽ ക്യാഷ് ആയോ, QR സ്കാൻ വഴിയോ, സ്വന്തം പേയ്‌മെന്റ് ഗേറ്റ്‌വേ വഴിയോ പണം സ്വീകരിക്കാം.",
     safeTitle: "🪟 Microsoft Store-ൽ പ്രസിദ്ധീകരിച്ച Agent",
-    safeDesc: "RTS Digital Seva പ്രസിദ്ധീകരിച്ച RTS Print Agent വിൻഡോസ് കമ്പ്യൂട്ടറുകളിലും HP, Canon, Epson, Brother പ്രിന്ററുകളിലും സുരക്ഷിതമായി പ്രവർത്തിക്കുന്നു.",
+    safeDesc: "RTS Digital Seva പ്രസിദ്ധീകരിച്ച RTS Print Agent വിൻഡോസ് PC-കളിലും HP, Canon, Epson, Brother പ്രിന്ററുകളിലും സുരക്ഷിതമായി പ്രവർത്തിക്കുന്നു.",
     storageHeadline: "🛡️ Customer Privacy First. നിശ്ചിത സമയത്ത് സ്വയം ഡിലീറ്റ് ആകുന്ന ഫയലുകൾ.",
     storageSub: "ഫോട്ടോകോപ്പി, DTP, ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കായുള്ള സുരക്ഷിത ക്ലൗഡ് പ്രിന്റ് ക്യൂ സംവിധാനം.",
     storageP1Title: "☁️ ക്ലൗഡ് പ്രിന്റ് ക്യൂ",
@@ -1307,7 +1307,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </div>
             <div className="bg-cyan-950/30 border border-cyan-500/20 rounded-2xl py-2.5 px-2">
               <p className="text-lg sm:text-2xl font-black text-cyan-300 font-mono">100% ⚡</p>
-              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Direct UPI</p>
+              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Direct Settlement</p>
             </div>
             <div className="bg-amber-950/30 border border-amber-500/20 rounded-2xl py-2.5 px-2">
               <p className="text-lg sm:text-2xl font-black text-amber-300 font-mono">1h–24h 🧹</p>
@@ -1367,7 +1367,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 🖨️ RTS Print Agent for Windows PCs
               </h3>
               <p className="text-xs sm:text-sm text-slate-300">
-                Published by <strong>RTS Digital Seva</strong> on the Microsoft Store—connecting your shop counter directly to local USB &amp; Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting[cite: 3, 4].
+                Published by <strong>RTS Digital Seva</strong> on the Microsoft Store—connecting your shop counter directly to local USB &amp; Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting.
               </p>
             </div>
 
@@ -1503,7 +1503,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                   <QrCode className="w-3.5 h-3.5 text-emerald-400" /> 🪧 Print Standee
                 </span>
                 <span className="bg-cyan-950/60 border border-cyan-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
-                  <CreditCard className="w-3.5 h-3.5 text-cyan-300" /> 💳 Direct UPI
+                  <CreditCard className="w-3.5 h-3.5 text-cyan-300" /> 💳 Easy Counter / Gateway
                 </span>
                 <span className="bg-amber-950/60 border border-amber-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
                   <Printer className="w-3.5 h-3.5 text-amber-300" /> 🤖 Auto-Pilot Mode
@@ -1582,12 +1582,12 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 {lang === 'en' ? "💳 Step 3 • Dynamic Page Rate" : "💳 ഘട്ടം 3 • Dynamic Page Rate"}
               </span>
               <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Direct UPI or Cash Choice" : "തുകയും പേയ്‌മെന്റും"}
+                {lang === 'en' ? "Counter Cash or Gateway Choice" : "തുകയും പേയ്‌മെന്റും"}
               </h4>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
                 {lang === 'en' 
-                  ? "Amount is calculated via your Dynamic Page Rate. Customer pays via Direct UPI (0% commission) or cash at counter."
-                  : "നിരക്കുകൾ അനുസരിച്ച് തുക കാണിക്കുന്നു. 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴിയോ കൗണ്ടറിൽ പണമായോ നൽകാം."}
+                  ? "Amount is calculated via your Dynamic Page Rate with 0% platform commission—collected via Cash at Counter or your configured gateway."
+                  : "നിരക്കുകൾ അനുസരിച്ച് തുക കാണിക്കുന്നു. 0% കമ്മീഷനിൽ കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പണമടയ്ക്കാം."}
               </p>
             </div>
 
@@ -1640,7 +1640,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </li>
             <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-cyan-950/20 p-3.5 rounded-xl border border-cyan-500/20">
               <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" /> 
-              <span>⚙️ <strong>Counter Configuration:</strong> Manage shop name, UPI ID, printer selection, and PIN.</span>
+              <span>⚙️ <strong>Counter Configuration:</strong> Manage shop name, printer selection, payment mode, and PIN.</span>
             </li>
             <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-amber-950/20 p-3.5 rounded-xl border border-amber-500/20">
               <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" /> 
@@ -1648,7 +1648,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </li>
             <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-indigo-950/20 p-3.5 rounded-xl border border-indigo-500/20">
               <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0 mt-0.5" /> 
-              <span>📋 <strong>Live Print Queue:</strong> Real-time incoming order management with 0% commission UPI/Cash.</span>
+              <span>📋 <strong>Live Print Queue:</strong> Real-time incoming order management with 0% commission.</span>
             </li>
             <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-teal-950/20 p-3.5 rounded-xl border border-teal-500/20">
               <CheckCircle2 className="w-4 h-4 text-teal-300 shrink-0 mt-0.5" /> 
@@ -1729,7 +1729,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                           <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Counter Configuration & Print Standee</li>
                           <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Live Print Queue & Dynamic Page Rate</li>
                           <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Auto-Pilot Mode & Manual Mode</li>
-                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 0% Commission Direct UPI & Cash Support</li>
+                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 0% Commission Counter & Gateway Support</li>
                           <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Scheduled File Deletion (1h, 4h, 12h, 24h)</li>
                         </>
                       )}
@@ -1785,7 +1785,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Counter Configuration & Print Standee</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Live Print Queue & Dynamic Page Rate</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Auto-Pilot Mode & Manual Mode</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 0% Commission Direct UPI & Cash Support</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 0% Commission Counter & Gateway Support</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Scheduled File Deletion (1h, 4h, 12h, 24h)</li>
                 </ul>
               </div>
@@ -2333,7 +2333,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <p><strong>Publisher / Company:</strong> RTS Digital Seva (RTS Reliable Technology Services)</p>
                 <p><strong>Location:</strong> Cheruthazham, Kannur, Kerala, India</p>
                 <p>
-                  <strong>What RTS Smart Print &amp; RTS Print Agent Do:</strong> RTS Smart Print (web kiosk and shop counter console) and RTS Print Agent (Windows desktop print spooler published on the Microsoft Store), operated by RTS Digital Seva (RTS Reliable Technology Services), enable print shops and service centers to receive QR-submitted documents, collect direct UPI or counter payments with 0% commission, and print automatically via Auto-Pilot Mode or after approval in Manual Mode[cite: 3, 4].
+                  <strong>What RTS Smart Print &amp; RTS Print Agent Do:</strong> RTS Smart Print (web kiosk and shop counter console) and RTS Print Agent (Windows desktop print spooler published on the Microsoft Store), operated by RTS Digital Seva (RTS Reliable Technology Services), enable print shops and service centers to receive QR-submitted documents, collect counter or gateway payments with 0% platform commission, and print automatically via Auto-Pilot Mode or after approval in Manual Mode.
                 </p>
                 <p>
                   <strong>Related Service:</strong> RTS Digital Seva (https://rtsdigitalseva.online/) is an online citizen services portal in Kerala, also operated by RTS Digital Seva (RTS Reliable Technology Services).
@@ -2367,7 +2367,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               <div className="space-y-3 leading-relaxed">
                 <p><strong>Publisher &amp; Operator:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.</p>
                 <p><strong>Licence &amp; Pricing:</strong> Subscribing shops receive access to the Counter Configuration dashboard, QR Print Standee, and RTS Print Agent for Windows. Subscription plans are billed in Indian Rupees (₹).</p>
-                <p><strong>Direct UPI Payments:</strong> Customer UPI payments go directly to the shop&apos;s configured UPI ID with 0% commission.</p>
+                <p><strong>Payment &amp; Settlement:</strong> RTS Smart Print charges 0% platform commission; shops collect payments at their counter or via their configured gateway.</p>
               </div>
             )}
 

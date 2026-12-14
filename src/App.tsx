@@ -13,10 +13,14 @@ export default function App() {
       <Route path="/super-admin" element={<SuperAdminPage />} />
       <Route path="/superadmin" element={<SuperAdminPage />} />
 
-      {/* 2. Root domain (https://rtsprint.online) opens your professional Business Landing Page */}
+      {/* 2. Root domain (https://www.rtsprint.online) & Trust Pages */}
       <Route path="/" element={<BusinessLandingPage />} />
       <Route path="/for-business" element={<BusinessLandingPage />} />
       <Route path="/privacy" element={<BusinessLandingPage initialModal="privacy" />} />
+      <Route path="/terms" element={<BusinessLandingPage initialModal="terms" />} />
+      <Route path="/refund" element={<BusinessLandingPage initialModal="refund" />} />
+      <Route path="/about" element={<BusinessLandingPage initialModal="about" />} />
+      <Route path="/contact" element={<BusinessLandingPage initialModal="contact" />} />
 
       {/* 3. Public Customer Kiosks */}
       <Route path="/shop/:shopSlug" element={<KioskPage />} />

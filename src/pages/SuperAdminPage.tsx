@@ -291,8 +291,10 @@ export const SuperAdminPage: React.FC = () => {
   const [savingReviewsSettings, setSavingReviewsSettings] = useState(false);
 
   const [editingShop, setEditingShop] = useState<ShopTenant | null>(null);
+  const [vendorModalShop, setVendorModalShop] = useState<ShopTenant | null>(null);
   const [isCustomPrinterModal, setIsCustomPrinterModal] = useState(false);
   const [modalSaving, setModalSaving] = useState(false);
+  const [vendorModalSaving, setVendorModalSaving] = useState(false);
   const [uploadingModalVendorDocs, setUploadingModalVendorDocs] = useState(false);
   const [approvingInquiryId, setApprovingInquiryId] = useState<string | null>(null);
 
@@ -570,27 +572,56 @@ export const SuperAdminPage: React.FC = () => {
     }
   };
 
+  const uploadVendorDocsToStorage = async (
+    targetShopId: string,
+    existingDocs: string[],
+    fileList: FileList
+  ): Promise<string[]> => {
+    const updatedDocs = [...existingDocs];
+    for (const file of Array.from(fileList)) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`File "${file.name}" exceeds 5 MB limit and was skipped.`);
+        continue;
+      }
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `${targetShopId}/${Date.now()}_${safeName}`;
+      const { error: upErr } = await supabase.storage
+        .from('vendor-kyc-docs')
+        .upload(storagePath, file, { upsert: true });
+      if (upErr) throw upErr;
+      updatedDocs.push(storagePath);
+    }
+    return updatedDocs;
+  };
+
   const handleModalUploadVendorDocs = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!editingShop || !e.target.files || e.target.files.length === 0) return;
-    const files = Array.from(e.target.files);
     setUploadingModalVendorDocs(true);
-
     try {
-      const currentDocs = Array.isArray(editingShop.vendor_doc_urls) ? [...editingShop.vendor_doc_urls] : [];
-      for (const file of files) {
-        if (file.size > 5 * 1024 * 1024) {
-          alert(`File "${file.name}" exceeds 5 MB limit and was skipped.`);
-          continue;
-        }
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `${editingShop.id}/${Date.now()}_${safeName}`;
-        const { error: upErr } = await supabase.storage
-          .from('vendor-kyc-docs')
-          .upload(storagePath, file, { upsert: true });
-        if (upErr) throw upErr;
-        currentDocs.push(storagePath);
-      }
-      setEditingShop({ ...editingShop, vendor_doc_urls: currentDocs });
+      const nextDocs = await uploadVendorDocsToStorage(
+        editingShop.id,
+        Array.isArray(editingShop.vendor_doc_urls) ? editingShop.vendor_doc_urls : [],
+        e.target.files
+      );
+      setEditingShop({ ...editingShop, vendor_doc_urls: nextDocs });
+    } catch (err: any) {
+      alert('Document upload failed: ' + (err?.message || 'Check storage bucket'));
+    } finally {
+      setUploadingModalVendorDocs(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleVendorWindowUploadDocs = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!vendorModalShop || !e.target.files || e.target.files.length === 0) return;
+    setUploadingModalVendorDocs(true);
+    try {
+      const nextDocs = await uploadVendorDocsToStorage(
+        vendorModalShop.id,
+        Array.isArray(vendorModalShop.vendor_doc_urls) ? vendorModalShop.vendor_doc_urls : [],
+        e.target.files
+      );
+      setVendorModalShop({ ...vendorModalShop, vendor_doc_urls: nextDocs });
     } catch (err: any) {
       alert('Document upload failed: ' + (err?.message || 'Check storage bucket'));
     } finally {
@@ -603,6 +634,12 @@ export const SuperAdminPage: React.FC = () => {
     if (!editingShop) return;
     const remaining = (editingShop.vendor_doc_urls || []).filter((item) => item !== docPath);
     setEditingShop({ ...editingShop, vendor_doc_urls: remaining });
+  };
+
+  const handleRemoveVendorWindowDoc = (docPath: string) => {
+    if (!vendorModalShop) return;
+    const remaining = (vendorModalShop.vendor_doc_urls || []).filter((item) => item !== docPath);
+    setVendorModalShop({ ...vendorModalShop, vendor_doc_urls: remaining });
   };
 
   const handleResetVendorKycInModal = () => {
@@ -619,6 +656,118 @@ export const SuperAdminPage: React.FC = () => {
       split_commission_percent: 0,
       split_fixed_fee: 0
     });
+  };
+
+  const handleDeleteVendorWindowKyc = async () => {
+    if (!vendorModalShop) return;
+    if (!window.confirm(`Delete/reset Cashfree Easy Split vendor details for "${vendorModalShop.name}"?`)) return;
+    setVendorModalSaving(true);
+    try {
+      if (Array.isArray(vendorModalShop.vendor_doc_urls) && vendorModalShop.vendor_doc_urls.length > 0) {
+        await supabase.storage.from('vendor-kyc-docs').remove(vendorModalShop.vendor_doc_urls);
+      }
+
+      const { error } = await supabase
+        .from('shops')
+        .update({
+          split_vendor_status: 'none',
+          cashfree_vendor_id: null,
+          split_payment_enabled: false,
+          vendor_doc_urls: [],
+          vendor_policy_accepted: false,
+          vendor_policy_accepted_at: null,
+          split_commission_percent: 0,
+          split_fixed_fee: 0
+        })
+        .eq('id', vendorModalShop.id);
+
+      if (error) throw error;
+      setVendorModalShop(null);
+      await fetchAllData();
+      alert('✅ Vendor KYC details & split mode deleted/reset.');
+    } catch (err: any) {
+      alert('Failed to delete vendor KYC: ' + (err?.message || 'Error'));
+    } finally {
+      setVendorModalSaving(false);
+    }
+  };
+
+  const handleSaveVendorWindow = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vendorModalShop) return;
+
+    const cleanStatus = vendorModalShop.split_vendor_status || 'none';
+    const cleanVendorId = (vendorModalShop.cashfree_vendor_id || '').trim();
+
+    if (cleanStatus === 'approved' && !cleanVendorId) {
+      alert('Please enter the Cashfree Vendor ID before setting status to Approved.');
+      return;
+    }
+
+    setVendorModalSaving(true);
+    try {
+      const originalShop = shops.find((s) => s.id === vendorModalShop.id);
+      const previousStatus = originalShop?.split_vendor_status || 'none';
+      const isSplitActive =
+        cleanStatus === 'approved' &&
+        Boolean(cleanVendorId) &&
+        Boolean(vendorModalShop.split_payment_enabled);
+
+      const { error } = await supabase
+        .from('shops')
+        .update({
+          split_vendor_status: cleanStatus,
+          cashfree_vendor_id: cleanVendorId || null,
+          split_payment_enabled: cleanStatus === 'approved' && Boolean(cleanVendorId) ? Boolean(vendorModalShop.split_payment_enabled) : false,
+          gateway_enabled: isSplitActive ? false : Boolean(originalShop?.gateway_enabled),
+          vendor_business_type: vendorModalShop.vendor_business_type || null,
+          vendor_pan: vendorModalShop.vendor_pan?.toUpperCase().trim() || null,
+          vendor_gstin: vendorModalShop.vendor_gstin?.toUpperCase().trim() || null,
+          vendor_settlement_method: vendorModalShop.vendor_settlement_method || 'bank',
+          bank_account_name: vendorModalShop.bank_account_name?.trim() || null,
+          bank_account_number: vendorModalShop.bank_account_number?.trim() || null,
+          bank_ifsc: vendorModalShop.bank_ifsc?.toUpperCase().trim() || null,
+          upi_id: vendorModalShop.upi_id?.trim() || null,
+          vendor_doc_urls: Array.isArray(vendorModalShop.vendor_doc_urls) ? vendorModalShop.vendor_doc_urls : [],
+          vendor_policy_accepted: Boolean(vendorModalShop.vendor_policy_accepted),
+          vendor_policy_accepted_at: vendorModalShop.vendor_policy_accepted
+            ? (vendorModalShop.vendor_policy_accepted_at || new Date().toISOString())
+            : null,
+          split_commission_percent: Math.max(0, Number(vendorModalShop.split_commission_percent ?? 0)),
+          split_fixed_fee: Math.max(0, Number(vendorModalShop.split_fixed_fee ?? 0))
+        })
+        .eq('id', vendorModalShop.id);
+
+      if (error) throw error;
+
+      if (
+        cleanStatus === 'approved' &&
+        cleanVendorId &&
+        previousStatus !== 'approved' &&
+        vendorModalShop.owner_email
+      ) {
+        fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'vendor_approved',
+            email: vendorModalShop.owner_email.trim(),
+            shopName: vendorModalShop.name,
+            slug: vendorModalShop.slug,
+            vendorId: cleanVendorId
+          })
+        });
+      }
+
+      setVendorModalShop(null);
+      await fetchAllData();
+      alert('✅ Vendor settings saved & synced to shop!');
+    } catch (err: any) {
+      alert('Failed to save vendor settings: ' + (err?.message || 'Error'));
+    } finally {
+      setVendorModalSaving(false);
+    }
   };
 
   const handleSelectCustomerChat = async (chat: SupportChatSession) => {
@@ -868,6 +1017,28 @@ export const SuperAdminPage: React.FC = () => {
       direct_link_until: shop.direct_link_until ?? null,
       max_pages_per_session: shop.max_pages_per_session ?? 50,
       max_copies_per_session: shop.max_copies_per_session ?? 10
+    });
+  };
+
+  const openVendorWindow = (shop: ShopTenant) => {
+    setVendorModalShop({
+      ...shop,
+      split_vendor_status: shop.split_vendor_status ?? 'pending',
+      cashfree_vendor_id: shop.cashfree_vendor_id ?? '',
+      split_payment_enabled: Boolean(shop.split_payment_enabled),
+      vendor_business_type: shop.vendor_business_type ?? 'Individual / Sole Proprietorship',
+      vendor_pan: shop.vendor_pan ?? '',
+      vendor_gstin: shop.vendor_gstin ?? '',
+      vendor_settlement_method: shop.vendor_settlement_method ?? 'bank',
+      bank_account_name: shop.bank_account_name ?? '',
+      bank_account_number: shop.bank_account_number ?? '',
+      bank_ifsc: shop.bank_ifsc ?? '',
+      upi_id: shop.upi_id ?? '',
+      vendor_doc_urls: Array.isArray(shop.vendor_doc_urls) ? shop.vendor_doc_urls : [],
+      vendor_policy_accepted: Boolean(shop.vendor_policy_accepted),
+      vendor_policy_accepted_at: shop.vendor_policy_accepted_at ?? null,
+      split_commission_percent: Number(shop.split_commission_percent ?? 0),
+      split_fixed_fee: Number(shop.split_fixed_fee ?? 0)
     });
   };
 
@@ -1126,7 +1297,8 @@ export const SuperAdminPage: React.FC = () => {
 
     setModalSaving(true);
     try {
-      const previousVendorStatus = shop?.split_vendor_status || 'none';
+      const originalShop = shops.find((s) => s.id === editingShop.id);
+      const previousVendorStatus = originalShop?.split_vendor_status || 'none';
       const cleanPairingCode = (editingShop.pairing_code || '').trim();
       const isNowActive = editingShop.subscription_status !== 'suspended';
       const allowDuplex = Boolean(editingShop.plan_duplex_allowed ?? true);
@@ -1403,9 +1575,16 @@ export const SuperAdminPage: React.FC = () => {
                 PROD
               </span>
               {pendingVendorApprovals > 0 && (
-                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-teal-400 text-slate-950">
-                  🏦 {pendingVendorApprovals} Split Vendor{pendingVendorApprovals > 1 ? 's' : ''} Pending
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstPending = shops.find((s) => s.split_vendor_status === 'pending');
+                    if (firstPending) openVendorWindow(firstPending);
+                  }}
+                  className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-teal-400 hover:bg-teal-300 text-slate-950 transition"
+                >
+                  🏦 {pendingVendorApprovals} Split Vendor{pendingVendorApprovals > 1 ? 's' : ''} Pending →
+                </button>
               )}
               {pendingUnlockRequests > 0 && (
                 <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 animate-pulse">
@@ -2110,14 +2289,22 @@ export const SuperAdminPage: React.FC = () => {
                             <span className="text-[11px] font-mono text-emerald-400">/shop/{shop.slug}</span>
                             <span className="text-[10px] text-slate-500 block font-mono">ID: {shop.admin_username || shop.slug}</span>
                             {vendorStatus === 'pending' && (
-                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-amber-500 text-slate-950 px-2 py-0.5 rounded-md">
-                                🏦 Split KYC Pending
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openVendorWindow(shop)}
+                                className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-amber-500 hover:bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md transition"
+                              >
+                                🏦 Split KYC Pending (Verify)
+                              </button>
                             )}
                             {vendorStatus === 'approved' && (
-                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                              <button
+                                type="button"
+                                onClick={() => openVendorWindow(shop)}
+                                className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md transition"
+                              >
                                 ✅ Vendor: {shop.cashfree_vendor_id || 'Linked'}
-                              </span>
+                              </button>
                             )}
                             {shop.qr_only_enabled && (
                               <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-md">
@@ -2213,6 +2400,20 @@ export const SuperAdminPage: React.FC = () => {
 
                           <td className="py-3.5 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openVendorWindow(shop)}
+                                className={`px-2.5 py-1.5 rounded-xl font-bold text-[10px] transition flex items-center gap-1 ${
+                                  vendorStatus === 'pending'
+                                    ? 'bg-teal-500 hover:bg-teal-400 text-slate-950 font-black shadow'
+                                    : 'bg-teal-950/70 hover:bg-teal-900 border border-teal-700/60 text-teal-300'
+                                }`}
+                                title="Vendor Onboarding & Split Window"
+                              >
+                                <Building2 className="w-3.5 h-3.5" />
+                                <span>Vendor</span>
+                              </button>
+
                               {isSuspended ? (
                                 <button
                                   type="button"
@@ -2962,6 +3163,254 @@ export const SuperAdminPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* DEDICATED CASHFREE EASY SPLIT VENDOR WINDOW */}
+      {vendorModalShop && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-slate-900 border-2 border-teal-500/50 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8 max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-start gap-2 pb-3 border-b border-slate-800">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-teal-400 block">
+                  🏦 Cashfree Easy Split Vendor Console
+                </span>
+                <h3 className="text-base font-black text-white mt-0.5">
+                  {vendorModalShop.name}{' '}
+                  <span className="font-mono text-xs text-amber-400">({vendorModalShop.pairing_code})</span>
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Review submitted details, link Cashfree Vendor ID, activate/pause split mode, edit or delete KYC.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVendorModalShop(null)}
+                className="text-slate-400 hover:text-white text-lg font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveVendorWindow} className="space-y-3.5 text-xs">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1 text-[11px] text-slate-300">
+                <div>
+                  <strong>Owner Contact:</strong> {vendorModalShop.phone || 'N/A'} • {vendorModalShop.owner_email || 'N/A'}
+                </div>
+                <div>
+                  <strong>Business Type:</strong> {vendorModalShop.vendor_business_type || 'N/A'} •{' '}
+                  <strong>Payout Mode:</strong> {(vendorModalShop.vendor_settlement_method || 'bank').toUpperCase()}
+                </div>
+                <div>
+                  <strong>Bank / UPI Info:</strong>{' '}
+                  {vendorModalShop.vendor_settlement_method === 'upi'
+                    ? (vendorModalShop.upi_id || 'No UPI ID')
+                    : `${vendorModalShop.bank_account_name || '---'} • A/C: ${vendorModalShop.bank_account_number || '---'} • IFSC: ${vendorModalShop.bank_ifsc || '---'}`}
+                </div>
+                {(vendorModalShop.vendor_pan || vendorModalShop.vendor_gstin) && (
+                  <div>
+                    {vendorModalShop.vendor_pan && <span><strong>PAN:</strong> {vendorModalShop.vendor_pan} </span>}
+                    {vendorModalShop.vendor_gstin && <span>• <strong>GSTIN:</strong> {vendorModalShop.vendor_gstin}</span>}
+                  </div>
+                )}
+                <div className="pt-1 border-t border-slate-800/80 flex items-center justify-between">
+                  <span>
+                    <strong>Policy Consent:</strong>{' '}
+                    {vendorModalShop.vendor_policy_accepted ? 'Accepted' : 'Not Accepted'}
+                  </span>
+                  {vendorModalShop.vendor_policy_accepted_at && (
+                    <span className="font-mono text-[10px] text-emerald-400">
+                      {new Date(vendorModalShop.vendor_policy_accepted_at).toLocaleString('en-IN')}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Vendor Verification Status</label>
+                  <select
+                    value={vendorModalShop.split_vendor_status || 'none'}
+                    onChange={(e) => {
+                      const st = e.target.value;
+                      setVendorModalShop({
+                        ...vendorModalShop,
+                        split_vendor_status: st,
+                        split_payment_enabled:
+                          st === 'approved' ? (vendorModalShop.split_payment_enabled ?? true) : false
+                      });
+                    }}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none"
+                  >
+                    <option value="none">Not Applied</option>
+                    <option value="pending">Pending Verification</option>
+                    <option value="approved">Approved / Verified</option>
+                    <option value="rejected">Rejected / Needs Correction</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-teal-300 font-bold mb-1">Cashfree Vendor ID *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. VENDOR_481076"
+                    value={vendorModalShop.cashfree_vendor_id || ''}
+                    onChange={(e) =>
+                      setVendorModalShop({ ...vendorModalShop, cashfree_vendor_id: e.target.value.trim() })
+                    }
+                    className="w-full bg-slate-950 border border-teal-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono font-bold outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-slate-950 border border-teal-500/30 rounded-xl px-3.5 py-2.5">
+                <div>
+                  <span className="font-bold text-white block text-xs">Easy Split Checkout on Customer Kiosk</span>
+                  <span className="text-[10px] text-slate-400">
+                    Requires status Approved + valid Cashfree Vendor ID
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={
+                    vendorModalShop.split_vendor_status !== 'approved' ||
+                    !(vendorModalShop.cashfree_vendor_id || '').trim()
+                  }
+                  onClick={() =>
+                    setVendorModalShop({
+                      ...vendorModalShop,
+                      split_payment_enabled: !vendorModalShop.split_payment_enabled
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition ${
+                    vendorModalShop.split_vendor_status !== 'approved' ||
+                    !(vendorModalShop.cashfree_vendor_id || '').trim()
+                      ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      : vendorModalShop.split_payment_enabled
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-slate-800 text-slate-200 border border-slate-700'
+                  }`}
+                >
+                  {vendorModalShop.split_payment_enabled ? 'ACTIVE (ON)' : 'PAUSED (OFF)'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Platform Commission (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    max={100}
+                    value={vendorModalShop.split_commission_percent ?? 0}
+                    onChange={(e) =>
+                      setVendorModalShop({
+                        ...vendorModalShop,
+                        split_commission_percent: Number(e.target.value)
+                      })
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Fixed Platform Fee (₹)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0}
+                    value={vendorModalShop.split_fixed_fee ?? 0}
+                    onChange={(e) =>
+                      setVendorModalShop({
+                        ...vendorModalShop,
+                        split_fixed_fee: Number(e.target.value)
+                      })
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-slate-400">Uploaded KYC / Bank Documents:</span>
+                  <label className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition">
+                    <Plus className="w-3 h-3" />
+                    <span>{uploadingModalVendorDocs ? 'Uploading...' : 'Add Doc'}</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      disabled={uploadingModalVendorDocs}
+                      onChange={handleVendorWindowUploadDocs}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {Array.isArray(vendorModalShop.vendor_doc_urls) && vendorModalShop.vendor_doc_urls.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {vendorModalShop.vendor_doc_urls.map((docPath, idx) => (
+                      <div
+                        key={docPath}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 border border-teal-500/30 text-[10px] font-bold text-teal-300"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleOpenVendorDoc(docPath)}
+                          className="hover:underline inline-flex items-center gap-1"
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>{docPath.split('/').pop() || `Doc ${idx + 1}`}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveVendorWindowDoc(docPath)}
+                          className="text-rose-400 hover:text-rose-200 font-black ml-1"
+                          title="Remove Document"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[10px] text-slate-500">No documents attached.</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  disabled={vendorModalSaving}
+                  onClick={handleDeleteVendorWindowKyc}
+                  className="px-3 py-2.5 bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 font-bold rounded-xl text-xs transition inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Vendor KYC</span>
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setVendorModalShop(null)}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={vendorModalSaving}
+                    className="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-black rounded-xl text-xs shadow transition inline-flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{vendorModalSaving ? 'Saving...' : 'Save & Activate Vendor'}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {editingShop && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">

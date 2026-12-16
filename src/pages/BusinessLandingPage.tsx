@@ -29,7 +29,6 @@ import {
   Star,
   MessageSquare,
   ExternalLink,
-  Award,
   HelpCircle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -1265,7 +1264,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           line-height: 1.7 !important;
           letter-spacing: 0.2px;
         }
-        h2.font-malayalam, h3.font-malayalam {
+        h1.font-malayalam, h2.font-malayalam, h3.font-malayalam {
           line-height: 1.4 !important;
           letter-spacing: -0.5px;
         }
@@ -1278,7 +1277,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             ⚡
           </div>
           <div>
-            <h1 className="font-extrabold text-white text-sm sm:text-base leading-tight flex items-center gap-1.5 flex-wrap">
+            <span className="font-extrabold text-white text-sm sm:text-base leading-tight flex items-center gap-1.5 flex-wrap">
               <span>RTS Smart Print</span>
               <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-sans">
                 0% COMM
@@ -1287,7 +1286,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <MicrosoftStoreEmblem className="w-3 h-3" />
                 <span>Microsoft Store Agent</span>
               </span>
-            </h1>
+            </span>
             <p className="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-bold uppercase tracking-wider">
               RTS Digital Seva • RTS Reliable Technology Services
             </p>
@@ -1370,10 +1369,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </p>
           </div>
 
-          {/* Malayalam Heading with proper line-height class applied */}
-          <h2 className={`text-2xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-white via-emerald-100 to-cyan-200 bg-clip-text text-transparent tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
+          {/* Primary Page H1 with Malayalam line-height support */}
+          <h1 className={`text-2xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-white via-emerald-100 to-cyan-200 bg-clip-text text-transparent tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
             {t.heroTitle}
-          </h2>
+          </h1>
 
           {/* GEO Self-Contained Entity Definition */}
           <div className="max-w-2xl mx-auto bg-emerald-950/40 border border-emerald-500/25 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-emerald-100 font-medium">

@@ -19,7 +19,6 @@ import {
   Lock,
   KeyRound,
   ShieldCheck,
-  ExternalLink,
   EyeOff,
   Clock,
   Download,
@@ -83,6 +82,8 @@ interface ShopConfig {
   gateway_key_id?: string | null;
   gateway_key_secret?: string | null;
   split_payment_enabled?: boolean;
+  split_vendor_status?: string | null;
+  cashfree_vendor_id?: string | null;
   duplex_supported?: boolean;
   id_card_bw_price?: number | null;
   id_card_color_price?: number | null;
@@ -862,7 +863,6 @@ export default function KioskPage() {
         const { data: shopData } = await supabase.from('shops').select('*').eq('slug', activeSlug).single();
 
         if (shopData) {
-          // Auto-relock if a 30-minute temporary direct-link window expired
           if (
             !shopData.qr_only_enabled &&
             shopData.direct_link_until &&
@@ -923,7 +923,6 @@ export default function KioskPage() {
     let cancelled = false;
 
     async function establishOrVerifyScanSession() {
-      // 1. Fresh scan from QR URL (?scan=<token>)
       if (urlScanToken) {
         if (expectedStandeeToken && urlScanToken !== expectedStandeeToken) {
           if (!cancelled) {
@@ -963,7 +962,6 @@ export default function KioskPage() {
           })
         );
 
-        // Strip ?scan= from address bar so copying the URL won't leak the standee token
         try {
           window.history.replaceState({}, document.title, window.location.pathname);
         } catch {
@@ -978,7 +976,6 @@ export default function KioskPage() {
         return;
       }
 
-      // 2. Existing active session in sessionStorage
       try {
         const raw = sessionStorage.getItem(storageKey);
         if (!raw) {
@@ -1020,7 +1017,6 @@ export default function KioskPage() {
           return;
         }
 
-        // Verify against DB if scan_sessions table exists (catches Reset QR immediately)
         if (parsed.sessionToken) {
           try {
             const { data: dbSess, error: dbErr } = await supabase
@@ -1106,11 +1102,16 @@ export default function KioskPage() {
     };
   }, [shop]);
 
-  // Auto-verify Cashfree payment the instant the customer returns from Google Pay / PhonePe / Paytm
+  // Auto-verify Cashfree payment when customer returns from UPI app
   useEffect(() => {
     if (!pendingCashfreeOrderId || !shop || submittingOrder) return;
 
     let stopped = false;
+    const isSplitMode = Boolean(
+      shop.split_payment_enabled &&
+        shop.split_vendor_status === 'approved' &&
+        shop.cashfree_vendor_id
+    );
 
     const checkOnce = async () => {
       if (stopped || completingCashfreeRef.current) return;
@@ -1119,7 +1120,7 @@ export default function KioskPage() {
           'shop-gateway-checkout',
           {
             body: {
-              action: 'verify_order',
+              action: isSplitMode ? 'verify_easy_split_order' : 'verify_order',
               shopId: shop.id,
               orderId: pendingCashfreeOrderId
             }
@@ -1135,7 +1136,7 @@ export default function KioskPage() {
           setLaunchingGateway(false);
           setGatewayStatusHint(null);
           setShowCheckout(false);
-          await handleProceedOrder(paidId);
+          await handleProceedOrder(paidId, isSplitMode);
         }
       } catch {
         // Ignore transient network errors while switching back from UPI app
@@ -1965,24 +1966,39 @@ export default function KioskPage() {
       : (shop?.name || 'RTS Smart Print').trim();
   const formattedAmount = Number(totalAmount || 0).toFixed(2);
 
+  // Single Active Payment Channel Resolution:
+  // 1. Central Cashfree Easy Split (when verified & enabled by shop)
+  // 2. Individual Shop Gateway (when enabled & configured)
+  // 3. Shop Direct UPI QR (when require_payment=true without Easy Split or Own Gateway)
+  // 4. Cash at Counter (when require_payment=false)
+  const hasActiveEasySplit = Boolean(
+    shop?.split_payment_enabled &&
+      shop?.split_vendor_status === 'approved' &&
+      shop?.cashfree_vendor_id &&
+      shop.cashfree_vendor_id.trim() !== ''
+  );
+
   const hasActiveShopGateway = Boolean(
-    shop?.plan_self_pg_allowed !== false &&
+    !hasActiveEasySplit &&
+      shop?.plan_self_pg_allowed !== false &&
       shop?.gateway_enabled &&
       shop?.gateway_key_id &&
       shop.gateway_key_id.trim() !== ''
   );
-  const activeGatewayProvider = (shop?.gateway_provider || 'cashfree').toLowerCase();
+  const activeGatewayProvider = hasActiveEasySplit
+    ? 'cashfree'
+    : (shop?.gateway_provider || 'cashfree').toLowerCase();
   const isDuplexSupported =
     shop?.plan_duplex_allowed !== false && (shop?.duplex_supported ?? true);
   const isPinGateActive =
     shop?.plan_pin_gate_allowed !== false && Boolean(shop?.is_pin_protected);
 
-  const upiDeepLink = cleanUpiId
+  const upiQrPayload = cleanUpiId
     ? `upi://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(payeeName)}&am=${formattedAmount}&cu=INR`
     : '';
 
   const qrCodeImageUrl = cleanUpiId
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(upiDeepLink)}`
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(upiQrPayload)}`
     : '';
 
   const handleDownloadQrForGallery = async () => {
@@ -2006,10 +2022,9 @@ export default function KioskPage() {
     }
   };
 
-  const handleProceedOrder = async (verifiedGatewayPaymentId?: string) => {
+  const handleProceedOrder = async (verifiedGatewayPaymentId?: string, isSplitSettlement: boolean = false) => {
     if (!shop || items.length === 0) return;
 
-    // Enforce per-session page and copy caps
     const maxPagesLimit = Number(shop.max_pages_per_session || 50);
     const maxCopiesLimit = Number(shop.max_copies_per_session || 10);
     const maxCopiesInOrder = items.reduce((m, it) => Math.max(m, it.copies), 1);
@@ -2032,7 +2047,6 @@ export default function KioskPage() {
       return;
     }
 
-    // Re-check QR-Only session validity right before uploading
     const storageKey = `rts_kiosk_scan_session_${shop.id}`;
     if (shop.qr_only_enabled) {
       try {
@@ -2061,18 +2075,17 @@ export default function KioskPage() {
         .maybeSingle();
 
       const isAutoPilot = latestShop ? Boolean(latestShop.auto_print_enabled) : Boolean(shop.auto_print_enabled);
-      const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment);
+      const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment) && !isSplitSettlement;
       const isGatewayVerified = Boolean(verifiedGatewayPaymentId);
 
-      // Gateway-verified payments immediately mark order as paid so auto-print triggers right away
       const targetStatus = isGatewayVerified || isAutoPilot ? 'paid' : 'pending';
 
       const orderNumber = `RTS-${Math.floor(100000 + Math.random() * 900000)}`;
       const basePaymentRef = isGatewayVerified
-        ? `${activeGatewayProvider.toUpperCase()}_${verifiedGatewayPaymentId}`
+        ? `${isSplitSettlement ? 'SPLIT_CF' : activeGatewayProvider.toUpperCase()}_${verifiedGatewayPaymentId}`
         : isCashMode
         ? 'CASH_AT_COUNTER'
-        : utrNumber || 'UPI_SUBMITTED';
+        : utrNumber || 'UPI_QR_SUBMITTED';
       const finalPaymentRef =
         items.length > 1 ? `${basePaymentRef}_${orderNumber}` : basePaymentRef;
 
@@ -2206,7 +2219,6 @@ export default function KioskPage() {
       }
       setPendingCashfreeOrderId(null);
 
-      // Mark single-use scan session as consumed so it cannot be reused
       if (shop.qr_only_enabled) {
         try {
           const raw = sessionStorage.getItem(storageKey);
@@ -2240,12 +2252,14 @@ export default function KioskPage() {
             shop_id: shop.id,
             order_number: orderNumber,
             amount: Number(formattedAmount),
-            payment_mode: isGatewayVerified
+            payment_mode: isSplitSettlement
+              ? 'CASHFREE SPLIT'
+              : isGatewayVerified
               ? activeGatewayProvider.toUpperCase()
               : isCashMode
               ? 'CASH'
-              : 'UPI',
-            collection_type: 'DIRECT_SHOP',
+              : 'UPI QR',
+            collection_type: isSplitSettlement ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
             payment_ref: finalPaymentRef,
             status: targetStatus
           }
@@ -2263,7 +2277,7 @@ export default function KioskPage() {
     }
   };
 
-  const pollAndCompleteCashfreeOrder = async (cfOrderId: string) => {
+  const pollAndCompleteCashfreeOrder = async (cfOrderId: string, isSplit: boolean = false) => {
     if (!shop || completingCashfreeRef.current) return;
     setLaunchingGateway(true);
     try {
@@ -2276,7 +2290,7 @@ export default function KioskPage() {
           'shop-gateway-checkout',
           {
             body: {
-              action: 'verify_order',
+              action: isSplit ? 'verify_easy_split_order' : 'verify_order',
               shopId: shop.id,
               orderId: cfOrderId
             }
@@ -2303,18 +2317,90 @@ export default function KioskPage() {
         setPendingCashfreeOrderId(null);
         setGatewayStatusHint(null);
         setShowCheckout(false);
-        await handleProceedOrder(cfOrderId);
+        await handleProceedOrder(cfOrderId, isSplit);
       } else {
         setPendingCashfreeOrderId(cfOrderId);
         setGatewayStatusHint(
           lang === 'ml'
-            ? '⏳ പേയ്‌മെന്റ് പരിശോധിക്കുന്നു... Google Pay-യിൽ പണമടച്ചെങ്കിൽ "Check & Print Now" അമർത്തുക.'
-            : '⏳ Waiting for payment confirmation. If you already paid in Google Pay, tap "Check & Print Now".'
+            ? '⏳ പേയ്‌മെന്റ് പരിശോധിക്കുന്നു... പണമടച്ചെങ്കിൽ "Check & Print Now" അമർത്തുക.'
+            : '⏳ Waiting for payment confirmation. If you already paid, tap "Check & Print Now".'
         );
       }
     } catch (err: any) {
       setPendingCashfreeOrderId(cfOrderId);
       alert('Cashfree verification error: ' + (err?.message || String(err)));
+    } finally {
+      setLaunchingGateway(false);
+    }
+  };
+
+  // Central Cashfree Easy Split Checkout Handler
+  const handlePayWithEasySplit = async () => {
+    if (!shop || !hasActiveEasySplit || items.length === 0) return;
+    const numericAmt = Number(totalAmount || 0);
+    if (numericAmt <= 0) {
+      alert('Invalid order amount.');
+      return;
+    }
+
+    setLaunchingGateway(true);
+    try {
+      if (pendingCashfreeOrderId) {
+        await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, true);
+        return;
+      }
+
+      const sdkLoaded = await loadCashfreeScript();
+      if (!sdkLoaded || !(window as any).Cashfree) {
+        throw new Error('Failed to load Cashfree SDK.');
+      }
+
+      const { data: sessionData, error: fnError } = await supabase.functions.invoke(
+        'shop-gateway-checkout',
+        {
+          body: {
+            action: 'create_easy_split_order',
+            shopId: shop.id,
+            amount: numericAmt,
+            customerPhone: shop.phone || '',
+            customerName: shop.name
+          }
+        }
+      );
+
+      if (fnError || !sessionData?.paymentSessionId) {
+        throw new Error(
+          sessionData?.error ||
+            fnError?.message ||
+            'Could not start Cashfree Easy Split checkout.'
+        );
+      }
+
+      setPendingCashfreeOrderId(sessionData.orderId);
+      const cashfree = (window as any).Cashfree({
+        mode: sessionData.mode === 'production' ? 'production' : 'sandbox'
+      });
+
+      setLaunchingGateway(false);
+      setGatewayStatusHint(
+        lang === 'ml'
+          ? '📱 UPI / പേയ്‌മെന്റ് പൂർത്തിയാക്കിയ ശേഷം ഈ പേജിലേക്ക് മടങ്ങുക — പ്രിന്റ് തനിയെ തുടങ്ങും.'
+          : '📱 Complete payment and return here — printing will start automatically.'
+      );
+
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId: sessionData.paymentSessionId,
+        redirectTarget: '_modal'
+      });
+
+      if (checkoutResult?.error) {
+        await pollAndCompleteCashfreeOrder(sessionData.orderId, true);
+        return;
+      }
+
+      await pollAndCompleteCashfreeOrder(sessionData.orderId, true);
+    } catch (err: any) {
+      alert('Cashfree Easy Split error: ' + (err?.message || String(err)));
     } finally {
       setLaunchingGateway(false);
     }
@@ -2330,12 +2416,12 @@ export default function KioskPage() {
       return;
     }
 
-    // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account — No Split)
+    // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account)
     if (activeGatewayProvider.includes('cashfree')) {
       setLaunchingGateway(true);
       try {
         if (pendingCashfreeOrderId) {
-          await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId);
+          await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, false);
           return;
         }
 
@@ -2376,7 +2462,6 @@ export default function KioskPage() {
           mode: sessionData.mode === 'production' ? 'production' : 'sandbox'
         });
 
-        // Release spinner before modal opens so returning from Google Pay never hangs the UI
         setLaunchingGateway(false);
         setGatewayStatusHint(
           lang === 'ml'
@@ -2390,11 +2475,11 @@ export default function KioskPage() {
         });
 
         if (checkoutResult?.error) {
-          await pollAndCompleteCashfreeOrder(sessionData.orderId);
+          await pollAndCompleteCashfreeOrder(sessionData.orderId, false);
           return;
         }
 
-        await pollAndCompleteCashfreeOrder(sessionData.orderId);
+        await pollAndCompleteCashfreeOrder(sessionData.orderId, false);
       } catch (err: any) {
         alert('Cashfree checkout error: ' + (err?.message || String(err)));
       } finally {
@@ -2403,7 +2488,7 @@ export default function KioskPage() {
       return;
     }
 
-    // 2. RAZORPAY PAYMENT GATEWAY (Direct to Shopkeeper's Own Account — No Split)
+    // 2. RAZORPAY PAYMENT GATEWAY (Direct to Shopkeeper's Own Account)
     if (activeGatewayProvider.includes('razorpay')) {
       setLaunchingGateway(true);
       const loaded = await loadRazorpayScript();
@@ -2430,7 +2515,7 @@ export default function KioskPage() {
         handler: function (response: any) {
           const paymentId = response?.razorpay_payment_id || `RZP_${Date.now()}`;
           setShowCheckout(false);
-          handleProceedOrder(paymentId);
+          handleProceedOrder(paymentId, false);
         }
       };
 
@@ -2566,11 +2651,13 @@ export default function KioskPage() {
               </span>
               <span
                 className={`text-xs font-black px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm ${
-                  shop.require_payment ? 'bg-amber-300 text-slate-950' : 'bg-white text-emerald-900'
+                  shop.require_payment || hasActiveEasySplit ? 'bg-amber-300 text-slate-950' : 'bg-white text-emerald-900'
                 }`}
               >
-                {shop.require_payment ? <Smartphone className="w-3 h-3" /> : <Banknote className="w-3 h-3" />}
-                {shop.require_payment
+                {shop.require_payment || hasActiveEasySplit ? <Smartphone className="w-3 h-3" /> : <Banknote className="w-3 h-3" />}
+                {hasActiveEasySplit
+                  ? '⚡ Easy Split'
+                  : shop.require_payment
                   ? hasActiveShopGateway
                     ? `⚡ ${activeGatewayProvider.toUpperCase()}`
                     : `📱 ${t.onlineUpi}`
@@ -3039,7 +3126,9 @@ export default function KioskPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            if (!shop.require_payment) {
+                            if (hasActiveEasySplit) {
+                              handlePayWithEasySplit();
+                            } else if (!shop.require_payment) {
                               handleProceedOrder();
                             } else if (hasActiveShopGateway) {
                               handlePayWithShopGateway();
@@ -3054,7 +3143,9 @@ export default function KioskPage() {
                           {submittingOrder
                             ? '⏳ Sending to Printer...'
                             : launchingGateway
-                            ? `⏳ Opening ${activeGatewayProvider.toUpperCase()}...`
+                            ? '⏳ Opening Payment Checkout...'
+                            : hasActiveEasySplit
+                            ? `⚡ Pay ₹${formattedAmount} & Print (Easy Split)`
                             : shop.require_payment
                             ? hasActiveShopGateway
                               ? `⚡ Pay ₹${formattedAmount} via ${activeGatewayProvider.toUpperCase()} & Print`
@@ -3068,7 +3159,9 @@ export default function KioskPage() {
                           <button
                             type="button"
                             disabled={launchingGateway || submittingOrder}
-                            onClick={() => pollAndCompleteCashfreeOrder(pendingCashfreeOrderId)}
+                            onClick={() =>
+                              pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, hasActiveEasySplit)
+                            }
                             className="w-full min-h-[44px] py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-2xl transition flex items-center justify-center gap-1.5 text-xs"
                           >
                             <CheckCircle2 className="w-4 h-4" />
@@ -3638,8 +3731,8 @@ export default function KioskPage() {
         </div>
       )}
 
-      {/* PAYMENT MODAL */}
-      {showCheckout && shop.require_payment && scanUnlocked && (
+      {/* PAYMENT MODAL (EXACT-AMOUNT UPI QR — NO RAW UPI LINK) */}
+      {showCheckout && shop.require_payment && !hasActiveEasySplit && scanUnlocked && (
         <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 text-center space-y-4 shadow-2xl border-2 border-emerald-200 my-auto">
             <div className="flex items-center justify-between">
@@ -3702,21 +3795,15 @@ export default function KioskPage() {
             ) : (
               <div className="space-y-3.5">
                 {cleanUpiId && (
-                  <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5">
+                  <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-4 rounded-2xl border border-emerald-200 space-y-2.5">
+                    <p className="text-xs font-black text-emerald-950">
+                      Scan QR Code to Pay ₹{formattedAmount}
+                    </p>
                     <img
                       src={qrCodeImageUrl}
-                      alt="UPI QR Code"
-                      className="w-40 h-40 mx-auto rounded-xl border-2 border-emerald-300 bg-white p-1.5 shadow-sm"
+                      alt={`UPI QR Code for Rs ${formattedAmount}`}
+                      className="w-44 h-44 mx-auto rounded-xl border-2 border-emerald-300 bg-white p-1.5 shadow-sm"
                     />
-
-                    <a
-                      href={upiDeepLink}
-                      className="w-full min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md"
-                    >
-                      <Smartphone className="w-4 h-4" />
-                      <span>📱 Pay ₹{formattedAmount} via UPI App</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
 
                     <button
                       type="button"
@@ -3728,7 +3815,7 @@ export default function KioskPage() {
                       <span>{savingQr ? 'Saving QR...' : '📥 Save QR & Pay via GPay/PhonePe Gallery'}</span>
                     </button>
                     <p className="text-[10px] text-slate-600 leading-tight">
-                      Scan with another phone OR tap <strong>Save QR</strong> → Open GPay/PhonePe → <strong>Scan QR</strong> → <strong>Upload from Gallery</strong>.
+                      Scan with any UPI app OR tap <strong>Save QR</strong> → Open GPay/PhonePe → <strong>Scan QR</strong> → <strong>Upload from Gallery</strong>.
                     </p>
                   </div>
                 )}

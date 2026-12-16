@@ -51,7 +51,8 @@ import {
   QrCode,
   Layers,
   Image as ImageIcon,
-  PlayCircle
+  PlayCircle,
+  FileText
 } from 'lucide-react';
 
 interface ShopTenant {
@@ -91,6 +92,18 @@ interface ShopTenant {
   bank_ifsc?: string | null;
   daily_statement_enabled?: boolean;
   duplex_supported?: boolean;
+  // Cashfree Easy Split Vendor Fields
+  split_vendor_status?: 'none' | 'pending' | 'approved' | 'rejected' | string | null;
+  cashfree_vendor_id?: string | null;
+  vendor_business_type?: string | null;
+  vendor_pan?: string | null;
+  vendor_gstin?: string | null;
+  vendor_settlement_method?: 'bank' | 'upi' | string | null;
+  vendor_doc_urls?: string[] | null;
+  vendor_policy_accepted?: boolean | null;
+  vendor_policy_accepted_at?: string | null;
+  split_commission_percent?: number | null;
+  split_fixed_fee?: number | null;
   // Plan-Based Feature Controls
   plan_id_card_allowed?: boolean;
   plan_passport_allowed?: boolean;
@@ -540,6 +553,20 @@ export const SuperAdminPage: React.FC = () => {
     return () => { supabase.removeChannel(channel); };
   }, [isAuthenticated]);
 
+  const handleOpenVendorDoc = async (docPath: string) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('vendor-kyc-docs')
+        .createSignedUrl(docPath, 120);
+      if (error || !data?.signedUrl) {
+        throw new Error(error?.message || 'Could not generate signed link for document.');
+      }
+      window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (err: any) {
+      alert('Failed to open document: ' + (err?.message || 'Check storage bucket'));
+    }
+  };
+
   const handleSelectCustomerChat = async (chat: SupportChatSession) => {
     setSelectedChatId(chat.id);
     if (chat.unread_admin) {
@@ -663,6 +690,17 @@ export const SuperAdminPage: React.FC = () => {
       bank_ifsc: shop.bank_ifsc ?? '',
       daily_statement_enabled: shop.daily_statement_enabled ?? true,
       duplex_supported: shop.duplex_supported ?? true,
+      split_vendor_status: shop.split_vendor_status ?? 'none',
+      cashfree_vendor_id: shop.cashfree_vendor_id ?? '',
+      vendor_business_type: shop.vendor_business_type ?? 'Individual / Sole Proprietorship',
+      vendor_pan: shop.vendor_pan ?? '',
+      vendor_gstin: shop.vendor_gstin ?? '',
+      vendor_settlement_method: shop.vendor_settlement_method ?? 'bank',
+      vendor_doc_urls: Array.isArray(shop.vendor_doc_urls) ? shop.vendor_doc_urls : [],
+      vendor_policy_accepted: Boolean(shop.vendor_policy_accepted),
+      vendor_policy_accepted_at: shop.vendor_policy_accepted_at ?? null,
+      split_commission_percent: Number(shop.split_commission_percent ?? 0),
+      split_fixed_fee: Number(shop.split_fixed_fee ?? 0),
       plan_id_card_allowed: shop.plan_id_card_allowed ?? planDefaults.plan_id_card_allowed,
       plan_passport_allowed: shop.plan_passport_allowed ?? planDefaults.plan_passport_allowed,
       plan_scan_pdf_allowed: shop.plan_scan_pdf_allowed ?? planDefaults.plan_scan_pdf_allowed,
@@ -737,7 +775,6 @@ export const SuperAdminPage: React.FC = () => {
 
       if (shopErr) throw shopErr;
 
-      // Enable QR-Only mode & plan-tier feature entitlements on newly created shops (safe if optional columns not migrated yet)
       try {
         await supabase
           .from('shops')
@@ -810,7 +847,6 @@ export const SuperAdminPage: React.FC = () => {
 
       const { error: annErr } = await supabase.from('site_announcements').upsert(payload);
       if (annErr && vidToSave) {
-        // Fallback if landing_video_embed column has not been added yet
         await supabase.from('site_announcements').upsert({
           id: 1,
           message: msgToSave || null,
@@ -926,6 +962,14 @@ export const SuperAdminPage: React.FC = () => {
   const handleSaveShopSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingShop) return;
+
+    const cleanVendorStatus = editingShop.split_vendor_status || 'none';
+    const cleanVendorId = (editingShop.cashfree_vendor_id || '').trim();
+    if (cleanVendorStatus === 'approved' && !cleanVendorId) {
+      alert('Please enter the Cashfree Vendor ID before setting vendor status to Approved.');
+      return;
+    }
+
     setModalSaving(true);
     try {
       const cleanPairingCode = (editingShop.pairing_code || '').trim();
@@ -933,6 +977,10 @@ export const SuperAdminPage: React.FC = () => {
       const allowDuplex = Boolean(editingShop.plan_duplex_allowed ?? true);
       const allowSelfPg = Boolean(editingShop.plan_self_pg_allowed ?? true);
       const allowPinGate = Boolean(editingShop.plan_pin_gate_allowed ?? true);
+      const isSplitApprovedAndActive =
+        cleanVendorStatus === 'approved' &&
+        Boolean(cleanVendorId) &&
+        Boolean(editingShop.split_payment_enabled);
 
       await supabase.from('shops').update({
         name: editingShop.name, phone: editingShop.phone, owner_email: editingShop.owner_email,
@@ -948,17 +996,31 @@ export const SuperAdminPage: React.FC = () => {
         download_count: Number(editingShop.download_count ?? 0), max_downloads: Number(editingShop.max_downloads ?? 3),
         download_allowed: Boolean(editingShop.download_allowed ?? true), download_requested: Boolean(editingShop.download_requested ?? false),
         admin_message: editingShop.admin_message?.trim() || null, targeted_message: editingShop.targeted_message?.trim() || null,
-        gateway_enabled: allowSelfPg ? Boolean(editingShop.gateway_enabled ?? false) : false,
+        gateway_enabled: isSplitApprovedAndActive ? false : (allowSelfPg ? Boolean(editingShop.gateway_enabled ?? false) : false),
         gateway_provider: editingShop.gateway_provider || 'razorpay',
         gateway_key_id: editingShop.gateway_key_id?.trim() || null, gateway_key_secret: editingShop.gateway_key_secret?.trim() || null,
-        split_payment_enabled: Boolean(editingShop.split_payment_enabled ?? false), bank_account_name: editingShop.bank_account_name?.trim() || null,
+        split_payment_enabled: cleanVendorStatus === 'approved' && Boolean(cleanVendorId) ? Boolean(editingShop.split_payment_enabled ?? false) : false,
+        bank_account_name: editingShop.bank_account_name?.trim() || null,
         bank_account_number: editingShop.bank_account_number?.trim() || null, bank_ifsc: editingShop.bank_ifsc?.toUpperCase().trim() || null,
         daily_statement_enabled: Boolean(editingShop.daily_statement_enabled ?? true)
       }).eq('id', editingShop.id);
 
-      // Optional plan feature columns & photo printer saved safely
+      // Optional Easy Split vendor & plan feature columns saved safely
       try {
         await supabase.from('shops').update({
+          split_vendor_status: cleanVendorStatus,
+          cashfree_vendor_id: cleanVendorId || null,
+          vendor_business_type: editingShop.vendor_business_type || null,
+          vendor_pan: editingShop.vendor_pan?.toUpperCase().trim() || null,
+          vendor_gstin: editingShop.vendor_gstin?.toUpperCase().trim() || null,
+          vendor_settlement_method: editingShop.vendor_settlement_method || 'bank',
+          vendor_doc_urls: Array.isArray(editingShop.vendor_doc_urls) ? editingShop.vendor_doc_urls : [],
+          vendor_policy_accepted: Boolean(editingShop.vendor_policy_accepted),
+          vendor_policy_accepted_at: editingShop.vendor_policy_accepted
+            ? (editingShop.vendor_policy_accepted_at || new Date().toISOString())
+            : null,
+          split_commission_percent: Math.max(0, Number(editingShop.split_commission_percent ?? 0)),
+          split_fixed_fee: Math.max(0, Number(editingShop.split_fixed_fee ?? 0)),
           plan_id_card_allowed: Boolean(editingShop.plan_id_card_allowed ?? true),
           plan_passport_allowed: Boolean(editingShop.plan_passport_allowed ?? true),
           plan_scan_pdf_allowed: Boolean(editingShop.plan_scan_pdf_allowed ?? true),
@@ -1125,6 +1187,7 @@ export const SuperAdminPage: React.FC = () => {
   );
 
   const pendingUnlockRequests = shops.filter(s => s.download_requested).length;
+  const pendingVendorApprovals = shops.filter(s => s.split_vendor_status === 'pending').length;
   const unreadChatCount = supportChats.filter(c => c.unread_admin).length;
   const activeSupportChat = supportChats.find(c => c.id === selectedChatId) || null;
 
@@ -1155,11 +1218,16 @@ export const SuperAdminPage: React.FC = () => {
             ⚡
           </div>
           <div>
-            <h1 className="font-black text-base text-white flex items-center gap-2">
+            <h1 className="font-black text-base text-white flex items-center gap-2 flex-wrap">
               RTS Super Admin
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                 PROD
               </span>
+              {pendingVendorApprovals > 0 && (
+                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-teal-400 text-slate-950">
+                  🏦 {pendingVendorApprovals} Split Vendor{pendingVendorApprovals > 1 ? 's' : ''} Pending
+                </span>
+              )}
               {pendingUnlockRequests > 0 && (
                 <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 animate-pulse">
                   🔔 {pendingUnlockRequests} Download Unlock Request{pendingUnlockRequests > 1 ? 's' : ''}
@@ -1854,13 +1922,24 @@ export const SuperAdminPage: React.FC = () => {
                       const usedDl = shop.download_count || 0;
                       const maxDl = shop.max_downloads || 3;
                       const dlLocked = !(shop.download_allowed ?? true) || usedDl >= maxDl;
+                      const vendorStatus = shop.split_vendor_status || 'none';
 
                       return (
-                        <tr key={shop.id} className={`hover:bg-slate-800/30 ${shop.download_requested ? 'bg-amber-950/20' : ''}`}>
+                        <tr key={shop.id} className={`hover:bg-slate-800/30 ${shop.download_requested || vendorStatus === 'pending' ? 'bg-amber-950/20' : ''}`}>
                           <td className="py-3.5 px-4">
                             <span className="font-extrabold text-white text-sm block">{shop.name}</span>
                             <span className="text-[11px] font-mono text-emerald-400">/shop/{shop.slug}</span>
                             <span className="text-[10px] text-slate-500 block font-mono">ID: {shop.admin_username || shop.slug}</span>
+                            {vendorStatus === 'pending' && (
+                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-amber-500 text-slate-950 px-2 py-0.5 rounded-md">
+                                🏦 Split KYC Pending
+                              </span>
+                            )}
+                            {vendorStatus === 'approved' && (
+                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                                ✅ Vendor: {shop.cashfree_vendor_id || 'Linked'}
+                              </span>
+                            )}
                             {shop.qr_only_enabled && (
                               <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-md">
                                 🔒 QR-Only ({shop.scan_session_minutes || 10}m)
@@ -1873,7 +1952,7 @@ export const SuperAdminPage: React.FC = () => {
                             )}
                             {shop.split_payment_enabled && (
                               <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-teal-500/20 text-teal-300 border border-teal-500/30 px-2 py-0.5 rounded-md">
-                                🏦 Split Opted-In
+                                🏦 Split Active
                               </span>
                             )}
                             {shop.admin_message && (
@@ -2113,7 +2192,6 @@ export const SuperAdminPage: React.FC = () => {
 
         {activeTab === 'pricing' && (
           <div className="space-y-6">
-            {/* FREE TRIAL MODE & CENTRAL SUBSCRIPTION PAYMENT GATEWAY */}
             <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-emerald-950/80 border-2 border-indigo-500/40 rounded-3xl p-6 shadow-xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
@@ -2635,7 +2713,7 @@ export const SuperAdminPage: React.FC = () => {
             <div className="flex justify-between items-center pb-2 border-b border-slate-800">
               <div>
                 <h3 className="text-base font-black text-white">Remote Shop Manager: {editingShop.name}</h3>
-                <p className="text-[11px] text-slate-400">Configure credentials, plan features, QR security, downloads, gateway keys & notices</p>
+                <p className="text-[11px] text-slate-400">Configure credentials, Easy Split vendor status, plan features, QR security &amp; notices</p>
               </div>
               <button
                 type="button"
@@ -2689,6 +2767,125 @@ export const SuperAdminPage: React.FC = () => {
                     className="w-full bg-slate-900 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-white font-mono text-center text-xs font-bold outline-none focus:border-amber-400"
                   />
                 </div>
+              </div>
+
+              {/* CASHFREE EASY SPLIT VENDOR VERIFICATION & ACTIVATION BOX */}
+              <div className="p-3.5 bg-teal-950/25 border border-teal-500/40 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black text-teal-300 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-teal-400" />
+                    <span>Cashfree Easy Split Vendor Verification</span>
+                  </span>
+                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                    editingShop.vendor_policy_accepted
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    {editingShop.vendor_policy_accepted ? '✓ Policy Accepted' : 'Policy Pending'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Vendor KYC Status</label>
+                    <select
+                      value={editingShop.split_vendor_status || 'none'}
+                      onChange={(e) =>
+                        setEditingShop({
+                          ...editingShop,
+                          split_vendor_status: e.target.value,
+                          split_payment_enabled:
+                            e.target.value === 'approved' ? editingShop.split_payment_enabled : false
+                        })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-bold outline-none"
+                    >
+                      <option value="none">Not Applied</option>
+                      <option value="pending">Pending Verification</option>
+                      <option value="approved">Approved / Verified</option>
+                      <option value="rejected">Rejected / Needs Correction</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-teal-300 font-bold mb-1">Cashfree Vendor ID</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. VENDOR_481076"
+                      value={editingShop.cashfree_vendor_id || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, cashfree_vendor_id: e.target.value.trim() })}
+                      className="w-full bg-slate-950 border border-teal-500/40 rounded-xl px-2.5 py-1.5 text-emerald-300 font-mono font-bold outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Platform Share (%)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min={0}
+                      max={100}
+                      value={editingShop.split_commission_percent ?? 0}
+                      onChange={(e) =>
+                        setEditingShop({ ...editingShop, split_commission_percent: Number(e.target.value) })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Fixed Platform Fee (₹)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min={0}
+                      value={editingShop.split_fixed_fee ?? 0}
+                      onChange={(e) =>
+                        setEditingShop({ ...editingShop, split_fixed_fee: Number(e.target.value) })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="text-[10px] text-slate-300 bg-slate-950/80 border border-slate-800 rounded-xl p-2 space-y-1">
+                  <div>
+                    <strong>Type:</strong> {editingShop.vendor_business_type || 'N/A'} •{' '}
+                    <strong>Method:</strong> {(editingShop.vendor_settlement_method || 'bank').toUpperCase()}
+                  </div>
+                  {(editingShop.vendor_pan || editingShop.vendor_gstin) && (
+                    <div>
+                      {editingShop.vendor_pan && <span><strong>PAN:</strong> {editingShop.vendor_pan} </span>}
+                      {editingShop.vendor_gstin && <span>• <strong>GSTIN:</strong> {editingShop.vendor_gstin}</span>}
+                    </div>
+                  )}
+                  {editingShop.vendor_policy_accepted_at && (
+                    <div className="text-emerald-400 font-mono">
+                      Consent Timestamp: {new Date(editingShop.vendor_policy_accepted_at).toLocaleString('en-IN')}
+                    </div>
+                  )}
+                </div>
+
+                {Array.isArray(editingShop.vendor_doc_urls) && editingShop.vendor_doc_urls.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 block">Uploaded Verification Docs:</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {editingShop.vendor_doc_urls.map((docPath, i) => (
+                        <button
+                          key={docPath}
+                          type="button"
+                          onClick={() => handleOpenVendorDoc(docPath)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-teal-500/30 text-[10px] font-bold text-teal-300 inline-flex items-center gap-1"
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>{docPath.split('/').pop() || `Doc ${i + 1}`}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* QR-ONLY & SCAN SESSION SECURITY CONTROLS */}

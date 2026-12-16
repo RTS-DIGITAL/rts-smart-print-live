@@ -2075,14 +2075,15 @@ export default function KioskPage() {
         .maybeSingle();
 
       const isAutoPilot = latestShop ? Boolean(latestShop.auto_print_enabled) : Boolean(shop.auto_print_enabled);
-      const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment) && !isSplitSettlement;
+      const isSplitFlow = isSplitSettlement || Boolean(latestShop?.split_payment_enabled && hasActiveEasySplit);
+      const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment) && !isSplitFlow;
       const isGatewayVerified = Boolean(verifiedGatewayPaymentId);
 
       const targetStatus = isGatewayVerified || isAutoPilot ? 'paid' : 'pending';
 
       const orderNumber = `RTS-${Math.floor(100000 + Math.random() * 900000)}`;
       const basePaymentRef = isGatewayVerified
-        ? `${isSplitSettlement ? 'SPLIT_CF' : activeGatewayProvider.toUpperCase()}_${verifiedGatewayPaymentId}`
+        ? `${isSplitFlow ? 'SPLIT_CF' : activeGatewayProvider.toUpperCase()}_${verifiedGatewayPaymentId}`
         : isCashMode
         ? 'CASH_AT_COUNTER'
         : utrNumber || 'UPI_QR_SUBMITTED';
@@ -2252,14 +2253,14 @@ export default function KioskPage() {
             shop_id: shop.id,
             order_number: orderNumber,
             amount: Number(formattedAmount),
-            payment_mode: isSplitSettlement
+            payment_mode: isSplitFlow
               ? 'CASHFREE SPLIT'
               : isGatewayVerified
               ? activeGatewayProvider.toUpperCase()
               : isCashMode
               ? 'CASH'
               : 'UPI QR',
-            collection_type: isSplitSettlement ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
+            collection_type: isSplitFlow ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
             payment_ref: finalPaymentRef,
             status: targetStatus
           }
@@ -2377,6 +2378,12 @@ export default function KioskPage() {
       }
 
       setPendingCashfreeOrderId(sessionData.orderId);
+      try {
+        sessionStorage.setItem(`rts_pending_cf_order_${shop.id}`, sessionData.orderId);
+      } catch {
+        // Ignore storage error
+      }
+
       const cashfree = (window as any).Cashfree({
         mode: sessionData.mode === 'production' ? 'production' : 'sandbox'
       });

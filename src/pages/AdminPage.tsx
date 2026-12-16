@@ -30,7 +30,6 @@ import {
   HelpCircle,
   X,
   Languages,
-  Calendar,
   FileSpreadsheet,
   Building2,
   Clock,
@@ -42,8 +41,15 @@ import {
   Sparkles,
   ShieldCheck,
   Zap,
-  Image as ImageIcon
+  Image as ImageIcon,
+  FileText,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react';
+
+type ActivePaymentChannel = 'cash' | 'upi_qr' | 'easy_split' | 'own_gateway';
 
 interface ShopData {
   id: string;
@@ -85,6 +91,18 @@ interface ShopData {
   bank_account_number?: string | null;
   bank_ifsc?: string | null;
   daily_statement_enabled?: boolean;
+  // Cashfree Easy Split Vendor Onboarding Fields
+  split_vendor_status?: 'none' | 'pending' | 'approved' | 'rejected' | string | null;
+  cashfree_vendor_id?: string | null;
+  vendor_business_type?: string | null;
+  vendor_pan?: string | null;
+  vendor_gstin?: string | null;
+  vendor_settlement_method?: 'bank' | 'upi' | string | null;
+  vendor_doc_urls?: string[] | null;
+  vendor_policy_accepted?: boolean | null;
+  vendor_policy_accepted_at?: string | null;
+  split_commission_percent?: number | null;
+  split_fixed_fee?: number | null;
   // Duplex & ID Card 2-in-1 / Passport Custom Rate Fields
   duplex_supported?: boolean;
   id_card_bw_price?: number | null;
@@ -254,10 +272,10 @@ const SHOP_ADMIN_FAQS = [
   },
   {
     id: 'q4',
-    qEn: '4. Does RTS Smart Print take a commission on my payments?',
-    aEn: 'No. Customer UPI payments go directly to your own UPI ID, and cash payments are collected directly at your counter — both with 0% commission.',
-    qMl: '4. എന്റെ പേയ്‌മെന്റുകളിൽ നിന്ന് കമ്മീഷൻ ഈടാക്കുമോ?',
-    aMl: 'ഇല്ല. കസ്റ്റമർ നൽകുന്ന UPI പേയ്‌മെന്റുകൾ നേരിട്ട് നിങ്ങളുടെ സ്വന്തം UPI ID-യിലേക്കും ക്യാഷ് പേയ്‌മെന്റുകൾ നേരിട്ട് കൗണ്ടറിലേക്കും ലഭിക്കുന്നു (0% കമ്മീഷൻ).'
+    qEn: '4. How do Easy Split, Direct UPI QR, and Own Gateway work?',
+    aEn: 'Only one payment method runs at a time. You can collect cash at the counter, show a direct UPI QR for the exact order amount, connect your own payment gateway, or apply for Cashfree Easy Split where customer payments split automatically to your bank/UPI without needing your own gateway.',
+    qMl: '4. Easy Split, Direct UPI QR, സ്വന്തം Gateway എന്നിവ എങ്ങനെ പ്രവർത്തിക്കുന്നു?',
+    aMl: 'ഒരു സമയം ഒരു പേയ്‌മെന്റ് രീതി മാത്രമേ പ്രവർത്തിക്കൂ. കൗണ്ടറിൽ ക്യാഷ് സ്വീകരിക്കാം, കൃത്യമായ തുകയ്ക്കുള്ള UPI QR കാണിക്കാം, സ്വന്തം ഗേറ്റ്‌വേ കണക്റ്റ് ചെയ്യാം, അല്ലെങ്കിൽ സ്വന്തം ഗേറ്റ്‌വേ ഇല്ലാതെ തന്നെ Cashfree Easy Split വഴി ബാങ്ക്/UPI-യിലേക്ക് പണം ലഭിക്കാൻ അപേക്ഷിക്കാം.'
   },
   {
     id: 'q5',
@@ -409,12 +427,38 @@ export default function AdminPage() {
   const [photoPrinter, setPhotoPrinter] = useState('');
   const [counterNotice, setCounterNotice] = useState('');
   const [isAccepting, setIsAccepting] = useState(true);
-  const [requirePayment, setRequirePayment] = useState(false);
   const [isPinProtected, setIsPinProtected] = useState(false);
   const [counterPin, setCounterPin] = useState('1234');
   const [adminPin, setAdminPin] = useState('123456');
   const [autoPrintEnabled, setAutoPrintEnabled] = useState(true);
   const [autoDeleteHours, setAutoDeleteHours] = useState(24);
+
+  // Single Active Payment Channel ('cash' | 'upi_qr' | 'easy_split' | 'own_gateway')
+  const [activePaymentChannel, setActivePaymentChannel] = useState<ActivePaymentChannel>('cash');
+
+  // Self Payment Gateway (Razorpay / Cashfree / PhonePe)
+  const [gatewayProvider, setGatewayProvider] = useState('cashfree');
+  const [gatewayKeyId, setGatewayKeyId] = useState('');
+  const [gatewayKeySecret, setGatewayKeySecret] = useState('');
+
+  // Cashfree Easy Split Vendor Onboarding & Verification States
+  const [splitVendorStatus, setSplitVendorStatus] = useState<string>('none');
+  const [cashfreeVendorId, setCashfreeVendorId] = useState<string>('');
+  const [vendorBusinessType, setVendorBusinessType] = useState<string>('Individual / Sole Proprietorship');
+  const [vendorPan, setVendorPan] = useState<string>('');
+  const [vendorGstin, setVendorGstin] = useState<string>('');
+  const [vendorSettlementMethod, setVendorSettlementMethod] = useState<'bank' | 'upi'>('bank');
+  const [bankAccountName, setBankAccountName] = useState('');
+  const [bankAccountNumber, setBankAccountNumber] = useState('');
+  const [bankIfsc, setBankIfsc] = useState('');
+  const [vendorDocUrls, setVendorDocUrls] = useState<string[]>([]);
+  const [uploadingVendorDocs, setUploadingVendorDocs] = useState(false);
+  const [vendorPolicyAccepted, setVendorPolicyAccepted] = useState(false);
+  const [vendorPolicyAcceptedAt, setVendorPolicyAcceptedAt] = useState<string | null>(null);
+  const [showPolicySummary, setShowPolicySummary] = useState(false);
+  const [submittingVendorApplication, setSubmittingVendorApplication] = useState(false);
+
+  const [dailyStatementEnabled, setDailyStatementEnabled] = useState(true);
 
   // QR-Only Anti-Fraud Session States
   const [qrOnlyEnabled, setQrOnlyEnabled] = useState(false);
@@ -430,18 +474,6 @@ export default function AdminPage() {
   const [passportEnabled, setPassportEnabled] = useState(true);
   const [halfA4Enabled, setHalfA4Enabled] = useState(true);
   const [scanPdfEnabled, setScanPdfEnabled] = useState(true);
-
-  // Self Payment Gateway (Razorpay / Cashfree / PhonePe) & Split Bank States
-  const [gatewayEnabled, setGatewayEnabled] = useState(false);
-  const [gatewayProvider, setGatewayProvider] = useState('razorpay');
-  const [gatewayKeyId, setGatewayKeyId] = useState('');
-  const [gatewayKeySecret, setGatewayKeySecret] = useState('');
-
-  const [splitPaymentEnabled, setSplitPaymentEnabled] = useState(false);
-  const [bankAccountName, setBankAccountName] = useState('');
-  const [bankAccountNumber, setBankAccountNumber] = useState('');
-  const [bankIfsc, setBankIfsc] = useState('');
-  const [dailyStatementEnabled, setDailyStatementEnabled] = useState(true);
 
   // Duplex, ID Card 2-in-1 & Passport Photo Custom Pricing States
   const [duplexSupported, setDuplexSupported] = useState(true);
@@ -581,7 +613,7 @@ export default function AdminPage() {
         await supabase.from('print_orders').delete().in('id', idsToDelete);
       }
 
-      // 2. Auto-clean transaction ledger rows older than 31 days (protects Free Tier DB storage)
+      // 2. Auto-clean transaction ledger rows older than 31 days
       const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
       await supabase
         .from('shop_transactions')
@@ -603,7 +635,6 @@ export default function AdminPage() {
 
       setCounterNotice(shopRes.counter_notice || '');
       setIsAccepting(shopRes.is_accepting_orders ?? true);
-      setRequirePayment(shopRes.require_payment ?? false);
       setIsPinProtected(
         shopRes.plan_pin_gate_allowed === false ? false : (shopRes.is_pin_protected ?? false)
       );
@@ -639,16 +670,36 @@ export default function AdminPage() {
       setHalfA4Enabled(planAllowsHalfA4 ? (shopRes.half_a4_enabled ?? true) : false);
       setScanPdfEnabled(planAllowsScan ? (shopRes.scan_pdf_enabled ?? true) : false);
 
-      // Load Self Gateway & Split Settings (secret kept in locked shop_secrets table)
-      setGatewayEnabled(planAllowsSelfPg ? Boolean(shopRes.gateway_enabled) : false);
-      setGatewayProvider(shopRes.gateway_provider || 'razorpay');
+      // Load Easy Split Vendor Onboarding & Payment Channel States
+      const vStatus = shopRes.split_vendor_status || 'none';
+      setSplitVendorStatus(vStatus);
+      setCashfreeVendorId(shopRes.cashfree_vendor_id || '');
+      setVendorBusinessType(shopRes.vendor_business_type || 'Individual / Sole Proprietorship');
+      setVendorPan(shopRes.vendor_pan || '');
+      setVendorGstin(shopRes.vendor_gstin || '');
+      setVendorSettlementMethod(shopRes.vendor_settlement_method === 'upi' ? 'upi' : 'bank');
+      setVendorDocUrls(Array.isArray(shopRes.vendor_doc_urls) ? shopRes.vendor_doc_urls : []);
+      setVendorPolicyAccepted(Boolean(shopRes.vendor_policy_accepted));
+      setVendorPolicyAcceptedAt(shopRes.vendor_policy_accepted_at || null);
+
+      setGatewayProvider(shopRes.gateway_provider || 'cashfree');
       setGatewayKeyId(shopRes.gateway_key_id || '');
       setGatewayKeySecret(shopRes.gateway_key_secret || '');
-      setSplitPaymentEnabled(Boolean(shopRes.split_payment_enabled));
       setBankAccountName(shopRes.bank_account_name || shopRes.upi_name || '');
       setBankAccountNumber(shopRes.bank_account_number || '');
       setBankIfsc(shopRes.bank_ifsc || '');
       setDailyStatementEnabled(shopRes.daily_statement_enabled ?? true);
+
+      // Resolve single active payment channel
+      if (shopRes.split_payment_enabled && vStatus === 'approved') {
+        setActivePaymentChannel('easy_split');
+      } else if (planAllowsSelfPg && shopRes.gateway_enabled) {
+        setActivePaymentChannel('own_gateway');
+      } else if (shopRes.require_payment) {
+        setActivePaymentChannel('upi_qr');
+      } else {
+        setActivePaymentChannel('cash');
+      }
 
       // Load Duplex & ID Card / Passport Custom Pricing
       setDuplexSupported(planAllowsDuplex ? (shopRes.duplex_supported ?? true) : false);
@@ -905,6 +956,97 @@ export default function AdminPage() {
     shopChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [shopChatMessages, supportOpen, supportTab]);
 
+  // Optional Supporting Document Upload for Cashfree Easy Split Vendor Verification
+  const handleUploadVendorDocs = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!shop || !e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    setUploadingVendorDocs(true);
+
+    try {
+      const uploadedPaths: string[] = [...vendorDocUrls];
+      for (const file of files) {
+        if (file.size > 5 * 1024 * 1024) {
+          alert(`File "${file.name}" exceeds 5 MB limit and was skipped.`);
+          continue;
+        }
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storagePath = `${shop.id}/${Date.now()}_${safeName}`;
+        const { error: upErr } = await supabase.storage
+          .from('vendor-kyc-docs')
+          .upload(storagePath, file, { upsert: true });
+
+        if (upErr) throw upErr;
+        uploadedPaths.push(storagePath);
+      }
+      setVendorDocUrls(uploadedPaths);
+    } catch (err: any) {
+      alert('Document upload failed: ' + (err?.message || 'Check storage bucket permissions.'));
+    } finally {
+      setUploadingVendorDocs(false);
+      e.target.value = '';
+    }
+  };
+
+  // Submit Cashfree Easy Split Vendor Onboarding Application
+  const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shop) return;
+
+    if (!vendorPolicyAccepted) {
+      alert('Please read and tick the Vendor Terms, Settlement & Refund Policy checkbox before submitting.');
+      return;
+    }
+
+    if (vendorSettlementMethod === 'bank') {
+      if (!bankAccountName.trim() || !bankAccountNumber.trim() || !bankIfsc.trim()) {
+        alert('Please enter Account Holder Name, Bank Account Number, and IFSC Code.');
+        return;
+      }
+    } else if (!upiId.trim()) {
+      alert('Please enter your verified UPI ID for Easy Split settlements.');
+      return;
+    }
+
+    setSubmittingVendorApplication(true);
+    try {
+      const acceptedTimestamp = vendorPolicyAcceptedAt || new Date().toISOString();
+      const { error } = await supabase
+        .from('shops')
+        .update({
+          name: shopName.trim() || shop.name,
+          phone: phone.trim() || shop.phone,
+          owner_email: ownerEmail.trim() || shop.owner_email,
+          upi_id: upiId.trim() || null,
+          upi_name: upiName.trim() || bankAccountName.trim() || null,
+          bank_account_name: bankAccountName.trim() || null,
+          bank_account_number: bankAccountNumber.trim() || null,
+          bank_ifsc: bankIfsc.toUpperCase().trim() || null,
+          split_vendor_status: 'pending',
+          vendor_business_type: vendorBusinessType,
+          vendor_pan: vendorPan.toUpperCase().trim() || null,
+          vendor_gstin: vendorGstin.toUpperCase().trim() || null,
+          vendor_settlement_method: vendorSettlementMethod,
+          vendor_doc_urls: vendorDocUrls,
+          vendor_policy_accepted: true,
+          vendor_policy_accepted_at: acceptedTimestamp
+        })
+        .eq('id', shop.id);
+
+      if (error) throw error;
+
+      setSplitVendorStatus('pending');
+      setVendorPolicyAcceptedAt(acceptedTimestamp);
+      alert(
+        '✅ Easy Split Vendor Application Submitted!\n\nYour details and policy consent are saved. Once Super Admin verifies and links your Cashfree Vendor ID, you can toggle Easy Split ON or OFF anytime.'
+      );
+      await loadShopData();
+    } catch (err: any) {
+      alert('Failed to submit Easy Split onboarding: ' + (err?.message || 'Please check database migration.'));
+    } finally {
+      setSubmittingVendorApplication(false);
+    }
+  };
+
   // Upgrade / Renew Subscription Payment Handler (Only for Expired Shops)
   const handleProceedUpgradePayment = async () => {
     if (!shop) return;
@@ -957,7 +1099,6 @@ export default function AdminPage() {
 
         if (updateErr) throw updateErr;
 
-        // Automatically unlock plan features according to subscription tier
         try {
           await supabase
             .from('shops')
@@ -1464,6 +1605,27 @@ export default function AdminPage() {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
+
+    const effectiveSelfPg = shop.plan_self_pg_allowed === false ? false : activePaymentChannel === 'own_gateway';
+    const isEasySplitApproved = splitVendorStatus === 'approved' && Boolean(cashfreeVendorId.trim());
+    const effectiveEasySplit = activePaymentChannel === 'easy_split' && isEasySplitApproved;
+    const effectiveUpiQr = activePaymentChannel === 'upi_qr';
+
+    if (activePaymentChannel === 'easy_split' && !isEasySplitApproved) {
+      alert('Easy Split can be turned ON only after Super Admin approves your vendor onboarding and links your Cashfree Vendor ID.');
+      return;
+    }
+
+    if (effectiveUpiQr && !upiId.trim()) {
+      alert('Please enter your Shop UPI ID to activate Shop Direct UPI QR payment.');
+      return;
+    }
+
+    if (effectiveSelfPg && !gatewayKeyId.trim()) {
+      alert('Please enter your Individual Payment Gateway Key ID / App ID.');
+      return;
+    }
+
     setSaving(true);
     try {
       const cleanAdminPin = adminPin.trim() || '123456';
@@ -1475,16 +1637,19 @@ export default function AdminPage() {
           action: 'save_shop_secrets',
           shopId: shop.id,
           adminPin: cleanAdminPin,
-          gatewayKeySecret: trimmedSecret || undefined,
+          gatewayKeySecret: effectiveSelfPg ? (trimmedSecret || undefined) : '',
           counterPin: counterPin.trim() || '1234',
         },
       });
 
       const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
-      const effectiveSelfPg = shop.plan_self_pg_allowed === false ? false : gatewayEnabled;
       const effectivePinGate = shop.plan_pin_gate_allowed === false ? false : isPinProtected;
 
-      // Core update payload (keep gateway_key_secret null on public shops table once saved privately)
+      // Single Active Payment Mode Enforcement:
+      // 1. 'cash'        -> require_payment=false, split_payment_enabled=false, gateway_enabled=false
+      // 2. 'upi_qr'      -> require_payment=true,  split_payment_enabled=false, gateway_enabled=false
+      // 3. 'easy_split'  -> require_payment=true,  split_payment_enabled=true,  gateway_enabled=false
+      // 4. 'own_gateway' -> require_payment=true,  split_payment_enabled=false, gateway_enabled=true
       const corePayload: Record<string, any> = {
         name: shopName,
         phone: phone,
@@ -1494,17 +1659,17 @@ export default function AdminPage() {
         target_printer_name: targetPrinter.trim() || 'Microsoft Print to PDF',
         counter_notice: counterNotice,
         is_accepting_orders: isAccepting,
-        require_payment: requirePayment,
+        require_payment: activePaymentChannel !== 'cash',
         is_pin_protected: effectivePinGate,
         counter_pin: counterPin,
         admin_pin: cleanAdminPin,
         auto_print_enabled: autoPrintEnabled,
         auto_delete_hours: autoDeleteHours,
         gateway_enabled: effectiveSelfPg,
-        gateway_provider: gatewayProvider,
-        gateway_key_id: gatewayKeyId.trim() || null,
-        gateway_key_secret: secretSaveErr ? (trimmedSecret || null) : null,
-        split_payment_enabled: splitPaymentEnabled,
+        gateway_provider: effectiveSelfPg ? gatewayProvider : null,
+        gateway_key_id: effectiveSelfPg ? (gatewayKeyId.trim() || null) : null,
+        gateway_key_secret: effectiveSelfPg ? (secretSaveErr ? (trimmedSecret || null) : null) : null,
+        split_payment_enabled: effectiveEasySplit,
         bank_account_name: bankAccountName.trim() || null,
         bank_account_number: bankAccountNumber.trim() || null,
         bank_ifsc: bankIfsc.toUpperCase().trim() || null,
@@ -1588,10 +1753,12 @@ export default function AdminPage() {
             payment_mode:
               orderRow.payment_ref === 'CASH_AT_COUNTER'
                 ? 'CASH'
-                : gatewayEnabled
+                : activePaymentChannel === 'easy_split'
+                ? 'CASHFREE SPLIT'
+                : activePaymentChannel === 'own_gateway'
                 ? gatewayProvider.toUpperCase()
-                : 'UPI',
-            collection_type: splitPaymentEnabled ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
+                : 'UPI QR',
+            collection_type: activePaymentChannel === 'easy_split' ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
             payment_ref: orderRow.payment_ref || 'COUNTER_APPROVED',
             status: 'paid'
           }
@@ -1762,7 +1929,7 @@ export default function AdminPage() {
           <td>${new Date(r.created_at).toLocaleString('en-IN')}</td>
           <td><strong>${r.order_number}</strong></td>
           <td>${r.payment_mode}</td>
-          <td>${r.collection_type === 'SPLIT_SETTLEMENT' ? 'Split Settlement' : 'Direct Shop Collection'}</td>
+          <td>${r.collection_type === 'SPLIT_SETTLEMENT' ? 'Easy Split Settlement' : 'Direct Shop Collection'}</td>
           <td style="text-align:right;font-weight:bold;">₹${Number(r.amount || 0).toFixed(2)}</td>
         </tr>`
       )
@@ -2039,6 +2206,8 @@ export default function AdminPage() {
   const isPlanDuplexLocked = shop.plan_duplex_allowed === false;
   const isPlanSelfPgLocked = shop.plan_self_pg_allowed === false;
   const isPlanPinGateLocked = shop.plan_pin_gate_allowed === false;
+
+  const isEasySplitVerified = splitVendorStatus === 'approved' && Boolean(cashfreeVendorId.trim());
 
   const staffPreviewToken = qrScanToken || shop.qr_scan_token || '';
   const staffKioskHref = staffPreviewToken
@@ -2619,12 +2788,91 @@ export default function AdminPage() {
                 </p>
               </div>
 
-              {/* ALWAYS VISIBLE UPI ID + REGISTERED BANKING NAME (Scanner Option) */}
+              {/* SINGLE ACTIVE CUSTOMER PAYMENT CHANNEL SELECTOR */}
+              <div className="p-3.5 bg-slate-50 rounded-2xl border-2 border-emerald-200 space-y-2.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-black text-slate-900 text-xs">💳 Active Customer Payment Method</span>
+                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    1 Active Mode Only
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-600 leading-tight">
+                  Only <strong>one</strong> payment option is active on your customer kiosk at a time when you click Save Settings.
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActivePaymentChannel('cash')}
+                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
+                      activePaymentChannel === 'cash'
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Banknote className="w-4 h-4" />
+                    <span>💵 Cash at Counter</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActivePaymentChannel('upi_qr')}
+                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
+                      activePaymentChannel === 'upi_qr'
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <QrCode className="w-4 h-4" />
+                    <span>📱 Shop UPI QR</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!isEasySplitVerified}
+                    onClick={() => isEasySplitVerified && setActivePaymentChannel('easy_split')}
+                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
+                      !isEasySplitVerified
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                        : activePaymentChannel === 'easy_split'
+                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Building2 className="w-4 h-4" />
+                    <span>⚡ Cashfree Easy Split</span>
+                    <span className="text-[9px] font-normal">
+                      {isEasySplitVerified ? 'Verified • Toggle Anytime' : 'Verify Below First'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isPlanSelfPgLocked}
+                    onClick={() => !isPlanSelfPgLocked && setActivePaymentChannel('own_gateway')}
+                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
+                      isPlanSelfPgLocked
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                        : activePaymentChannel === 'own_gateway'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>🔐 Own Gateway</span>
+                    <span className="text-[9px] font-normal">
+                      {isPlanSelfPgLocked ? 'Plan Locked' : 'Razorpay / Cashfree'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* SHOP DIRECT UPI ID + REGISTERED BANKING NAME (Exact-Amount QR Display) */}
               <div className="p-3 bg-gradient-to-br from-emerald-50 to-teal-50/70 border border-emerald-200 rounded-2xl space-y-2.5">
                 <div>
                   <label className="block font-bold text-emerald-950 flex items-center gap-1.5 mb-1">
                     <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>💸 Shop Direct UPI ID (QR Scanner Collection)</span>
+                    <span>💸 Shop Direct UPI ID (Exact-Amount QR)</span>
                   </label>
                   <input
                     type="text"
@@ -2637,7 +2885,7 @@ export default function AdminPage() {
 
                 <div>
                   <label className="block font-bold text-emerald-950 mb-1">
-                    🏦 UPI Registered Banking Name (Account Holder Name)
+                    🏦 UPI Registered Banking Name
                   </label>
                   <input
                     type="text"
@@ -2649,147 +2897,76 @@ export default function AdminPage() {
                 </div>
 
                 <p className="text-[10px] text-emerald-800 leading-tight">
-                  Generates your shop's direct UPI QR code. Customer payments scanned on this QR go 100% directly into your UPI ID.
+                  When <strong>Shop UPI QR</strong> is active above, customers see a scannable QR code for the exact payable order amount (no raw UPI link).
                 </p>
               </div>
 
-              {/* SELF PAYMENT GATEWAY INTEGRATION BOX */}
-              <div className="p-3.5 bg-gradient-to-br from-indigo-50 to-purple-50/70 border border-indigo-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
+              {/* INDIVIDUAL SHOP PAYMENT GATEWAY BOX (ONLY WHEN 'own_gateway' SELECTED) */}
+              {!isPlanSelfPgLocked && activePaymentChannel === 'own_gateway' && (
+                <div className="p-3.5 bg-gradient-to-br from-indigo-50 to-purple-50/70 border border-indigo-200 rounded-2xl space-y-2.5">
+                  <span className="font-extrabold text-indigo-950 flex items-center gap-1.5 text-xs">
+                    <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>⚡ Individual Shop Payment Gateway</span>
+                  </span>
+
                   <div>
-                    <span className="font-extrabold text-indigo-950 flex items-center gap-1.5 text-xs">
-                      <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>⚡ Self Payment Gateway (Optional)</span>
-                    </span>
-                    <span className="text-[10px] text-indigo-700 block">
-                      {isPlanSelfPgLocked
-                        ? '🔒 Locked by Super Admin Plan (Upgrade to Unlock)'
-                        : 'Connect your own Razorpay / Cashfree / PhonePe Key'}
-                    </span>
+                    <label className="block text-[11px] font-bold text-indigo-950 mb-1">Select Gateway Provider</label>
+                    <select
+                      value={gatewayProvider}
+                      onChange={(e) => setGatewayProvider(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-indigo-300 bg-white font-bold text-indigo-950 outline-none"
+                    >
+                      <option value="cashfree">Cashfree Payments</option>
+                      <option value="razorpay">Razorpay Payment Gateway</option>
+                      <option value="phonepe">PhonePe PG</option>
+                    </select>
                   </div>
-                  <button
-                    type="button"
-                    disabled={isPlanSelfPgLocked}
-                    onClick={() => setGatewayEnabled(!gatewayEnabled)}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                      isPlanSelfPgLocked
-                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                        : gatewayEnabled
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {isPlanSelfPgLocked ? 'LOCKED' : gatewayEnabled ? 'ACTIVE (ON)' : 'OFF'}
-                  </button>
-                </div>
 
-                {!isPlanSelfPgLocked && gatewayEnabled && (
-                  <div className="space-y-2 pt-1 border-t border-indigo-200/60">
-                    <div>
-                      <label className="block text-[11px] font-bold text-indigo-950 mb-1">Select Gateway Provider</label>
-                      <select
-                        value={gatewayProvider}
-                        onChange={(e) => setGatewayProvider(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-xl border border-indigo-300 bg-white font-bold text-indigo-950 outline-none"
-                      >
-                        <option value="razorpay">Razorpay Payment Gateway</option>
-                        <option value="cashfree">Cashfree Payments</option>
-                        <option value="phonepe">PhonePe PG</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-indigo-950 mb-1">
-                        {gatewayProvider === 'razorpay' ? 'Razorpay Key ID (e.g. rzp_live_...)' : 'App ID / Merchant Key ID'}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder={gatewayProvider === 'razorpay' ? 'rzp_live_xxxxxxxxxxxx' : 'Enter API Key / App ID'}
-                        value={gatewayKeyId}
-                        onChange={(e) => setGatewayKeyId(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-indigo-950 mb-1">
-                        Secret Key / Salt Key (Stored Privately on Server)
-                      </label>
-                      <input
-                        type="password"
-                        placeholder={gatewayKeyId ? '•••••••••••••••• (Saved Privately)' : 'Enter Secret Key'}
-                        value={gatewayKeySecret}
-                        onChange={(e) => setGatewayKeySecret(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"
-                      />
-                    </div>
-
-                    <p className="text-[10px] text-indigo-800 leading-tight">
-                      ✅ When ON, customers clicking "Pay via UPI" on your kiosk pay directly through your {gatewayProvider.toUpperCase()} account and auto-print starts immediately on payment success!
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* BANK PAYOUT DETAILS (OPTIONAL) */}
-              <div className="p-3.5 bg-gradient-to-br from-teal-50 to-cyan-50/70 border border-teal-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
                   <div>
-                    <div className="flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                      <span className="font-extrabold text-teal-950 text-xs">🏦 Bank Account Details</span>
-                    </div>
-                    <span className="text-[10px] text-teal-700 block">
-                      Optional bank account record for shop settlement &amp; statements
-                    </span>
+                    <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                      {gatewayProvider === 'razorpay' ? 'Razorpay Key ID (e.g. rzp_live_...)' : 'App ID / Merchant Key ID'}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={gatewayProvider === 'razorpay' ? 'rzp_live_xxxxxxxxxxxx' : 'Enter API Key / App ID'}
+                      value={gatewayKeyId}
+                      onChange={(e) => setGatewayKeyId(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"
+                    />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSplitPaymentEnabled(!splitPaymentEnabled)}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                      splitPaymentEnabled ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {splitPaymentEnabled ? 'SAVED' : 'OFF'}
-                  </button>
-                </div>
 
-                {splitPaymentEnabled && (
-                  <div className="space-y-2 pt-1 border-t border-teal-200/60">
-                    <div>
-                      <label className="block text-[11px] font-bold text-teal-950 mb-1">Bank Account Holder Name</label>
-                      <input
-                        type="text"
-                        placeholder="Exact name as per bank passbook"
-                        value={bankAccountName}
-                        onChange={(e) => setBankAccountName(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl border border-teal-300 bg-white text-slate-900 outline-none"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-bold text-teal-950 mb-1">Account Number</label>
-                        <input
-                          type="text"
-                          placeholder="Bank A/c No"
-                          value={bankAccountNumber}
-                          onChange={(e) => setBankAccountNumber(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-xl border border-teal-300 font-mono bg-white text-slate-900 outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-teal-950 mb-1">IFSC Code</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. SBIN0001234"
-                          value={bankIfsc}
-                          onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
-                          className="w-full px-2.5 py-1.5 rounded-xl border border-teal-300 font-mono uppercase bg-white text-slate-900 outline-none"
-                        />
-                      </div>
-                    </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                      Secret Key / Salt Key (Stored Privately on Server)
+                    </label>
+                    <input
+                      type="password"
+                      placeholder={gatewayKeyId ? '•••••••••••••••• (Saved Privately)' : 'Enter Secret Key'}
+                      value={gatewayKeySecret}
+                      onChange={(e) => setGatewayKeySecret(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"
+                    />
                   </div>
-                )}
+
+                  <p className="text-[10px] text-indigo-800 leading-tight">
+                    ✅ Customer payments settle directly through your {gatewayProvider.toUpperCase()} account. Only this single gateway runs when saved.
+                  </p>
+                </div>
+              )}
+
+              {/* PAYMENT GATEWAY, SETTLEMENT & REFUND DISCLAIMER */}
+              <div className="p-3 bg-amber-50/80 border border-amber-300 rounded-2xl space-y-1 text-[10px] text-amber-950">
+                <p className="font-extrabold flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Payment Gateway, Settlement &amp; Refund Disclaimer</span>
+                </p>
+                <p className="leading-relaxed">
+                  Gateway availability, UPI/QR clearing, and bank payouts follow the active payment gateway&apos;s settlement schedule (including T+1/T+2 cycles or deferred holds during verification/disputes). Tax/GST compliance remains the shop&apos;s responsibility, and refunds/chargebacks follow gateway and{' '}
+                  <Link to="/vendor-policy" target="_blank" className="underline font-bold text-amber-900">
+                    Vendor Policy
+                  </Link>{' '}
+                  rules.
+                </p>
               </div>
 
               {/* DAILY 8:00 PM CONSOLIDATED EMAIL STATEMENT TOGGLE */}
@@ -2841,38 +3018,6 @@ export default function AdminPage() {
                 >
                   {isPlanDuplexLocked ? 'LOCKED' : duplexSupported ? 'YES (ON)' : 'NO (1-SIDE ONLY)'}
                 </button>
-              </div>
-
-              {/* PAYMENT MODE TOGGLE */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="font-bold text-slate-800 block text-xs">💳 Customer Payment Mode</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRequirePayment(true)}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      requirePayment 
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Smartphone className="w-4 h-4" />
-                    <span>📱 Direct UPI / Gateway</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setRequirePayment(false)}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      !requirePayment 
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Banknote className="w-4 h-4" />
-                    <span>💵 Pay Cash at Counter</span>
-                  </button>
-                </div>
               </div>
 
               {/* ANTI-SPAM PIN GATE */}
@@ -3038,7 +3183,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Right Column: Live Queue, Dynamic Page Rate & 1-Month Statement Ledger */}
+        {/* Right Column: Live Queue, Cashfree Easy Split Vendor Onboarding, Dynamic Page Rate & 1-Month Statement Ledger */}
         <div className="md:col-span-2 space-y-6">
           <div className="bg-white rounded-3xl border-2 border-emerald-200/80 shadow-md overflow-hidden">
             <div className="p-4 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-cyan-50 border-b border-emerald-100 flex flex-wrap justify-between items-center gap-2">
@@ -3177,6 +3322,373 @@ export default function AdminPage() {
                 </table>
               </div>
             )}
+          </div>
+
+          {/* CASHFREE EASY SPLIT VENDOR ONBOARDING & VERIFICATION CARD */}
+          <div className="bg-gradient-to-br from-white via-teal-50/50 to-emerald-50/50 rounded-3xl p-5 sm:p-6 border-2 border-teal-200 shadow-md space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-teal-100 pb-3.5">
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-teal-600" />
+                  <span>🏦 Cashfree Easy Split Vendor Onboarding &amp; Payouts</span>
+                </h2>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  Accept online customer payments without needing your own payment gateway—payouts settle directly to your bank account or UPI ID.
+                </p>
+              </div>
+
+              <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-full border ${
+                isEasySplitVerified
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : splitVendorStatus === 'pending'
+                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                  : splitVendorStatus === 'rejected'
+                  ? 'bg-rose-100 text-rose-800 border-rose-300'
+                  : 'bg-slate-100 text-slate-700 border-slate-300'
+              }`}>
+                {isEasySplitVerified
+                  ? `✅ Verified Vendor (${cashfreeVendorId})`
+                  : splitVendorStatus === 'pending'
+                  ? '⏳ Pending Super Admin Verification'
+                  : splitVendorStatus === 'rejected'
+                  ? '⚠️ Action Needed — Resubmit'
+                  : '🆕 Not Applied Yet'}
+              </span>
+            </div>
+
+            {/* Benefits & Privacy Reassurance Banner */}
+            <div className="grid sm:grid-cols-3 gap-2.5 text-[11px]">
+              <div className="bg-white border border-teal-200/80 rounded-2xl p-3 space-y-1">
+                <p className="font-black text-teal-900">🚀 No Gateway Needed</p>
+                <p className="text-slate-600 leading-snug">
+                  No Razorpay/Cashfree merchant account or website needed. Customers pay online and your share routes automatically.
+                </p>
+              </div>
+              <div className="bg-white border border-emerald-200/80 rounded-2xl p-3 space-y-1">
+                <p className="font-black text-emerald-900">⏱️ T+1 to T+2 Settlement</p>
+                <p className="text-slate-600 leading-snug">
+                  Payouts settle to your bank/UPI within T+1 to T+2 business days after order completion, with clear statements.
+                </p>
+              </div>
+              <div className="bg-white border border-indigo-200/80 rounded-2xl p-3 space-y-1">
+                <p className="font-black text-indigo-900">🔒 Your Details Stay Safe</p>
+                <p className="text-slate-600 leading-snug">
+                  Bank/UPI details and optional KYC documents are stored privately for payout verification only—never shared publicly.
+                </p>
+              </div>
+            </div>
+
+            {/* Once Approved: Quick ON / OFF Toggle Bar */}
+            {isEasySplitVerified && (
+              <div className="p-3.5 rounded-2xl bg-emerald-950 text-white flex flex-wrap items-center justify-between gap-3 shadow">
+                <div className="space-y-0.5 text-xs">
+                  <p className="font-black text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Cashfree Easy Split Vendor Account Verified!</span>
+                  </p>
+                  <p className="text-[11px] text-slate-300">
+                    Vendor ID: <code className="font-mono font-bold text-amber-300">{cashfreeVendorId}</code> • Switch Easy Split ON or OFF anytime and click <strong>Save Settings</strong>.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActivePaymentChannel(
+                      activePaymentChannel === 'easy_split' ? 'cash' : 'easy_split'
+                    )
+                  }
+                  className={`px-4 py-2 rounded-xl font-black text-xs transition ${
+                    activePaymentChannel === 'easy_split'
+                      ? 'bg-emerald-400 text-slate-950 shadow'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                  }`}
+                >
+                  {activePaymentChannel === 'easy_split'
+                    ? '✅ Easy Split: ON (Click Save Settings)'
+                    : '⏸️ Easy Split: OFF (Click to Turn ON)'}
+                </button>
+              </div>
+            )}
+
+            {/* Onboarding Form (Editable before approval or to update details) */}
+            <form onSubmit={handleSubmitVendorOnboarding} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">🏪 Shop / Legal Business Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={shopName}
+                    onChange={(e) => setShopName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">🏢 Business Type *</label>
+                  <select
+                    value={vendorBusinessType}
+                    onChange={(e) => setVendorBusinessType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600"
+                  >
+                    <option value="Individual / Sole Proprietorship">Individual / Sole Proprietorship</option>
+                    <option value="Partnership Firm">Partnership Firm</option>
+                    <option value="LLP">LLP</option>
+                    <option value="Private Limited">Private Limited</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">🪪 Business / Owner PAN (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    placeholder="e.g. ABCDE1234F"
+                    value={vendorPan}
+                    onChange={(e) => setVendorPan(e.target.value.toUpperCase())}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none focus:border-teal-600"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">🧾 GSTIN (Optional — if registered)</label>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    placeholder="Leave blank if unregistered"
+                    value={vendorGstin}
+                    onChange={(e) => setVendorGstin(e.target.value.toUpperCase())}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none focus:border-teal-600"
+                  />
+                </div>
+              </div>
+
+              {/* Settlement Destination Choice: Bank Account or UPI ID */}
+              <div className="p-3.5 bg-white border border-teal-200 rounded-2xl space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-teal-950">💸 Settlement Payout Destination *</span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setVendorSettlementMethod('bank')}
+                      className={`px-3 py-1 rounded-lg font-bold text-[11px] transition ${
+                        vendorSettlementMethod === 'bank'
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      🏦 Bank Account (NEFT/IMPS)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVendorSettlementMethod('upi')}
+                      className={`px-3 py-1 rounded-lg font-bold text-[11px] transition ${
+                        vendorSettlementMethod === 'upi'
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      📱 Verified UPI ID
+                    </button>
+                  </div>
+                </div>
+
+                {vendorSettlementMethod === 'bank' ? (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Account Holder Name (As per Bank Passbook) *</label>
+                      <input
+                        type="text"
+                        placeholder="Exact bank account holder name"
+                        value={bankAccountName}
+                        onChange={(e) => setBankAccountName(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold outline-none focus:border-teal-600"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">Bank Account Number *</label>
+                        <input
+                          type="text"
+                          placeholder="Enter account number"
+                          value={bankAccountNumber}
+                          onChange={(e) => setBankAccountNumber(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono outline-none focus:border-teal-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">IFSC Code *</label>
+                        <input
+                          type="text"
+                          maxLength={11}
+                          placeholder="e.g. SBIN0001234"
+                          value={bankIfsc}
+                          onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono uppercase outline-none focus:border-teal-600"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Verified Settlement UPI ID *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. yourshop@okaxis"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold outline-none focus:border-teal-600"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Optional Supporting Document Upload */}
+              <div className="p-3.5 bg-white border border-slate-200 rounded-2xl space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-slate-800 block">
+                      📎 Upload Supporting Documents (Optional)
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      Cancelled cheque / passbook front page, PAN, or Shop License (PDF, JPG, PNG • Max 5 MB). Stored privately for verification only.
+                    </span>
+                  </div>
+
+                  <label className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-[11px] cursor-pointer inline-flex items-center gap-1.5 transition shrink-0">
+                    <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{uploadingVendorDocs ? 'Uploading...' : 'Choose File(s)'}</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      disabled={uploadingVendorDocs}
+                      onChange={handleUploadVendorDocs}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {vendorDocUrls.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {vendorDocUrls.map((docPath, idx) => {
+                      const fileName = docPath.split('/').pop() || `Document ${idx + 1}`;
+                      return (
+                        <span
+                          key={docPath}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-900"
+                        >
+                          <FileText className="w-3 h-3 text-emerald-600" />
+                          <span className="truncate max-w-[160px]">{fileName}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVendorDocUrls((prev) => prev.filter((item) => item !== docPath))
+                            }
+                            className="text-rose-600 hover:text-rose-800 font-black"
+                            title="Remove attachment"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Expandable Vendor Terms, Settlement & Refund Policy Summary + Mandatory Checkbox */}
+              <div className="p-3.5 bg-slate-900 text-slate-200 rounded-2xl space-y-2.5 border border-slate-700">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPolicySummary(!showPolicySummary)}
+                    className="text-xs font-black text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1.5"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>RTS Print Online — Vendor Terms, Settlement &amp; Refund Policy Summary</span>
+                    {showPolicySummary ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+
+                  <Link
+                    to="/vendor-policy"
+                    target="_blank"
+                    className="text-[11px] font-bold text-cyan-300 hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Open Full /vendor-policy</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
+
+                {showPolicySummary && (
+                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 space-y-1.5 leading-relaxed">
+                    <p>
+                      <strong>1. Onboarding &amp; Accuracy:</strong> No own payment gateway needed. You are responsible for accurate bank/UPI details.
+                    </p>
+                    <p>
+                      <strong>2. Split Settlement (T+1 to T+2):</strong> Customer payments divide into Vendor Share and Platform Fee, settling in T+1 to T+2 business days after completion. Settlements may be deferred if printing is incomplete or under quality/dispute review.
+                    </p>
+                    <p>
+                      <strong>3. Customer Privacy:</strong> Downloaded customer files and misprints must be deleted/shredded after fulfillment and never stored or shared.
+                    </p>
+                    <p>
+                      <strong>4. Refunds &amp; Chargebacks:</strong> Cancellations before printing reverse the split to ₹0. Refunds/reprints caused by Vendor print errors or non-delivery are deducted from your unsettled split balance. Proof of print/pickup must be provided within 24 hours during disputes.
+                    </p>
+                    <p>
+                      <strong>5. Taxes:</strong> Each Vendor is independently responsible for declaring income and applicable GST/tax compliance.
+                    </p>
+                  </div>
+                )}
+
+                <label className="flex items-start gap-2.5 pt-1 cursor-pointer text-[11px] text-white font-semibold">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={vendorPolicyAccepted}
+                    onChange={(e) => setVendorPolicyAccepted(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-emerald-500 rounded shrink-0 cursor-pointer"
+                  />
+                  <span>
+                    I confirm that my bank/UPI details are accurate and I agree to the{' '}
+                    <Link
+                      to="/vendor-policy"
+                      target="_blank"
+                      className="text-emerald-300 underline font-bold"
+                    >
+                      RTS Print Online Vendor Terms, Settlement &amp; Refund Policy
+                    </Link>
+                    .
+                    {vendorPolicyAcceptedAt && (
+                      <span className="block text-[10px] text-emerald-400 font-mono mt-0.5">
+                        ✓ Accepted on {new Date(vendorPolicyAcceptedAt).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submittingVendorApplication || !vendorPolicyAccepted}
+                className="w-full py-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:bg-slate-300 disabled:text-slate-500 text-white font-black rounded-xl transition flex items-center justify-center gap-2 shadow-md"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {submittingVendorApplication
+                    ? '⏳ Submitting Vendor Onboarding...'
+                    : splitVendorStatus === 'pending'
+                    ? '🔄 Update Easy Split Application Details'
+                    : isEasySplitVerified
+                    ? '💾 Update Verified Vendor Bank / UPI Details'
+                    : '🚀 Submit Easy Split Onboarding for Verification'}
+                </span>
+              </button>
+            </form>
           </div>
 
           {/* Pricing Rules + ID Card 2-in-1 & Passport Photo Custom Rates */}
@@ -3420,7 +3932,7 @@ export default function AdminPage() {
               </div>
 
               <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-200 p-3.5 rounded-2xl shadow-sm">
-                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ Gateway / Settled Collection</span>
+                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ Easy Split Settled Collection</span>
                 <span className="text-xl font-black font-mono text-teal-950">₹{splitSettlementRevenue.toFixed(2)}</span>
                 <span className="text-[10px] font-bold text-teal-700 block">Recorded Ledger Total</span>
               </div>
@@ -3467,7 +3979,7 @@ export default function AdminPage() {
                               ? 'bg-teal-100 text-teal-800'
                               : 'bg-emerald-100 text-emerald-800'
                           }`}>
-                            {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'Gateway Settled' : 'Direct Shop'}
+                            {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'Easy Split' : 'Direct Shop'}
                           </span>
                         </td>
                         <td className="py-2 px-3 text-right font-mono font-black text-emerald-800">

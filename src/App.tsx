@@ -3,6 +3,7 @@ import AdminPage from '@/pages/AdminPage';
 import KioskPage from '@/pages/KioskPage';
 import OrderStatusPage from '@/pages/OrderStatusPage';
 import PartnerRegisterPage from '@/pages/PartnerRegisterPage';
+import VendorPolicyPage from '@/pages/VendorPolicyPage';
 import { BusinessLandingPage } from '@/pages/BusinessLandingPage';
 import { SuperAdminPage } from '@/pages/SuperAdminPage';
 
@@ -13,7 +14,7 @@ export default function App() {
       <Route path="/super-admin" element={<SuperAdminPage />} />
       <Route path="/superadmin" element={<SuperAdminPage />} />
 
-      {/* 2. Root domain (https://www.rtsprint.online) & Trust Pages */}
+      {/* 2. Root domain (https://www.rtsprint.online), Trust Pages & Vendor Policy */}
       <Route path="/" element={<BusinessLandingPage />} />
       <Route path="/for-business" element={<BusinessLandingPage />} />
       <Route path="/privacy" element={<BusinessLandingPage initialModal="privacy" />} />
@@ -21,6 +22,8 @@ export default function App() {
       <Route path="/refund" element={<BusinessLandingPage initialModal="refund" />} />
       <Route path="/about" element={<BusinessLandingPage initialModal="about" />} />
       <Route path="/contact" element={<BusinessLandingPage initialModal="contact" />} />
+      <Route path="/vendor-policy" element={<VendorPolicyPage />} />
+      <Route path="/vendor-terms" element={<VendorPolicyPage />} />
 
       {/* 3. Public Customer Kiosks */}
       <Route path="/shop/:shopSlug" element={<KioskPage />} />

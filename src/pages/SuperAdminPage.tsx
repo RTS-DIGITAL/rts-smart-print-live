@@ -291,6 +291,7 @@ export const SuperAdminPage: React.FC = () => {
   const [editingShop, setEditingShop] = useState<ShopTenant | null>(null);
   const [isCustomPrinterModal, setIsCustomPrinterModal] = useState(false);
   const [modalSaving, setModalSaving] = useState(false);
+  const [uploadingModalVendorDocs, setUploadingModalVendorDocs] = useState(false);
   const [approvingInquiryId, setApprovingInquiryId] = useState<string | null>(null);
 
   const [broadcastText, setBroadcastText] = useState('');
@@ -565,6 +566,57 @@ export const SuperAdminPage: React.FC = () => {
     } catch (err: any) {
       alert('Failed to open document: ' + (err?.message || 'Check storage bucket'));
     }
+  };
+
+  const handleModalUploadVendorDocs = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!editingShop || !e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    setUploadingModalVendorDocs(true);
+
+    try {
+      const currentDocs = Array.isArray(editingShop.vendor_doc_urls) ? [...editingShop.vendor_doc_urls] : [];
+      for (const file of files) {
+        if (file.size > 5 * 1024 * 1024) {
+          alert(`File "${file.name}" exceeds 5 MB limit and was skipped.`);
+          continue;
+        }
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storagePath = `${editingShop.id}/${Date.now()}_${safeName}`;
+        const { error: upErr } = await supabase.storage
+          .from('vendor-kyc-docs')
+          .upload(storagePath, file, { upsert: true });
+        if (upErr) throw upErr;
+        currentDocs.push(storagePath);
+      }
+      setEditingShop({ ...editingShop, vendor_doc_urls: currentDocs });
+    } catch (err: any) {
+      alert('Document upload failed: ' + (err?.message || 'Check storage bucket'));
+    } finally {
+      setUploadingModalVendorDocs(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveModalVendorDoc = (docPath: string) => {
+    if (!editingShop) return;
+    const remaining = (editingShop.vendor_doc_urls || []).filter((item) => item !== docPath);
+    setEditingShop({ ...editingShop, vendor_doc_urls: remaining });
+  };
+
+  const handleResetVendorKycInModal = () => {
+    if (!editingShop) return;
+    if (!window.confirm('Clear Cashfree Vendor ID, status, uploaded docs, and policy consent for this shop?')) return;
+    setEditingShop({
+      ...editingShop,
+      split_vendor_status: 'none',
+      cashfree_vendor_id: '',
+      split_payment_enabled: false,
+      vendor_doc_urls: [],
+      vendor_policy_accepted: false,
+      vendor_policy_accepted_at: null,
+      split_commission_percent: 0,
+      split_fixed_fee: 0
+    });
   };
 
   const handleSelectCustomerChat = async (chat: SupportChatSession) => {
@@ -972,6 +1024,7 @@ export const SuperAdminPage: React.FC = () => {
 
     setModalSaving(true);
     try {
+      const previousVendorStatus = shop?.split_vendor_status || 'none';
       const cleanPairingCode = (editingShop.pairing_code || '').trim();
       const isNowActive = editingShop.subscription_status !== 'suspended';
       const allowDuplex = Boolean(editingShop.plan_duplex_allowed ?? true);
@@ -1051,6 +1104,27 @@ export const SuperAdminPage: React.FC = () => {
       if (cleanPairingCode) {
         await supabase.from('shop_connector_keys').update({ pairing_code: cleanPairingCode }).eq('shop_id', editingShop.id);
       }
+
+      if (
+        cleanVendorStatus === 'approved' &&
+        cleanVendorId &&
+        previousVendorStatus !== 'approved' &&
+        editingShop.owner_email
+      ) {
+        fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'vendor_approved',
+            email: editingShop.owner_email.trim(),
+            shopName: editingShop.name,
+            slug: editingShop.slug,
+            vendorId: cleanVendorId
+          })
+        });
+      }
+
       setEditingShop(null);
       fetchAllData();
     } catch (err: any) {
@@ -2771,18 +2845,29 @@ export const SuperAdminPage: React.FC = () => {
 
               {/* CASHFREE EASY SPLIT VENDOR VERIFICATION & ACTIVATION BOX */}
               <div className="p-3.5 bg-teal-950/25 border border-teal-500/40 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-black text-teal-300 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-teal-400" />
                     <span>Cashfree Easy Split Vendor Verification</span>
                   </span>
-                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
-                    editingShop.vendor_policy_accepted
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400'
-                  }`}>
-                    {editingShop.vendor_policy_accepted ? '✓ Policy Accepted' : 'Policy Pending'}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                      editingShop.vendor_policy_accepted
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}>
+                      {editingShop.vendor_policy_accepted ? '✓ Policy Accepted' : 'Policy Pending'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleResetVendorKycInModal}
+                      className="px-2 py-0.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[9px] font-bold inline-flex items-center gap-1 transition"
+                      title="Delete / Reset Vendor KYC"
+                    >
+                      <Trash2 className="w-2.5 h-2.5" />
+                      <span>Delete KYC</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -2790,14 +2875,17 @@ export const SuperAdminPage: React.FC = () => {
                     <label className="block text-[10px] text-slate-400 mb-1">Vendor KYC Status</label>
                     <select
                       value={editingShop.split_vendor_status || 'none'}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextStatus = e.target.value;
                         setEditingShop({
                           ...editingShop,
-                          split_vendor_status: e.target.value,
+                          split_vendor_status: nextStatus,
                           split_payment_enabled:
-                            e.target.value === 'approved' ? editingShop.split_payment_enabled : false
-                        })
-                      }
+                            nextStatus === 'approved'
+                              ? (editingShop.split_payment_enabled ?? true)
+                              : false
+                        });
+                      }}
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-bold outline-none"
                     >
                       <option value="none">Not Applied</option>
@@ -2818,6 +2906,30 @@ export const SuperAdminPage: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                {editingShop.split_vendor_status === 'approved' && (
+                  <div className="flex items-center justify-between bg-slate-950/90 border border-teal-500/30 rounded-xl px-3 py-2">
+                    <span className="text-[10px] font-bold text-slate-200">
+                      Split Payment Mode on Kiosk:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingShop({
+                          ...editingShop,
+                          split_payment_enabled: !editingShop.split_payment_enabled
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition ${
+                        editingShop.split_payment_enabled
+                          ? 'bg-emerald-500 text-slate-950'
+                          : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      }`}
+                    >
+                      {editingShop.split_payment_enabled ? 'ACTIVE (ON)' : 'PAUSED (OFF)'}
+                    </button>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -2868,24 +2980,53 @@ export const SuperAdminPage: React.FC = () => {
                   )}
                 </div>
 
-                {Array.isArray(editingShop.vendor_doc_urls) && editingShop.vendor_doc_urls.length > 0 && (
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 block">Uploaded Verification Docs:</span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-slate-400">Verification Docs:</span>
+                    <label className="px-2 py-0.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition">
+                      <Plus className="w-3 h-3" />
+                      <span>{uploadingModalVendorDocs ? 'Uploading...' : 'Add Doc'}</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        disabled={uploadingModalVendorDocs}
+                        onChange={handleModalUploadVendorDocs}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {Array.isArray(editingShop.vendor_doc_urls) && editingShop.vendor_doc_urls.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {editingShop.vendor_doc_urls.map((docPath, i) => (
-                        <button
+                        <div
                           key={docPath}
-                          type="button"
-                          onClick={() => handleOpenVendorDoc(docPath)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-teal-500/30 text-[10px] font-bold text-teal-300 inline-flex items-center gap-1"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-teal-500/30 text-[10px] font-bold text-teal-300"
                         >
-                          <FileText className="w-3 h-3" />
-                          <span>{docPath.split('/').pop() || `Doc ${i + 1}`}</span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenVendorDoc(docPath)}
+                            className="hover:underline inline-flex items-center gap-1"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>{docPath.split('/').pop() || `Doc ${i + 1}`}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveModalVendorDoc(docPath)}
+                            className="text-rose-400 hover:text-rose-200 font-black ml-0.5"
+                            title="Remove Document"
+                          >
+                            ×
+                          </button>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-[10px] text-slate-500">No documents attached.</p>
+                  )}
+                </div>
               </div>
 
               {/* QR-ONLY & SCAN SESSION SECURITY CONTROLS */}

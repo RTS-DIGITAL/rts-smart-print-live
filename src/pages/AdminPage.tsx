@@ -2,26 +2,24 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
-import { 
-  Store, 
-  Printer, 
-  Settings, 
-  RefreshCw, 
-  CreditCard, 
-  ExternalLink, 
-  ShieldAlert, 
-  Save, 
-  QrCode, 
-  Banknote, 
-  Smartphone, 
-  Lock, 
-  Unlock, 
-  Play, 
-  Pause, 
-  Trash2, 
-  Check, 
-  KeyRound, 
-  LogOut, 
+import {
+  Printer,
+  Settings,
+  RefreshCw,
+  CreditCard,
+  ExternalLink,
+  ShieldAlert,
+  Save,
+  QrCode,
+  Banknote,
+  Smartphone,
+  Lock,
+  Play,
+  Pause,
+  Trash2,
+  Check,
+  KeyRound,
+  LogOut,
   Mail,
   Download,
   Bell,
@@ -32,7 +30,6 @@ import {
   Languages,
   FileSpreadsheet,
   Building2,
-  Clock,
   Scissors,
   Layers,
   Camera,
@@ -557,7 +554,6 @@ export default function AdminPage() {
 
       if (shopErr || !shopRes) throw new Error('Shop not found');
 
-      // Auto-restore QR-Only Mode if the 30-minute temporary direct-link window expired
       if (
         !shopRes.qr_only_enabled &&
         shopRes.direct_link_until &&
@@ -575,7 +571,6 @@ export default function AdminPage() {
         }
       }
 
-      // Auto-check subscription countdown and pause kiosk if 0 days left
       const approvalDate = shopRes.approved_at
         ? new Date(shopRes.approved_at).getTime()
         : new Date(shopRes.created_at || Date.now()).getTime();
@@ -590,7 +585,6 @@ export default function AdminPage() {
         shopRes.is_accepting_orders = false;
       }
 
-      // 1. Automatic Storage & Queue Purge (1h, 4h, 12h, 24h)
       const retentionHours = shopRes.auto_delete_hours || 1;
       const expirationThreshold = new Date(Date.now() - retentionHours * 60 * 60 * 1000).toISOString();
 
@@ -613,7 +607,6 @@ export default function AdminPage() {
         await supabase.from('print_orders').delete().in('id', idsToDelete);
       }
 
-      // 2. Auto-clean transaction ledger rows older than 31 days
       const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
       await supabase
         .from('shop_transactions')
@@ -643,7 +636,6 @@ export default function AdminPage() {
       setAutoPrintEnabled(shopRes.auto_print_enabled ?? true);
       setAutoDeleteHours(shopRes.auto_delete_hours || 24);
 
-      // Load QR-Only Anti-Fraud Session Controls
       setQrOnlyEnabled(Boolean(shopRes.qr_only_enabled));
       setScanSessionMinutes(
         [5, 10, 15, 20].includes(Number(shopRes.scan_session_minutes))
@@ -657,7 +649,6 @@ export default function AdminPage() {
       setMaxPagesPerSession(Number(shopRes.max_pages_per_session || 50));
       setMaxCopiesPerSession(Number(shopRes.max_copies_per_session || 10));
 
-      // Load Kiosk Feature Toggles (Respects Super Admin Plan Overrides)
       const planAllowsId = shopRes.plan_id_card_allowed !== false;
       const planAllowsPassport = shopRes.plan_passport_allowed !== false;
       const planAllowsHalfA4 = shopRes.plan_half_a4_allowed !== false;
@@ -670,7 +661,6 @@ export default function AdminPage() {
       setHalfA4Enabled(planAllowsHalfA4 ? (shopRes.half_a4_enabled ?? true) : false);
       setScanPdfEnabled(planAllowsScan ? (shopRes.scan_pdf_enabled ?? true) : false);
 
-      // Load Easy Split Vendor Onboarding & Payment Channel States
       const vStatus = shopRes.split_vendor_status || 'none';
       setSplitVendorStatus(vStatus);
       setCashfreeVendorId(shopRes.cashfree_vendor_id || '');
@@ -690,7 +680,6 @@ export default function AdminPage() {
       setBankIfsc(shopRes.bank_ifsc || '');
       setDailyStatementEnabled(shopRes.daily_statement_enabled ?? true);
 
-      // Resolve single active payment channel
       if (shopRes.split_payment_enabled && vStatus === 'approved') {
         setActivePaymentChannel('easy_split');
       } else if (planAllowsSelfPg && shopRes.gateway_enabled) {
@@ -701,7 +690,6 @@ export default function AdminPage() {
         setActivePaymentChannel('cash');
       }
 
-      // Load Duplex & ID Card / Passport Custom Pricing
       setDuplexSupported(planAllowsDuplex ? (shopRes.duplex_supported ?? true) : false);
       setIdCardBwPrice(Number(shopRes.id_card_bw_price ?? 5));
       setIdCardColorPrice(Number(shopRes.id_card_color_price ?? 15));
@@ -717,7 +705,6 @@ export default function AdminPage() {
 
       if (ordersRes) setOrders(ordersRes);
 
-      // Load 30-Day Lightweight Transaction Ledger
       const { data: txRes } = await supabase
         .from('shop_transactions')
         .select('*')
@@ -741,7 +728,6 @@ export default function AdminPage() {
         setTransactions(fallbackTx);
       }
 
-      // Ensure all 6 standard pricing rules exist for every shop
       const { data: pricingRes } = await supabase
         .from('pricing_rules')
         .select('*')
@@ -780,7 +766,6 @@ export default function AdminPage() {
         setPricing(sortPricingRules(existing));
       }
 
-      // Load Live Subscription Plans for Upgrade Modal
       const { data: plansData } = await supabase
         .from('platform_plans')
         .select('*')
@@ -868,7 +853,6 @@ export default function AdminPage() {
     };
   }, [shop?.id]);
 
-  // Automatic 8:00 PM Daily Consolidated Statement Watcher
   useEffect(() => {
     if (!shop || !dailyStatementEnabled || !shop.owner_email) return;
 
@@ -885,7 +869,6 @@ export default function AdminPage() {
     return () => clearInterval(digestInterval);
   }, [shop, dailyStatementEnabled, transactions]);
 
-  // Auto-Expire Shop Admin Live Chat Session after customizable timeout
   useEffect(() => {
     if (!shopChatSessionId || !shopChatStartedAt) return;
     const timeoutMs = (chatTimeoutMinutes || 10) * 60 * 1000;
@@ -901,7 +884,6 @@ export default function AdminPage() {
     return () => clearInterval(timer);
   }, [shopChatSessionId, shopChatStartedAt, chatTimeoutMinutes]);
 
-  // Sync Shop Admin Live Chat with Super Admin Replies
   useEffect(() => {
     if (!shopChatSessionId) return;
 
@@ -987,7 +969,7 @@ export default function AdminPage() {
     }
   };
 
-  // Submit Cashfree Easy Split Vendor Onboarding Application
+  // Submit Cashfree Easy Split Vendor Onboarding Application + Notify Super Admin via Email
   const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -1033,6 +1015,23 @@ export default function AdminPage() {
         .eq('id', shop.id);
 
       if (error) throw error;
+
+      // Send email alert to Super Admin
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'vendor_onboarding_alert',
+          shopName: shopName.trim() || shop.name,
+          pairingCode: shop.pairing_code,
+          businessType: vendorBusinessType,
+          settlementMethod: vendorSettlementMethod,
+          phone: phone.trim() || shop.phone || '',
+          email: ownerEmail.trim() || shop.owner_email || '',
+          acceptedAt: acceptedTimestamp
+        })
+      });
 
       setSplitVendorStatus('pending');
       setVendorPolicyAcceptedAt(acceptedTimestamp);
@@ -1256,7 +1255,6 @@ export default function AdminPage() {
     }
   };
 
-  // Toggle QR-Only Mode (ON = Ban Direct Link, OFF = Allow Direct Link for 30 min)
   const handleToggleQrOnlyMode = () => {
     const nextQrOnly = !qrOnlyEnabled;
     setQrOnlyEnabled(nextQrOnly);
@@ -1267,7 +1265,6 @@ export default function AdminPage() {
     }
   };
 
-  // Reset QR Token & Invalidate All Active Scan Sessions Immediately
   const handleResetStandeeQr = async () => {
     if (!shop) return;
     if (
@@ -1309,7 +1306,6 @@ export default function AdminPage() {
     }
   };
 
-  // Start Live Chat Session from Shop Admin to Super Admin
   const handleStartShopLiveChat = async () => {
     if (!shop) return;
     setStartingShopChat(true);
@@ -1375,7 +1371,6 @@ export default function AdminPage() {
     }
   };
 
-  // Send message from Shop Admin to Super Admin Inbox
   const handleSendShopLiveMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = shopChatInput.trim();
@@ -1424,7 +1419,6 @@ export default function AdminPage() {
     }
   };
 
-  // Login Handler
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -1461,7 +1455,6 @@ export default function AdminPage() {
     setIsLoggedIn(false);
   };
 
-  // Automated Forgot Password Handler
   const handleSendResetPinEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -1544,7 +1537,6 @@ export default function AdminPage() {
     }
   };
 
-  // Software Download & Unlock Request Handlers
   const handleDownloadSetup = async () => {
     if (!shop) return;
     const used = shop.download_count || 0;
@@ -1631,7 +1623,6 @@ export default function AdminPage() {
       const cleanAdminPin = adminPin.trim() || '123456';
       const trimmedSecret = gatewayKeySecret.trim();
 
-      // Save secret key & counter PIN into locked shop_secrets table via server Edge Function
       const { error: secretSaveErr } = await supabase.functions.invoke('shop-gateway-checkout', {
         body: {
           action: 'save_shop_secrets',
@@ -1645,11 +1636,6 @@ export default function AdminPage() {
       const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
       const effectivePinGate = shop.plan_pin_gate_allowed === false ? false : isPinProtected;
 
-      // Single Active Payment Mode Enforcement:
-      // 1. 'cash'        -> require_payment=false, split_payment_enabled=false, gateway_enabled=false
-      // 2. 'upi_qr'      -> require_payment=true,  split_payment_enabled=false, gateway_enabled=false
-      // 3. 'easy_split'  -> require_payment=true,  split_payment_enabled=true,  gateway_enabled=false
-      // 4. 'own_gateway' -> require_payment=true,  split_payment_enabled=false, gateway_enabled=true
       const corePayload: Record<string, any> = {
         name: shopName,
         phone: phone,
@@ -1686,7 +1672,6 @@ export default function AdminPage() {
 
       if (error) throw error;
 
-      // Optional extended columns (Kiosk Feature Toggles, Passport Rates, Photo Printer)
       try {
         await supabase
           .from('shops')
@@ -1704,7 +1689,6 @@ export default function AdminPage() {
         // Ignore if optional columns have not been added via SQL yet
       }
 
-      // Optional QR-Only Anti-Fraud columns saved safely
       const activeToken = qrScanToken || generateStandeeToken();
       localStorage.setItem(`rts_qr_token_${shop.id}`, activeToken);
       try {
@@ -1733,7 +1717,6 @@ export default function AdminPage() {
     }
   };
 
-  // Approves ONLY the specific clicked file row by unique `orderRow.id`
   const handleApproveOrder = async (orderRow: OrderRow) => {
     if (approvingIds.includes(orderRow.id)) return;
     setApprovingIds((prev) => [...prev, orderRow.id]);
@@ -1774,7 +1757,6 @@ export default function AdminPage() {
     }
   };
 
-  // Batch Print Selected Files Only
   const handlePrintSelectedOrders = async () => {
     if (selectedOrderIds.length === 0) return;
     try {
@@ -1788,7 +1770,6 @@ export default function AdminPage() {
     }
   };
 
-  // Rejects/Deletes ONLY the specific clicked file row by unique `orderRow.id`
   const handleRejectOrder = async (orderRow: OrderRow) => {
     if (!window.confirm(`Discard file "${orderRow.file_name}" (${orderRow.order_number})?`)) return;
     try {
@@ -1827,7 +1808,6 @@ export default function AdminPage() {
     }
   };
 
-  // Instant onBlur save for ID Card 2-in-1 / Passport Custom Rates
   const handleUpdateCustomServiceRate = async (
     field: 'id_card_bw_price' | 'id_card_color_price' | 'passport_bw_price' | 'passport_color_price',
     newRate: number
@@ -1841,7 +1821,6 @@ export default function AdminPage() {
     }
   };
 
-  // Filter Transactions by Date Range
   const getFilteredTransactions = (): TransactionLedgerRow[] => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -1868,7 +1847,6 @@ export default function AdminPage() {
     });
   };
 
-  // Send Consolidated Daily 8 PM Statement Email
   const handleSendStatementEmail = async (silent: boolean = false) => {
     if (!shop || !shop.owner_email) {
       if (!silent) alert('Please save an Owner Email in Counter Configuration first.');
@@ -1913,7 +1891,6 @@ export default function AdminPage() {
     }
   };
 
-  // Print / Save PDF Statement for up to 1 Month
   const handlePrintStatementReport = () => {
     if (!shop) return;
     const filtered = getFilteredTransactions();
@@ -2492,7 +2469,6 @@ export default function AdminPage() {
             </div>
 
             <div className="space-y-2 text-xs">
-              {/* ID Card 2-in-1 Toggle */}
               <div className="p-2.5 bg-white border border-indigo-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <UserSquare className="w-4 h-4 text-indigo-600 shrink-0" />
@@ -2519,7 +2495,6 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {/* Passport Photo (4 & 8 Pics) Toggle */}
               <div className="p-2.5 bg-white border border-pink-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <Camera className="w-4 h-4 text-pink-600 shrink-0" />
@@ -2546,7 +2521,6 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {/* 2 Photos on 1 A4 (Half-Page 2-in-1) Toggle */}
               <div className="p-2.5 bg-white border border-cyan-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <ImageIcon className="w-4 h-4 text-cyan-600 shrink-0" />
@@ -2573,7 +2547,6 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {/* Scan & PDF Tools Toggle */}
               <div className="p-2.5 bg-white border border-amber-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
@@ -2600,7 +2573,6 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {/* Double-Sided (Duplex) Front & Back Print Toggle */}
               <div className="p-2.5 bg-white border border-blue-200 rounded-2xl flex items-center justify-between shadow-sm">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4 text-blue-600 shrink-0" />
@@ -3356,7 +3328,6 @@ export default function AdminPage() {
               </span>
             </div>
 
-            {/* Benefits & Privacy Reassurance Banner */}
             <div className="grid sm:grid-cols-3 gap-2.5 text-[11px]">
               <div className="bg-white border border-teal-200/80 rounded-2xl p-3 space-y-1">
                 <p className="font-black text-teal-900">🚀 No Gateway Needed</p>
@@ -3378,7 +3349,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Once Approved: Quick ON / OFF Toggle Bar */}
             {isEasySplitVerified && (
               <div className="p-3.5 rounded-2xl bg-emerald-950 text-white flex flex-wrap items-center justify-between gap-3 shadow">
                 <div className="space-y-0.5 text-xs">
@@ -3411,7 +3381,6 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* Onboarding Form (Editable before approval or to update details) */}
             <form onSubmit={handleSubmitVendorOnboarding} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -3464,7 +3433,6 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Settlement Destination Choice: Bank Account or UPI ID */}
               <div className="p-3.5 bg-white border border-teal-200 rounded-2xl space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-extrabold text-teal-950">💸 Settlement Payout Destination *</span>
@@ -3544,7 +3512,6 @@ export default function AdminPage() {
                 )}
               </div>
 
-              {/* Optional Supporting Document Upload */}
               <div className="p-3.5 bg-white border border-slate-200 rounded-2xl space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -3598,7 +3565,6 @@ export default function AdminPage() {
                 )}
               </div>
 
-              {/* Expandable Vendor Terms, Settlement & Refund Policy Summary + Mandatory Checkbox */}
               <div className="p-3.5 bg-slate-900 text-slate-200 rounded-2xl space-y-2.5 border border-slate-700">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
@@ -3738,7 +3704,6 @@ export default function AdminPage() {
               ))}
             </div>
 
-            {/* ID CARD PRINT (2-IN-1) & PASSPORT PHOTO (8 PICS) CUSTOM RATES */}
             <div className="pt-3 border-t border-amber-200/70 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-xs font-black text-indigo-950 flex items-center gap-1.5">

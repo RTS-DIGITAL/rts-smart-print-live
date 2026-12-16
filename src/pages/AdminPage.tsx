@@ -336,6 +336,10 @@ function generateStandeeToken(): string {
   return `qr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 }
 
+function sanitizeVendorIdInput(val: string): string {
+  return val.toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 32);
+}
+
 const sortPricingRules = (rules: PricingRule[]) => {
   const paperOrder: Record<string, number> = { A4: 1, Letter: 2, Legal: 3 };
   return [...rules].sort((a, b) => {
@@ -441,6 +445,8 @@ export default function AdminPage() {
   // Cashfree Easy Split Vendor Onboarding & Verification States
   const [splitVendorStatus, setSplitVendorStatus] = useState<string>('none');
   const [cashfreeVendorId, setCashfreeVendorId] = useState<string>('');
+  const [preferredVendorId, setPreferredVendorId] = useState<string>('');
+  const [preferredSettlementCycle, setPreferredSettlementCycle] = useState<string>('T+1');
   const [vendorBusinessType, setVendorBusinessType] = useState<string>('Individual / Sole Proprietorship');
   const [vendorPan, setVendorPan] = useState<string>('');
   const [vendorGstin, setVendorGstin] = useState<string>('');
@@ -482,6 +488,7 @@ export default function AdminPage() {
   // 1-Month Statement & Transaction Ledger States
   const [transactions, setTransactions] = useState<TransactionLedgerRow[]>([]);
   const [statementRange, setStatementRange] = useState<'today' | '7days' | '30days' | 'custom'>('today');
+  const [statementChannelFilter, setStatementChannelFilter] = useState<'ALL' | 'EASY_SPLIT' | 'DIRECT_SHOP'>('ALL');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [sendingStatementEmail, setSendingStatementEmail] = useState(false);
@@ -662,8 +669,10 @@ export default function AdminPage() {
       setScanPdfEnabled(planAllowsScan ? (shopRes.scan_pdf_enabled ?? true) : false);
 
       const vStatus = shopRes.split_vendor_status || 'none';
+      const defaultVendorId = sanitizeVendorIdInput(`RTS_SHOP_${shopRes.pairing_code || shopRes.slug}`);
       setSplitVendorStatus(vStatus);
       setCashfreeVendorId(shopRes.cashfree_vendor_id || '');
+      setPreferredVendorId(shopRes.cashfree_vendor_id || defaultVendorId);
       setVendorBusinessType(shopRes.vendor_business_type || 'Individual / Sole Proprietorship');
       setVendorPan(shopRes.vendor_pan || '');
       setVendorGstin(shopRes.vendor_gstin || '');
@@ -969,7 +978,7 @@ export default function AdminPage() {
     }
   };
 
-  // Submit Cashfree Easy Split Vendor Onboarding Application + Notify Super Admin via Email
+  // Submit Cashfree Easy Split Vendor Onboarding / Bank Change Re-Verification
   const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -989,9 +998,36 @@ export default function AdminPage() {
       return;
     }
 
+    const wasAlreadyApproved = shop.split_vendor_status === 'approved';
+    const bankOrUpiChanged =
+      (shop.vendor_settlement_method || 'bank') !== vendorSettlementMethod ||
+      (shop.bank_account_name || '').trim() !== bankAccountName.trim() ||
+      (shop.bank_account_number || '').trim() !== bankAccountNumber.trim() ||
+      (shop.bank_ifsc || '').toUpperCase().trim() !== bankIfsc.toUpperCase().trim() ||
+      (shop.upi_id || '').trim() !== upiId.trim();
+
+    if (
+      wasAlreadyApproved &&
+      bankOrUpiChanged &&
+      !window.confirm(
+        'Changing your settlement bank account or UPI ID will pause Easy Split payouts until Super Admin updates your Cashfree vendor profile and re-verifies it. Continue?'
+      )
+    ) {
+      return;
+    }
+
     setSubmittingVendorApplication(true);
     try {
-      const acceptedTimestamp = vendorPolicyAcceptedAt || new Date().toISOString();
+      const acceptedTimestamp = new Date().toISOString();
+      const nextVendorStatus =
+        wasAlreadyApproved && !bankOrUpiChanged ? 'approved' : 'pending';
+      const nextSplitEnabled =
+        nextVendorStatus === 'approved' ? Boolean(shop.split_payment_enabled) : false;
+
+      const cleanPreferredVendorId =
+        sanitizeVendorIdInput(preferredVendorId) ||
+        sanitizeVendorIdInput(`RTS_SHOP_${shop.pairing_code || shop.slug}`);
+
       const { error } = await supabase
         .from('shops')
         .update({
@@ -1003,7 +1039,9 @@ export default function AdminPage() {
           bank_account_name: bankAccountName.trim() || null,
           bank_account_number: bankAccountNumber.trim() || null,
           bank_ifsc: bankIfsc.toUpperCase().trim() || null,
-          split_vendor_status: 'pending',
+          split_payment_enabled: nextSplitEnabled,
+          split_vendor_status: nextVendorStatus,
+          cashfree_vendor_id: shop.cashfree_vendor_id || cleanPreferredVendorId,
           vendor_business_type: vendorBusinessType,
           vendor_pan: vendorPan.toUpperCase().trim() || null,
           vendor_gstin: vendorGstin.toUpperCase().trim() || null,
@@ -1025,6 +1063,9 @@ export default function AdminPage() {
           action: 'vendor_onboarding_alert',
           shopName: shopName.trim() || shop.name,
           pairingCode: shop.pairing_code,
+          preferredVendorId: shop.cashfree_vendor_id || cleanPreferredVendorId,
+          settlementCycle: preferredSettlementCycle,
+          isBankUpdate: wasAlreadyApproved && bankOrUpiChanged,
           businessType: vendorBusinessType,
           settlementMethod: vendorSettlementMethod,
           phone: phone.trim() || shop.phone || '',
@@ -1033,10 +1074,16 @@ export default function AdminPage() {
         })
       });
 
-      setSplitVendorStatus('pending');
+      setSplitVendorStatus(nextVendorStatus);
       setVendorPolicyAcceptedAt(acceptedTimestamp);
+      if (nextVendorStatus === 'pending' && activePaymentChannel === 'easy_split') {
+        setActivePaymentChannel('cash');
+      }
+
       alert(
-        '✅ Easy Split Vendor Application Submitted!\n\nYour details and policy consent are saved. Once Super Admin verifies and links your Cashfree Vendor ID, you can toggle Easy Split ON or OFF anytime.'
+        wasAlreadyApproved && bankOrUpiChanged
+          ? '🔄 Updated Bank/UPI Details Submitted for Re-Verification!\n\nEasy Split is temporarily paused while Super Admin updates your Cashfree vendor account and re-approves it.'
+          : '✅ Easy Split Vendor Application Submitted!\n\nYour details and policy consent are saved. Once Super Admin verifies and links your Cashfree Vendor ID, you can toggle Easy Split ON or OFF anytime.'
       );
       await loadShopData();
     } catch (err: any) {
@@ -1827,6 +1874,9 @@ export default function AdminPage() {
 
     return transactions.filter((tx) => {
       if (tx.status === 'rejected') return false;
+      if (statementChannelFilter === 'EASY_SPLIT' && tx.collection_type !== 'SPLIT_SETTLEMENT') return false;
+      if (statementChannelFilter === 'DIRECT_SHOP' && tx.collection_type === 'SPLIT_SETTLEMENT') return false;
+
       const txTime = new Date(tx.created_at).getTime();
 
       if (statementRange === 'today') {
@@ -1847,6 +1897,31 @@ export default function AdminPage() {
     });
   };
 
+  const calculateSplitFeeBreakdown = (rows: TransactionLedgerRow[]) => {
+    const commPct = Math.max(0, Math.min(100, Number(shop?.split_commission_percent || 0)));
+    const fixedFee = Math.max(0, Number(shop?.split_fixed_fee || 0));
+
+    let splitGross = 0;
+    let estimatedPlatformFee = 0;
+    let estimatedNetPayout = 0;
+
+    for (const r of rows) {
+      if (r.collection_type === 'SPLIT_SETTLEMENT') {
+        const amt = Number(r.amount || 0);
+        const fee = Math.min(amt, (amt * commPct) / 100 + fixedFee);
+        splitGross += amt;
+        estimatedPlatformFee += fee;
+        estimatedNetPayout += Math.max(0, amt - fee);
+      }
+    }
+
+    return {
+      splitGross: Number(splitGross.toFixed(2)),
+      estimatedPlatformFee: Number(estimatedPlatformFee.toFixed(2)),
+      estimatedNetPayout: Number(estimatedNetPayout.toFixed(2))
+    };
+  };
+
   const handleSendStatementEmail = async (silent: boolean = false) => {
     if (!shop || !shop.owner_email) {
       if (!silent) alert('Please save an Owner Email in Counter Configuration first.');
@@ -1860,9 +1935,7 @@ export default function AdminPage() {
       const directTotal = filtered
         .filter((r) => r.collection_type !== 'SPLIT_SETTLEMENT')
         .reduce((sum, r) => sum + Number(r.amount || 0), 0);
-      const splitTotal = filtered
-        .filter((r) => r.collection_type === 'SPLIT_SETTLEMENT')
-        .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const splitStats = calculateSplitFeeBreakdown(filtered);
 
       await fetch(GOOGLE_SCRIPT_URL, {
         method: 'POST',
@@ -1873,11 +1946,11 @@ export default function AdminPage() {
           email: shop.owner_email,
           shopName: shop.name,
           pairingCode: shop.pairing_code,
-          periodLabel: statementRange.toUpperCase(),
+          periodLabel: `${statementRange.toUpperCase()} (${statementChannelFilter})`,
           totalOrders: filtered.length,
           totalAmount: totalAmount.toFixed(2),
           directShopAmount: directTotal.toFixed(2),
-          splitSettlementAmount: splitTotal.toFixed(2)
+          splitSettlementAmount: `${splitStats.splitGross.toFixed(2)} (Net Est: ₹${splitStats.estimatedNetPayout.toFixed(2)})`
         })
       });
 
@@ -1891,10 +1964,41 @@ export default function AdminPage() {
     }
   };
 
+  const handleShareStatementWhatsApp = () => {
+    if (!shop) return;
+    const filtered = getFilteredTransactions();
+    const totalAmount = filtered.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    const directTotal = filtered
+      .filter((r) => r.collection_type !== 'SPLIT_SETTLEMENT')
+      .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    const splitStats = calculateSplitFeeBreakdown(filtered);
+
+    const lines = [
+      `📊 *${shop.name} — Print & Settlement Summary*`,
+      `🔑 Shop Code: *${shop.pairing_code}*`,
+      `📅 Period: *${statementRange.toUpperCase()}* (${statementChannelFilter})`,
+      ``,
+      `• Completed Orders: *${filtered.length}*`,
+      `• Gross Collection: *₹${totalAmount.toFixed(2)}*`,
+      `• Direct Shop (UPI QR / Cash / Own PG): *₹${directTotal.toFixed(2)}*`,
+      `• Easy Split Gross: *₹${splitStats.splitGross.toFixed(2)}*`,
+      `• Est. Platform Fee: *₹${splitStats.estimatedPlatformFee.toFixed(2)}*`,
+      `• Est. Net Vendor Payout: *₹${splitStats.estimatedNetPayout.toFixed(2)}*`,
+      ...(cashfreeVendorId ? [`• Cashfree Vendor ID: *${cashfreeVendorId}*`] : []),
+      ``,
+      `_Note: Easy Split payouts settle in T+1 to T+2 business days per Cashfree & Vendor Policy (rtsprint.online/vendor-policy)._`
+    ].join('\n');
+
+    const cleanPhone = (shop.phone || '').replace(/[^0-9]/g, '');
+    const waTarget = cleanPhone.length === 10 ? `https://wa.me/91${cleanPhone}` : `https://wa.me/`;
+    window.open(`${waTarget}?text=${encodeURIComponent(lines)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const handlePrintStatementReport = () => {
     if (!shop) return;
     const filtered = getFilteredTransactions();
     const totalRev = filtered.reduce((s, r) => s + Number(r.amount || 0), 0);
+    const splitStats = calculateSplitFeeBreakdown(filtered);
 
     const win = window.open('', '_blank');
     if (!win) return;
@@ -1924,16 +2028,16 @@ export default function AdminPage() {
             table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
             th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
             th { background: #f1f5f9; }
-            .summary { margin-top: 16px; font-size: 14px; font-weight: bold; text-align: right; }
+            .summary { margin-top: 16px; font-size: 13px; font-weight: bold; text-align: right; line-height: 1.7; }
           </style>
         </head>
         <body>
-          <h1>${shop.name} — Print Earnings & Transaction Statement</h1>
-          <p>Shop Code: ${shop.pairing_code} | Period: ${statementRange.toUpperCase()} | Generated: ${new Date().toLocaleString('en-IN')}</p>
+          <h1>${shop.name} — Print Earnings &amp; Settlement Statement</h1>
+          <p>Shop Code: ${shop.pairing_code} | Vendor ID: ${cashfreeVendorId || 'N/A'} | Period: ${statementRange.toUpperCase()} | Generated: ${new Date().toLocaleString('en-IN')}</p>
           <table>
             <thead>
               <tr>
-                <th>Date & Time</th>
+                <th>Date &amp; Time</th>
                 <th>Order #</th>
                 <th>Mode</th>
                 <th>Settlement Type</th>
@@ -1942,7 +2046,10 @@ export default function AdminPage() {
             </thead>
             <tbody>${rowsHtml || '<tr><td colspan="5">No transactions in selected period.</td></tr>'}</tbody>
           </table>
-          <div class="summary">Total Orders: ${filtered.length} | Total Collection: ₹${totalRev.toFixed(2)}</div>
+          <div class="summary">
+            Total Orders: ${filtered.length} | Gross Collection: ₹${totalRev.toFixed(2)}<br/>
+            Easy Split Gross: ₹${splitStats.splitGross.toFixed(2)} | Est. Platform Fee: ₹${splitStats.estimatedPlatformFee.toFixed(2)} | Est. Net Vendor Payout: ₹${splitStats.estimatedNetPayout.toFixed(2)}
+          </div>
           <script>window.onload = function() { window.print(); }</script>
         </body>
       </html>
@@ -2165,9 +2272,7 @@ export default function AdminPage() {
   const directShopRevenue = filteredTransactions
     .filter((tx) => tx.collection_type !== 'SPLIT_SETTLEMENT')
     .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-  const splitSettlementRevenue = filteredTransactions
-    .filter((tx) => tx.collection_type === 'SPLIT_SETTLEMENT')
-    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const splitBreakdown = calculateSplitFeeBreakdown(filteredTransactions);
 
   const approvalDateMs = shop.approved_at
     ? new Date(shop.approved_at).getTime()
@@ -3070,7 +3175,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* TARGET COUNTER PRINTER + OPTIONAL PHOTO PRINTER */}
+              {/* TARGET COUNTER PRINTER + OPTIONAL PHOTO PRINTER (UNCHANGED) */}
               <div className="space-y-2">
                 <label className="block font-bold text-slate-700 mb-1">🖨️ Primary A4 Document Printer</label>
                 <select
@@ -3410,6 +3515,34 @@ export default function AdminPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
+                  <label className="block font-bold text-slate-700 mb-1">🆔 Preferred Cashfree Vendor ID</label>
+                  <input
+                    type="text"
+                    disabled={isEasySplitVerified}
+                    placeholder={`e.g. RTS_SHOP_${shop.pairing_code || '001'}`}
+                    value={isEasySplitVerified ? cashfreeVendorId : preferredVendorId}
+                    onChange={(e) => setPreferredVendorId(sanitizeVendorIdInput(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none focus:border-teal-600 disabled:bg-slate-100 disabled:text-slate-600"
+                  />
+                  <span className="text-[10px] text-slate-500 block mt-0.5">
+                    Letters, numbers, and underscores only (no spaces).
+                  </span>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">⏱️ Preferred Settlement Cycle</label>
+                  <select
+                    value={preferredSettlementCycle}
+                    onChange={(e) => setPreferredSettlementCycle(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600"
+                  >
+                    <option value="T+1">T+1 Business Day (Next Working Day)</option>
+                    <option value="T+2">T+2 Business Days (Standard Buffer)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
                   <label className="block font-bold text-slate-700 mb-1">🪪 Business / Owner PAN (Optional)</label>
                   <input
                     type="text"
@@ -3461,6 +3594,12 @@ export default function AdminPage() {
                     </button>
                   </div>
                 </div>
+
+                {isEasySplitVerified && (
+                  <p className="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                    ℹ️ Need to switch your payout bank account later? Update the details below and submit—Super Admin will update Cashfree and re-verify your payout destination.
+                  </p>
+                )}
 
                 {vendorSettlementMethod === 'bank' ? (
                   <div className="space-y-2.5">
@@ -3650,7 +3789,7 @@ export default function AdminPage() {
                     : splitVendorStatus === 'pending'
                     ? '🔄 Update Easy Split Application Details'
                     : isEasySplitVerified
-                    ? '💾 Update Verified Vendor Bank / UPI Details'
+                    ? '💾 Save & Re-Verify Updated Bank / UPI Details'
                     : '🚀 Submit Easy Split Onboarding for Verification'}
                 </span>
               </button>
@@ -3807,16 +3946,16 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* 1-MONTH TRANSACTION & SETTLEMENT STATEMENT LEDGER */}
+          {/* 1-MONTH TRANSACTION & VENDOR SETTLEMENT LEDGER */}
           <div className="bg-white rounded-3xl p-5 border-2 border-teal-200/80 shadow-md space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                  <span>📊 Print Earnings & 30-Day Statement Ledger</span>
+                  <span>📊 Print Earnings &amp; Easy Split Settlement Ledger</span>
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Lightweight 1-month accounting record • Consolidated email sent daily at 8:00 PM
+                  30-day accounting record • Consolidated email sent daily at 8:00 PM
                 </p>
               </div>
 
@@ -3836,7 +3975,15 @@ export default function AdminPage() {
                   className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl text-[11px] transition flex items-center gap-1 shadow-sm"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>{sendingStatementEmail ? 'Emailing...' : '📧 Email Statement Now'}</span>
+                  <span>{sendingStatementEmail ? 'Emailing...' : '📧 Email'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareStatementWhatsApp}
+                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-[11px] transition flex items-center gap-1 shadow-sm"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>💬 WhatsApp</span>
                 </button>
               </div>
             </div>
@@ -3846,8 +3993,8 @@ export default function AdminPage() {
                 {[
                   { id: 'today', label: '📅 Today' },
                   { id: '7days', label: '📆 Last 7 Days' },
-                  { id: '30days', label: '🗓️ Last 30 Days (1 Month)' },
-                  { id: 'custom', label: '🔍 Custom Dates' }
+                  { id: '30days', label: '🗓️ Last 30 Days' },
+                  { id: 'custom', label: '🔍 Custom' }
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -3864,53 +4011,92 @@ export default function AdminPage() {
                 ))}
               </div>
 
-              {statementRange === 'custom' && (
-                <div className="flex items-center gap-1.5 text-xs">
-                  <input
-                    type="date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
-                  />
-                  <span className="text-slate-400">to</span>
-                  <input
-                    type="date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
-                  />
-                </div>
-              )}
+              <div className="flex flex-wrap gap-1 text-xs">
+                {[
+                  { id: 'ALL', label: 'All Channels' },
+                  { id: 'EASY_SPLIT', label: '⚡ Easy Split Only' },
+                  { id: 'DIRECT_SHOP', label: '🏦 Direct Shop Only' }
+                ].map((ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setStatementChannelFilter(ch.id as any)}
+                    className={`px-2.5 py-1 rounded-lg font-bold text-[10px] transition ${
+                      statementChannelFilter === ch.id
+                        ? 'bg-teal-700 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {ch.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="bg-gradient-to-br from-emerald-50 to-green-100/70 border border-emerald-300 p-3.5 rounded-2xl shadow-sm">
-                <span className="text-[10px] font-black uppercase text-emerald-800 block">💰 Total Period Collection</span>
-                <span className="text-xl font-black font-mono text-emerald-950">₹{totalPeriodRevenue.toFixed(2)}</span>
+            {statementRange === 'custom' && (
+              <div className="flex items-center gap-1.5 text-xs">
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
+                />
+                <span className="text-slate-400">to</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div className="bg-gradient-to-br from-emerald-50 to-green-100/70 border border-emerald-300 p-3 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-emerald-800 block">💰 Gross Collection</span>
+                <span className="text-lg font-black font-mono text-emerald-950">₹{totalPeriodRevenue.toFixed(2)}</span>
                 <span className="text-[10px] font-bold text-emerald-700 block">{filteredTransactions.length} Orders</span>
               </div>
 
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 p-3.5 rounded-2xl shadow-sm">
-                <span className="text-[10px] font-black uppercase text-blue-800 block">🏦 Direct Shop (UPI/Cash/Own PG)</span>
-                <span className="text-xl font-black font-mono text-slate-900">₹{directShopRevenue.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-blue-700 block">100% In Your Account</span>
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 p-3 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-blue-800 block">🏦 Direct Shop</span>
+                <span className="text-lg font-black font-mono text-slate-900">₹{directShopRevenue.toFixed(2)}</span>
+                <span className="text-[10px] font-bold text-blue-700 block">UPI QR / Cash / Own PG</span>
               </div>
 
-              <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-200 p-3.5 rounded-2xl shadow-sm">
-                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ Easy Split Settled Collection</span>
-                <span className="text-xl font-black font-mono text-teal-950">₹{splitSettlementRevenue.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-teal-700 block">Recorded Ledger Total</span>
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-3 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-amber-800 block">🧾 Est. Platform Fee</span>
+                <span className="text-lg font-black font-mono text-amber-950">₹{splitBreakdown.estimatedPlatformFee.toFixed(2)}</span>
+                <span className="text-[10px] font-bold text-amber-700 block">
+                  {Number(shop.split_commission_percent || 0)}% + ₹{Number(shop.split_fixed_fee || 0)}
+                </span>
+              </div>
+
+              <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-300 p-3 rounded-2xl shadow-sm">
+                <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ Est. Net Split Payout</span>
+                <span className="text-lg font-black font-mono text-teal-950">₹{splitBreakdown.estimatedNetPayout.toFixed(2)}</span>
+                <span className="text-[10px] font-bold text-teal-700 block">
+                  Gross: ₹{splitBreakdown.splitGross.toFixed(2)}
+                </span>
               </div>
             </div>
+
+            <p className="text-[10px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 leading-relaxed">
+              ℹ️ Recorded amounts reflect logged orders over the last 30 days. Actual bank credit timing (typically T+1 to T+2 business days, or deferred holds during verification/disputes) follows Cashfree and banking rails under the{' '}
+              <Link to="/vendor-policy" target="_blank" className="underline font-bold text-teal-700">
+                Vendor Policy
+              </Link>
+              .
+            </p>
 
             <div className="overflow-x-auto max-h-60 border border-slate-200 rounded-2xl">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
                   <tr>
-                    <th className="py-2 px-3">Date & Time</th>
+                    <th className="py-2 px-3">Date &amp; Time</th>
                     <th className="py-2 px-3">Order #</th>
                     <th className="py-2 px-3">Mode</th>
-                    <th className="py-2 px-3">Collection Channel</th>
+                    <th className="py-2 px-3">Channel</th>
                     <th className="py-2 px-3 text-right">Amount</th>
                   </tr>
                 </thead>

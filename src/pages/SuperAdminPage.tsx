@@ -269,10 +269,12 @@ export const SuperAdminPage: React.FC = () => {
 
   const [ledgerShopFilter, setLedgerShopFilter] = useState<string>('ALL');
   const [ledgerPeriodFilter, setLedgerPeriodFilter] = useState<'today' | '7days' | '30days'>('30days');
+  const [ledgerChannelFilter, setLedgerChannelFilter] = useState<'ALL' | 'EASY_SPLIT' | 'DIRECT_SHOP'>('ALL');
   const [masterSplitPaused, setMasterSplitPaused] = useState<boolean>(true);
   const [masterGatewayProvider, setMasterGatewayProvider] = useState<string>('cashfree');
   const [masterGatewayAppId, setMasterGatewayAppId] = useState<string>('');
   const [dispatchingAllStatements, setDispatchingAllStatements] = useState<boolean>(false);
+  const [sendingSelectedShopEmail, setSendingSelectedShopEmail] = useState<boolean>(false);
 
   // Free Trial Mode & Central Subscription Gateway States
   const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
@@ -676,6 +678,31 @@ export const SuperAdminPage: React.FC = () => {
     fetchAllData();
   };
 
+  const computeSplitForRows = (rows: ShopTransactionRow[]) => {
+    let splitGross = 0;
+    let estimatedFee = 0;
+    let estimatedNetPayout = 0;
+
+    for (const r of rows) {
+      if (r.collection_type === 'SPLIT_SETTLEMENT') {
+        const s = shops.find(sh => sh.id === r.shop_id);
+        const pct = Math.max(0, Math.min(100, Number(s?.split_commission_percent || 0)));
+        const fixed = Math.max(0, Number(s?.split_fixed_fee || 0));
+        const amt = Number(r.amount || 0);
+        const fee = Math.min(amt, (amt * pct) / 100 + fixed);
+        splitGross += amt;
+        estimatedFee += fee;
+        estimatedNetPayout += Math.max(0, amt - fee);
+      }
+    }
+
+    return {
+      splitGross: Number(splitGross.toFixed(2)),
+      estimatedFee: Number(estimatedFee.toFixed(2)),
+      estimatedNetPayout: Number(estimatedNetPayout.toFixed(2))
+    };
+  };
+
   const handleDispatchAllDailyStatements = async () => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -696,7 +723,7 @@ export const SuperAdminPage: React.FC = () => {
         );
         const totalAmt = shopTxs.reduce((sum, r) => sum + Number(r.amount || 0), 0);
         const directAmt = shopTxs.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        const splitAmt = shopTxs.filter(r => r.collection_type === 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const splitStats = computeSplitForRows(shopTxs);
 
         await fetch(GOOGLE_SCRIPT_URL, {
           method: 'POST',
@@ -705,7 +732,8 @@ export const SuperAdminPage: React.FC = () => {
           body: JSON.stringify({
             action: 'daily_statement', email: s.owner_email, shopName: s.name, pairingCode: s.pairing_code,
             periodLabel: 'TODAY (8:00 PM DAILY DIGEST)', totalOrders: shopTxs.length, totalAmount: totalAmt.toFixed(2),
-            directShopAmount: directAmt.toFixed(2), splitSettlementAmount: splitAmt.toFixed(2)
+            directShopAmount: directAmt.toFixed(2),
+            splitSettlementAmount: `${splitStats.splitGross.toFixed(2)} (Net Est: ₹${splitStats.estimatedNetPayout.toFixed(2)})`
           })
         });
       }
@@ -715,6 +743,80 @@ export const SuperAdminPage: React.FC = () => {
     } finally {
       setDispatchingAllStatements(false);
     }
+  };
+
+  const handleSendSelectedShopStatementEmail = async () => {
+    const targetShop = shops.find(s => s.id === ledgerShopFilter);
+    if (!targetShop) {
+      alert('Please select a specific shop from the dropdown first.');
+      return;
+    }
+    if (!targetShop.owner_email) {
+      alert(`No owner email is saved for ${targetShop.name}.`);
+      return;
+    }
+
+    setSendingSelectedShopEmail(true);
+    try {
+      const shopRows = filteredAdminTransactions;
+      const totalAmt = shopRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const directAmt = shopRows.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const splitStats = computeSplitForRows(shopRows);
+
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'daily_statement',
+          email: targetShop.owner_email,
+          shopName: targetShop.name,
+          pairingCode: targetShop.pairing_code,
+          periodLabel: `${ledgerPeriodFilter.toUpperCase()} (${ledgerChannelFilter})`,
+          totalOrders: shopRows.length,
+          totalAmount: totalAmt.toFixed(2),
+          directShopAmount: directAmt.toFixed(2),
+          splitSettlementAmount: `${splitStats.splitGross.toFixed(2)} (Fee: ₹${splitStats.estimatedFee.toFixed(2)}, Net Est: ₹${splitStats.estimatedNetPayout.toFixed(2)})`
+        })
+      });
+
+      alert(`📧 Settlement statement sent to ${targetShop.name} (${targetShop.owner_email})!`);
+    } catch (err: any) {
+      alert('Failed to send shop email: ' + (err?.message || 'Error'));
+    } finally {
+      setSendingSelectedShopEmail(false);
+    }
+  };
+
+  const handleShareSelectedShopWhatsApp = () => {
+    const targetShop = shops.find(s => s.id === ledgerShopFilter);
+    const shopRows = filteredAdminTransactions;
+    const totalAmt = shopRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    const directAmt = shopRows.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    const splitStats = computeSplitForRows(shopRows);
+
+    const headerTitle = targetShop
+      ? `📊 *${targetShop.name} (${targetShop.pairing_code}) — Settlement Summary*`
+      : `📊 *All Shops — Print & Settlement Summary*`;
+
+    const msg = [
+      headerTitle,
+      `📅 Period: *${ledgerPeriodFilter.toUpperCase()}* (${ledgerChannelFilter})`,
+      ...(targetShop?.cashfree_vendor_id ? [`🆔 Cashfree Vendor ID: *${targetShop.cashfree_vendor_id}*`] : []),
+      ``,
+      `• Orders: *${shopRows.length}*`,
+      `• Gross Volume: *₹${totalAmt.toFixed(2)}*`,
+      `• Direct Shop Collection: *₹${directAmt.toFixed(2)}*`,
+      `• Easy Split Gross: *₹${splitStats.splitGross.toFixed(2)}*`,
+      `• Est. Platform Fee: *₹${splitStats.estimatedFee.toFixed(2)}*`,
+      `• Est. Net Vendor Payout: *₹${splitStats.estimatedNetPayout.toFixed(2)}*`,
+      ``,
+      `_Settlement timing follows Cashfree & banking rails (T+1 to T+2 business days) per Vendor Policy._`
+    ].join('\n');
+
+    const digits = (targetShop?.phone || '').replace(/[^0-9]/g, '');
+    const waBase = digits.length === 10 ? `https://wa.me/91${digits}` : `https://wa.me/`;
+    window.open(`${waBase}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   const openManageModal = (shop: ShopTenant) => {
@@ -1264,10 +1366,13 @@ export const SuperAdminPage: React.FC = () => {
   const pendingVendorApprovals = shops.filter(s => s.split_vendor_status === 'pending').length;
   const unreadChatCount = supportChats.filter(c => c.unread_admin).length;
   const activeSupportChat = supportChats.find(c => c.id === selectedChatId) || null;
+  const selectedLedgerShop = shops.find(s => s.id === ledgerShopFilter) || null;
 
   const filteredAdminTransactions = allTransactions.filter((tx) => {
     if (tx.status === 'rejected') return false;
     if (ledgerShopFilter !== 'ALL' && tx.shop_id !== ledgerShopFilter) return false;
+    if (ledgerChannelFilter === 'EASY_SPLIT' && tx.collection_type !== 'SPLIT_SETTLEMENT') return false;
+    if (ledgerChannelFilter === 'DIRECT_SHOP' && tx.collection_type === 'SPLIT_SETTLEMENT') return false;
     const txTime = new Date(tx.created_at).getTime();
     const now = Date.now();
     const startOfToday = new Date();
@@ -1279,7 +1384,7 @@ export const SuperAdminPage: React.FC = () => {
 
   const adminTotalGross = filteredAdminTransactions.reduce((s, r) => s + Number(r.amount || 0), 0);
   const adminDirectShopTotal = filteredAdminTransactions.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((s, r) => s + Number(r.amount || 0), 0);
-  const adminSplitSettlementTotal = filteredAdminTransactions.filter(r => r.collection_type === 'SPLIT_SETTLEMENT').reduce((s, r) => s + Number(r.amount || 0), 0);
+  const adminSplitStats = computeSplitForRows(filteredAdminTransactions);
 
   const pendingReviews = reviewsList.filter(r => !r.is_approved);
   const approvedReviews = reviewsList.filter(r => r.is_approved);
@@ -2620,26 +2725,51 @@ export const SuperAdminPage: React.FC = () => {
                 <div>
                   <h3 className="text-base font-black text-white flex items-center gap-2">
                     <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
-                    All-Shop 30-Day Transaction & Settlement Audit Ledger
+                    Per-Shop Vendor Transactions &amp; Settlement Ledger
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Separates Direct Shop Collections (Shop's own UPI/Cash/Gateway) from RTS Central Split Collections for 100% accounting safety.
+                    Select any shop from the dropdown to inspect Easy Split vs. Direct Shop volume, estimated commission &amp; net payout, and share via Email or WhatsApp.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={dispatchingAllStatements}
-                  onClick={handleDispatchAllDailyStatements}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-lg shadow-emerald-600/20"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span>
-                    {dispatchingAllStatements
-                      ? 'Sending 8 PM Statements...'
-                      : 'Send Today 8:00 PM Statement Email to All Shops'}
-                  </span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedLedgerShop && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={sendingSelectedShopEmail}
+                        onClick={handleSendSelectedShopStatementEmail}
+                        className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>{sendingSelectedShopEmail ? 'Sending...' : `Email ${selectedLedgerShop.name}`}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleShareSelectedShopWhatsApp}
+                        className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp Shop</span>
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={dispatchingAllStatements}
+                    onClick={handleDispatchAllDailyStatements}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-lg shadow-emerald-600/20"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>
+                      {dispatchingAllStatements
+                        ? 'Sending 8 PM Statements...'
+                        : 'Send Today 8:00 PM Statement Email to All Shops'}
+                    </span>
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2647,12 +2777,12 @@ export const SuperAdminPage: React.FC = () => {
                   <select
                     value={ledgerShopFilter}
                     onChange={(e) => setLedgerShopFilter(e.target.value)}
-                    className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white font-bold outline-none focus:border-emerald-500"
+                    className="bg-slate-950 border border-teal-500/40 rounded-xl px-3.5 py-2 text-white font-bold outline-none focus:border-emerald-500"
                   >
                     <option value="ALL">All Registered Shops ({shops.length})</option>
                     {shops.map((s) => (
                       <option key={s.id} value={s.id}>
-                        [{s.pairing_code}] {s.name}
+                        [{s.pairing_code}] {s.name} {s.cashfree_vendor_id ? `• ${s.cashfree_vendor_id}` : ''}
                       </option>
                     ))}
                   </select>
@@ -2676,9 +2806,49 @@ export const SuperAdminPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
+
+                <div className="flex items-center gap-1.5 text-xs">
+                  {[
+                    { id: 'ALL', label: 'All Channels' },
+                    { id: 'EASY_SPLIT', label: 'Easy Split' },
+                    { id: 'DIRECT_SHOP', label: 'Direct Shop' }
+                  ].map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setLedgerChannelFilter(ch.id as any)}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition ${
+                        ledgerChannelFilter === ch.id
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {ch.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {selectedLedgerShop && (
+                <div className="bg-slate-950/90 border border-teal-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="space-y-0.5">
+                    <span className="font-black text-white text-sm">
+                      {selectedLedgerShop.name}{' '}
+                      <span className="text-amber-400 font-mono text-xs">({selectedLedgerShop.pairing_code})</span>
+                    </span>
+                    <p className="text-[11px] text-slate-400">
+                      Vendor Status: <strong className="text-teal-300 uppercase">{selectedLedgerShop.split_vendor_status || 'none'}</strong> •{' '}
+                      Vendor ID: <code className="text-emerald-300 font-mono">{selectedLedgerShop.cashfree_vendor_id || 'Not Linked'}</code> •{' '}
+                      Split Rate: <strong className="text-amber-300">{Number(selectedLedgerShop.split_commission_percent || 0)}% + ₹{Number(selectedLedgerShop.split_fixed_fee || 0)}</strong>
+                    </p>
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    📞 {selectedLedgerShop.phone || 'N/A'} • ✉️ {selectedLedgerShop.owner_email || 'N/A'}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl">
                   <span className="text-[10px] font-black uppercase text-slate-400 block">
                     Total Gross Print Volume
@@ -2693,25 +2863,37 @@ export const SuperAdminPage: React.FC = () => {
 
                 <div className="bg-emerald-950/30 border border-emerald-500/30 p-4 rounded-2xl">
                   <span className="text-[10px] font-black uppercase text-emerald-400 block">
-                    Direct Shop Collection (Shop UPI / Cash / Own PG)
+                    Direct Shop Collection
                   </span>
                   <span className="text-2xl font-black font-mono text-emerald-300 mt-1 block">
                     ₹{adminDirectShopTotal.toFixed(2)}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    Settled 100% directly to Shopkeeper (No Super Admin liability)
+                    UPI QR / Cash / Individual PG
+                  </span>
+                </div>
+
+                <div className="bg-amber-950/25 border border-amber-500/30 p-4 rounded-2xl">
+                  <span className="text-[10px] font-black uppercase text-amber-400 block">
+                    Est. Platform Fee (Split)
+                  </span>
+                  <span className="text-2xl font-black font-mono text-amber-300 mt-1 block">
+                    ₹{adminSplitStats.estimatedFee.toFixed(2)}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    Split Gross: ₹{adminSplitStats.splitGross.toFixed(2)}
                   </span>
                 </div>
 
                 <div className="bg-teal-950/30 border border-teal-500/30 p-4 rounded-2xl">
                   <span className="text-[10px] font-black uppercase text-teal-400 block">
-                    RTS Central Split Collection (Coming Soon)
+                    Est. Net Vendor Payout
                   </span>
                   <span className="text-2xl font-black font-mono text-teal-300 mt-1 block">
-                    ₹{adminSplitSettlementTotal.toFixed(2)}
+                    ₹{adminSplitStats.estimatedNetPayout.toFixed(2)}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    Tracked separately for automatic bank split payout
+                    Settles T+1 to T+2 via Cashfree
                   </span>
                 </div>
               </div>
@@ -2763,7 +2945,7 @@ export const SuperAdminPage: React.FC = () => {
                                   ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
                                   : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                               }`}>
-                                {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'RTS Split' : 'Direct Shop'}
+                                {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'Easy Split' : 'Direct Shop'}
                               </span>
                             </td>
                             <td className="py-2.5 px-4 text-right font-mono font-black text-white">

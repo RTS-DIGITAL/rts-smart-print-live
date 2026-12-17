@@ -1218,12 +1218,14 @@ export default function KioskPage() {
     };
 
     window.addEventListener('focus', checkOnce);
+    window.addEventListener('pageshow', checkOnce);
     document.addEventListener('visibilitychange', handleReturnToBrowser);
     const bgInterval = setInterval(checkOnce, 2500);
 
     return () => {
       stopped = true;
       window.removeEventListener('focus', checkOnce);
+      window.removeEventListener('pageshow', checkOnce);
       document.removeEventListener('visibilitychange', handleReturnToBrowser);
       clearInterval(bgInterval);
     };
@@ -2762,14 +2764,24 @@ export default function KioskPage() {
               <p className="font-extrabold">
                 {gatewayStatusHint || '⏳ Checking payment status...'}
               </p>
-              <button
-                type="button"
-                disabled={launchingGateway}
-                onClick={() => pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, hasActiveEasySplit, pendingPrintOrderNumber)}
-                className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-xs transition"
-              >
-                {launchingGateway ? 'Checking...' : '✅ Check & Complete Print Now'}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={launchingGateway}
+                  onClick={() => pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, hasActiveEasySplit, pendingPrintOrderNumber)}
+                  className="flex-1 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-xs transition"
+                >
+                  {launchingGateway ? 'Checking...' : '✅ Check & Complete Print Now'}
+                </button>
+                <button
+                  type="button"
+                  disabled={launchingGateway}
+                  onClick={() => clearPendingCashfreeSession(shop.id)}
+                  className="px-3 py-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-bold rounded-xl text-xs transition"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
 

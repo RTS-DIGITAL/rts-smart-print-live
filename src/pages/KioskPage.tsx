@@ -103,7 +103,6 @@ interface ShopConfig {
   plan_half_a4_allowed?: boolean;
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
-  // QR-Only Anti-Fraud Session Fields
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
   qr_scan_token?: string | null;
@@ -814,6 +813,7 @@ export default function KioskPage() {
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [launchingGateway, setLaunchingGateway] = useState(false);
   const [pendingCashfreeOrderId, setPendingCashfreeOrderId] = useState<string | null>(null);
+  const [pendingPrintOrderNumber, setPendingPrintOrderNumber] = useState<string | null>(null);
   const [gatewayStatusHint, setGatewayStatusHint] = useState<string | null>(null);
   const completingCashfreeRef = useRef<boolean>(false);
 
@@ -899,30 +899,39 @@ export default function KioskPage() {
     init();
   }, [activeSlug]);
 
-  // Restore Cashfree order ID after redirect back from UPI/GPay (_self return_url)
+  // Restore Cashfree order ID & pre-uploaded printOrderNumber after redirect back from UPI/GPay
   useEffect(() => {
     if (!shop) return;
     const params = new URLSearchParams(window.location.search);
     const returnedCfOrderId = (params.get('cf_order_id') || '').trim();
-    const savedCfOrderId = (() => {
-      try {
-        return (sessionStorage.getItem(`rts_pending_cf_order_${shop.id}`) || '').trim();
-      } catch {
-        return '';
-      }
-    })();
+    const returnedPrintNo = (params.get('order_no') || '').trim();
 
-    const targetOrderId = returnedCfOrderId || savedCfOrderId;
-    if (targetOrderId && !pendingCashfreeOrderId) {
-      setPendingCashfreeOrderId(targetOrderId);
+    let savedCfOrderId = '';
+    let savedPrintNo = '';
+    try {
+      savedCfOrderId = (sessionStorage.getItem(`rts_pending_cf_order_${shop.id}`) || '').trim();
+      savedPrintNo = (sessionStorage.getItem(`rts_pending_print_no_${shop.id}`) || '').trim();
+    } catch {
+      // Ignore storage error
+    }
+
+    const targetCfId = returnedCfOrderId || savedCfOrderId;
+    const targetPrintNo = returnedPrintNo || savedPrintNo;
+
+    if (targetCfId && !pendingCashfreeOrderId) {
+      setPendingCashfreeOrderId(targetCfId);
+      if (targetPrintNo) {
+        setPendingPrintOrderNumber(targetPrintNo);
+      }
       setGatewayStatusHint(
         lang === 'ml'
           ? '⏳ പേയ്‌മെന്റ് പരിശോധിക്കുന്നു... ദയവായി കാത്തിരിക്കുക.'
           : '⏳ Verifying payment after redirect... please wait.'
       );
-      if (returnedCfOrderId) {
+      if (returnedCfOrderId || returnedPrintNo) {
         try {
           params.delete('cf_order_id');
+          params.delete('order_no');
           const nextSearch = params.toString();
           const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
           window.history.replaceState({}, document.title, nextUrl);
@@ -1136,9 +1145,21 @@ export default function KioskPage() {
     };
   }, [shop]);
 
-  // Auto-verify Cashfree payment when customer returns from UPI app
+  const clearPendingCashfreeSession = (shopId: string) => {
+    try {
+      sessionStorage.removeItem(`rts_pending_cf_order_${shopId}`);
+      sessionStorage.removeItem(`rts_pending_print_no_${shopId}`);
+    } catch {
+      // Ignore storage error
+    }
+    setPendingCashfreeOrderId(null);
+    setPendingPrintOrderNumber(null);
+    setGatewayStatusHint(null);
+  };
+
+  // Auto-verify Cashfree payment when customer returns from UPI app / _self redirect
   useEffect(() => {
-    if (!pendingCashfreeOrderId || !shop || submittingOrder) return;
+    if (!pendingCashfreeOrderId || !shop) return;
 
     let stopped = false;
     const isSplitMode = Boolean(
@@ -1156,7 +1177,8 @@ export default function KioskPage() {
             body: {
               action: isSplitMode ? 'verify_easy_split_order' : 'verify_order',
               shopId: shop.id,
-              orderId: pendingCashfreeOrderId
+              orderId: pendingCashfreeOrderId,
+              printOrderNumber: pendingPrintOrderNumber || undefined
             }
           }
         );
@@ -1165,18 +1187,30 @@ export default function KioskPage() {
           if (completingCashfreeRef.current) return;
           completingCashfreeRef.current = true;
           stopped = true;
-          const paidId = pendingCashfreeOrderId;
-          setPendingCashfreeOrderId(null);
+          const finalOrderNo = pendingPrintOrderNumber || verifyData.orderId || pendingCashfreeOrderId;
+          clearPendingCashfreeSession(shop.id);
           setLaunchingGateway(false);
-          setGatewayStatusHint(null);
           setShowCheckout(false);
-          await handleProceedOrder(paidId, isSplitMode);
+          if (shop.qr_only_enabled) {
+            try {
+              const sk = `rts_kiosk_scan_session_${shop.id}`;
+              const raw = sessionStorage.getItem(sk);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                sessionStorage.setItem(sk, JSON.stringify({ ...parsed, used: true }));
+              }
+            } catch {
+              // Ignore
+            }
+          }
+          navigate(`/shop/${shop.slug}/order/${finalOrderNo}`);
         }
       } catch {
         // Ignore transient network errors while switching back from UPI app
       }
     };
 
+    checkOnce();
     const handleReturnToBrowser = () => {
       if (document.visibilityState === 'visible') {
         checkOnce();
@@ -1193,7 +1227,7 @@ export default function KioskPage() {
       document.removeEventListener('visibilitychange', handleReturnToBrowser);
       clearInterval(bgInterval);
     };
-  }, [pendingCashfreeOrderId, shop?.id, submittingOrder]);
+  }, [pendingCashfreeOrderId, pendingPrintOrderNumber, shop?.id, navigate]);
 
   const handleVerifyPin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2000,11 +2034,6 @@ export default function KioskPage() {
       : (shop?.name || 'RTS Smart Print').trim();
   const formattedAmount = Number(totalAmount || 0).toFixed(2);
 
-  // Single Active Payment Channel Resolution:
-  // 1. Central Cashfree Easy Split (when verified & enabled by shop)
-  // 2. Individual Shop Gateway (when enabled & configured)
-  // 3. Shop Direct UPI QR (when require_payment=true without Easy Split or Own Gateway)
-  // 4. Cash at Counter (when require_payment=false)
   const hasActiveEasySplit = Boolean(
     shop?.split_payment_enabled &&
       shop?.split_vendor_status === 'approved' &&
@@ -2056,8 +2085,13 @@ export default function KioskPage() {
     }
   };
 
-  const handleProceedOrder = async (verifiedGatewayPaymentId?: string, isSplitSettlement: boolean = false) => {
-    if (!shop || items.length === 0) return;
+  // Upload PDFs & create print_orders rows (supports BOTH normal submit AND pre-upload before Cashfree redirect)
+  const handleProceedOrder = async (
+    verifiedGatewayPaymentId?: string,
+    isSplitSettlement: boolean = false,
+    options?: { initialStatus?: string; preOrderRef?: string; skipNavigate?: boolean }
+  ): Promise<string | null> => {
+    if (!shop || items.length === 0) return null;
 
     const maxPagesLimit = Number(shop.max_pages_per_session || 50);
     const maxCopiesLimit = Number(shop.max_copies_per_session || 10);
@@ -2069,7 +2103,7 @@ export default function KioskPage() {
           ? `ഒരു സ്കാൻ സെഷനിൽ പരമാവധി ${maxPagesLimit} ഷീറ്റുകൾ മാത്രമേ പ്രിന്റ് ചെയ്യാൻ സാധിക്കുകയുള്ളൂ.`
           : `Maximum ${maxPagesLimit} sheets allowed per scan session.`
       );
-      return;
+      return null;
     }
 
     if (maxCopiesInOrder > maxCopiesLimit) {
@@ -2078,11 +2112,11 @@ export default function KioskPage() {
           ? `ഒരു ഫയലിന് പരമാവധി ${maxCopiesLimit} കോപ്പികൾ മാത്രമേ അനുവദിക്കൂ.`
           : `Maximum ${maxCopiesLimit} copies allowed per scan session.`
       );
-      return;
+      return null;
     }
 
     const storageKey = `rts_kiosk_scan_session_${shop.id}`;
-    if (shop.qr_only_enabled) {
+    if (shop.qr_only_enabled && !options?.skipNavigate) {
       try {
         const raw = sessionStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : null;
@@ -2090,12 +2124,12 @@ export default function KioskPage() {
           setScanLockReason(parsed?.used ? 'used' : 'expired');
           setScanUnlocked(false);
           setShowCheckout(false);
-          return;
+          return null;
         }
       } catch {
         setScanLockReason('missing');
         setScanUnlocked(false);
-        return;
+        return null;
       }
     }
 
@@ -2113,10 +2147,13 @@ export default function KioskPage() {
       const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment) && !isSplitFlow;
       const isGatewayVerified = Boolean(verifiedGatewayPaymentId);
 
-      const targetStatus = isGatewayVerified || isAutoPilot ? 'paid' : 'pending';
+      const targetStatus =
+        options?.initialStatus || (isGatewayVerified || isAutoPilot ? 'paid' : 'pending');
 
       const orderNumber = `RTS-${Math.floor(100000 + Math.random() * 900000)}`;
-      const basePaymentRef = isGatewayVerified
+      const basePaymentRef = options?.preOrderRef
+        ? options.preOrderRef
+        : isGatewayVerified
         ? `${isSplitFlow ? 'SPLIT_CF' : activeGatewayProvider.toUpperCase()}_${verifiedGatewayPaymentId}`
         : isCashMode
         ? 'CASH_AT_COUNTER'
@@ -2248,11 +2285,32 @@ export default function KioskPage() {
       }
 
       try {
-        sessionStorage.removeItem(`rts_pending_cf_order_${shop.id}`);
+        await supabase.from('shop_transactions').insert([
+          {
+            shop_id: shop.id,
+            order_number: orderNumber,
+            amount: Number(formattedAmount),
+            payment_mode: isSplitFlow
+              ? 'CASHFREE SPLIT'
+              : isGatewayVerified || options?.preOrderRef
+              ? activeGatewayProvider.toUpperCase()
+              : isCashMode
+              ? 'CASH'
+              : 'UPI QR',
+            collection_type: isSplitFlow ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
+            payment_ref: finalPaymentRef,
+            status: targetStatus
+          }
+        ]);
       } catch {
-        // Ignore storage error
+        // Ignore if table not created
       }
-      setPendingCashfreeOrderId(null);
+
+      if (options?.skipNavigate) {
+        return orderNumber;
+      }
+
+      clearPendingCashfreeSession(shop.id);
 
       if (shop.qr_only_enabled) {
         try {
@@ -2281,41 +2339,26 @@ export default function KioskPage() {
         }
       }
 
-      try {
-        await supabase.from('shop_transactions').insert([
-          {
-            shop_id: shop.id,
-            order_number: orderNumber,
-            amount: Number(formattedAmount),
-            payment_mode: isSplitFlow
-              ? 'CASHFREE SPLIT'
-              : isGatewayVerified
-              ? activeGatewayProvider.toUpperCase()
-              : isCashMode
-              ? 'CASH'
-              : 'UPI QR',
-            collection_type: isSplitFlow ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
-            payment_ref: finalPaymentRef,
-            status: targetStatus
-          }
-        ]);
-      } catch {
-        // Ignore if table not created
-      }
-
       navigate(`/shop/${shop.slug}/order/${orderNumber}`);
+      return orderNumber;
     } catch (err: any) {
       completingCashfreeRef.current = false;
       alert('Error creating print job: ' + (err?.message || 'Please check with counter staff'));
+      return null;
     } finally {
       setSubmittingOrder(false);
     }
   };
 
-  const pollAndCompleteCashfreeOrder = async (cfOrderId: string, isSplit: boolean = false) => {
+  const pollAndCompleteCashfreeOrder = async (
+    cfOrderId: string,
+    isSplit: boolean = false,
+    explicitPrintOrderNo?: string | null
+  ) => {
     if (!shop || completingCashfreeRef.current) return;
     setLaunchingGateway(true);
     try {
+      const targetPrintNo = explicitPrintOrderNo || pendingPrintOrderNumber || undefined;
       let verifiedPaid = false;
       let lastOrderStatus = 'PENDING';
 
@@ -2327,7 +2370,8 @@ export default function KioskPage() {
             body: {
               action: isSplit ? 'verify_easy_split_order' : 'verify_order',
               shopId: shop.id,
-              orderId: cfOrderId
+              orderId: cfOrderId,
+              printOrderNumber: targetPrintNo
             }
           }
         );
@@ -2349,10 +2393,9 @@ export default function KioskPage() {
       if (verifiedPaid) {
         if (completingCashfreeRef.current) return;
         completingCashfreeRef.current = true;
-        setPendingCashfreeOrderId(null);
-        setGatewayStatusHint(null);
+        clearPendingCashfreeSession(shop.id);
         setShowCheckout(false);
-        await handleProceedOrder(cfOrderId, isSplit);
+        navigate(`/shop/${shop.slug}/order/${targetPrintNo || cfOrderId}`);
       } else {
         setPendingCashfreeOrderId(cfOrderId);
         setGatewayStatusHint(
@@ -2369,7 +2412,7 @@ export default function KioskPage() {
     }
   };
 
-  // Central Cashfree Easy Split Checkout Handler
+  // Central Cashfree Easy Split Checkout Handler (PRE-UPLOADS ORDER BEFORE REDIRECT)
   const handlePayWithEasySplit = async () => {
     if (!shop || !hasActiveEasySplit || items.length === 0) return;
     const numericAmt = Number(totalAmount || 0);
@@ -2381,7 +2424,7 @@ export default function KioskPage() {
     setLaunchingGateway(true);
     try {
       if (pendingCashfreeOrderId) {
-        await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, true);
+        await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, true, pendingPrintOrderNumber);
         return;
       }
 
@@ -2390,7 +2433,18 @@ export default function KioskPage() {
         throw new Error('Failed to load Cashfree SDK.');
       }
 
-      const returnUrl = `${window.location.origin}${window.location.pathname}?cf_order_id={order_id}`;
+      // 1. Pre-upload PDF and save print_orders row BEFORE leaving the page
+      const preOrderNo = await handleProceedOrder(undefined, true, {
+        initialStatus: 'awaiting_payment',
+        preOrderRef: 'CASHFREE_SPLIT_PENDING',
+        skipNavigate: true
+      });
+      if (!preOrderNo) {
+        setLaunchingGateway(false);
+        return;
+      }
+
+      const returnUrl = `${window.location.origin}${window.location.pathname}?cf_order_id={order_id}&order_no=${encodeURIComponent(preOrderNo)}`;
 
       const { data: sessionData, error: fnError } = await supabase.functions.invoke(
         'shop-gateway-checkout',
@@ -2415,8 +2469,10 @@ export default function KioskPage() {
       }
 
       setPendingCashfreeOrderId(sessionData.orderId);
+      setPendingPrintOrderNumber(preOrderNo);
       try {
         sessionStorage.setItem(`rts_pending_cf_order_${shop.id}`, sessionData.orderId);
+        sessionStorage.setItem(`rts_pending_print_no_${shop.id}`, preOrderNo);
       } catch {
         // Ignore storage error
       }
@@ -2426,23 +2482,10 @@ export default function KioskPage() {
       });
 
       setLaunchingGateway(false);
-      setGatewayStatusHint(
-        lang === 'ml'
-          ? '📱 UPI / പേയ്‌മെന്റ് പൂർത്തിയാക്കിയ ശേഷം ഈ പേജിലേക്ക് മടങ്ങുക — പ്രിന്റ് തനിയെ തുടങ്ങും.'
-          : '📱 Complete payment and return here — printing will start automatically.'
-      );
-
-      const checkoutResult = await cashfree.checkout({
+      await cashfree.checkout({
         paymentSessionId: sessionData.paymentSessionId,
         redirectTarget: '_self'
       });
-
-      if (checkoutResult?.error) {
-        await pollAndCompleteCashfreeOrder(sessionData.orderId, true);
-        return;
-      }
-
-      await pollAndCompleteCashfreeOrder(sessionData.orderId, true);
     } catch (err: any) {
       alert('Cashfree Easy Split error: ' + (err?.message || String(err)));
     } finally {
@@ -2460,12 +2503,12 @@ export default function KioskPage() {
       return;
     }
 
-    // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account)
+    // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account — PRE-UPLOADS ORDER BEFORE REDIRECT)
     if (activeGatewayProvider.includes('cashfree')) {
       setLaunchingGateway(true);
       try {
         if (pendingCashfreeOrderId) {
-          await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, false);
+          await pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, false, pendingPrintOrderNumber);
           return;
         }
 
@@ -2474,7 +2517,17 @@ export default function KioskPage() {
           throw new Error('Failed to load Cashfree SDK. Please check your internet connection.');
         }
 
-        const returnUrl = `${window.location.origin}${window.location.pathname}?cf_order_id={order_id}`;
+        const preOrderNo = await handleProceedOrder(undefined, false, {
+          initialStatus: 'awaiting_payment',
+          preOrderRef: 'CASHFREE_PENDING',
+          skipNavigate: true
+        });
+        if (!preOrderNo) {
+          setLaunchingGateway(false);
+          return;
+        }
+
+        const returnUrl = `${window.location.origin}${window.location.pathname}?cf_order_id={order_id}&order_no=${encodeURIComponent(preOrderNo)}`;
 
         const { data: sessionData, error: fnError } = await supabase.functions.invoke(
           'shop-gateway-checkout',
@@ -2499,8 +2552,10 @@ export default function KioskPage() {
         }
 
         setPendingCashfreeOrderId(sessionData.orderId);
+        setPendingPrintOrderNumber(preOrderNo);
         try {
           sessionStorage.setItem(`rts_pending_cf_order_${shop.id}`, sessionData.orderId);
+          sessionStorage.setItem(`rts_pending_print_no_${shop.id}`, preOrderNo);
         } catch {
           // Ignore storage error
         }
@@ -2510,23 +2565,10 @@ export default function KioskPage() {
         });
 
         setLaunchingGateway(false);
-        setGatewayStatusHint(
-          lang === 'ml'
-            ? '📱 Google Pay / UPI-യിൽ പണമടച്ച ശേഷം ഈ പേജിലേക്ക് മടങ്ങുക — പ്രിന്റ് തനിയെ തുടങ്ങും.'
-            : '📱 Complete payment in Google Pay / UPI and return here — printing will start automatically.'
-        );
-
-        const checkoutResult = await cashfree.checkout({
+        await cashfree.checkout({
           paymentSessionId: sessionData.paymentSessionId,
           redirectTarget: '_self'
         });
-
-        if (checkoutResult?.error) {
-          await pollAndCompleteCashfreeOrder(sessionData.orderId, false);
-          return;
-        }
-
-        await pollAndCompleteCashfreeOrder(sessionData.orderId, false);
       } catch (err: any) {
         alert('Cashfree checkout error: ' + (err?.message || String(err)));
       } finally {
@@ -2715,6 +2757,22 @@ export default function KioskPage() {
         </header>
 
         <main className="max-w-xl mx-auto px-4 pt-6 space-y-5 relative z-10">
+          {pendingCashfreeOrderId && (
+            <div className="bg-amber-50 border-2 border-amber-400 text-amber-950 px-4 py-3.5 rounded-2xl text-xs space-y-2 shadow">
+              <p className="font-extrabold">
+                {gatewayStatusHint || '⏳ Checking payment status...'}
+              </p>
+              <button
+                type="button"
+                disabled={launchingGateway}
+                onClick={() => pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, hasActiveEasySplit, pendingPrintOrderNumber)}
+                className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-xs transition"
+              >
+                {launchingGateway ? 'Checking...' : '✅ Check & Complete Print Now'}
+              </button>
+            </div>
+          )}
+
           {Boolean(shop.qr_only_enabled) && !scanUnlocked ? (
             <div className="bg-white rounded-3xl p-8 border-2 border-rose-300 shadow-xl text-center space-y-4">
               <div className="w-16 h-16 bg-gradient-to-br from-rose-100 to-amber-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto border border-rose-200 shadow-inner">
@@ -3188,7 +3246,7 @@ export default function KioskPage() {
                         >
                           <Printer className="w-4 h-4" />
                           {submittingOrder
-                            ? '⏳ Sending to Printer...'
+                            ? '⏳ Uploading & Preparing Order...'
                             : launchingGateway
                             ? '⏳ Opening Payment Checkout...'
                             : hasActiveEasySplit
@@ -3201,30 +3259,6 @@ export default function KioskPage() {
                             ? t.sendCashBtn
                             : t.submitStaffBtn}
                         </button>
-
-                        {pendingCashfreeOrderId && (
-                          <button
-                            type="button"
-                            disabled={launchingGateway || submittingOrder}
-                            onClick={() =>
-                              pollAndCompleteCashfreeOrder(pendingCashfreeOrderId, hasActiveEasySplit)
-                            }
-                            className="w-full min-h-[44px] py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-2xl transition flex items-center justify-center gap-1.5 text-xs"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>
-                              {launchingGateway
-                                ? 'Checking Payment...'
-                                : '✅ Check & Print Now →'}
-                            </span>
-                          </button>
-                        )}
-
-                        {gatewayStatusHint && (
-                          <p className="text-[11px] text-amber-300 font-semibold text-center leading-relaxed pt-1">
-                            {gatewayStatusHint}
-                          </p>
-                        )}
                       </div>
                     </div>
                   )}

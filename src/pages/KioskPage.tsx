@@ -899,6 +899,40 @@ export default function KioskPage() {
     init();
   }, [activeSlug]);
 
+  // Restore Cashfree order ID after redirect back from UPI/GPay (_self return_url)
+  useEffect(() => {
+    if (!shop) return;
+    const params = new URLSearchParams(window.location.search);
+    const returnedCfOrderId = (params.get('cf_order_id') || '').trim();
+    const savedCfOrderId = (() => {
+      try {
+        return (sessionStorage.getItem(`rts_pending_cf_order_${shop.id}`) || '').trim();
+      } catch {
+        return '';
+      }
+    })();
+
+    const targetOrderId = returnedCfOrderId || savedCfOrderId;
+    if (targetOrderId && !pendingCashfreeOrderId) {
+      setPendingCashfreeOrderId(targetOrderId);
+      setGatewayStatusHint(
+        lang === 'ml'
+          ? '⏳ പേയ്‌മെന്റ് പരിശോധിക്കുന്നു... ദയവായി കാത്തിരിക്കുക.'
+          : '⏳ Verifying payment after redirect... please wait.'
+      );
+      if (returnedCfOrderId) {
+        try {
+          params.delete('cf_order_id');
+          const nextSearch = params.toString();
+          const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+          window.history.replaceState({}, document.title, nextUrl);
+        } catch {
+          // Ignore history restriction
+        }
+      }
+    }
+  }, [shop?.id, lang, pendingCashfreeOrderId]);
+
   // Enforce QR-Only Scan Session & Auto-Close Timer
   useEffect(() => {
     if (!shop) return;
@@ -2356,6 +2390,8 @@ export default function KioskPage() {
         throw new Error('Failed to load Cashfree SDK.');
       }
 
+      const returnUrl = `${window.location.origin}${window.location.pathname}?cf_order_id={order_id}`;
+
       const { data: sessionData, error: fnError } = await supabase.functions.invoke(
         'shop-gateway-checkout',
         {
@@ -2364,7 +2400,8 @@ export default function KioskPage() {
             shopId: shop.id,
             amount: numericAmt,
             customerPhone: shop.phone || '',
-            customerName: shop.name
+            customerName: shop.name,
+            returnUrl
           }
         }
       );
@@ -2397,7 +2434,7 @@ export default function KioskPage() {
 
       const checkoutResult = await cashfree.checkout({
         paymentSessionId: sessionData.paymentSessionId,
-        redirectTarget: '_modal'
+        redirectTarget: '_self'
       });
 
       if (checkoutResult?.error) {
@@ -2437,6 +2474,8 @@ export default function KioskPage() {
           throw new Error('Failed to load Cashfree SDK. Please check your internet connection.');
         }
 
+        const returnUrl = `${window.location.origin}${window.location.pathname}?cf_order_id={order_id}`;
+
         const { data: sessionData, error: fnError } = await supabase.functions.invoke(
           'shop-gateway-checkout',
           {
@@ -2445,7 +2484,8 @@ export default function KioskPage() {
               shopId: shop.id,
               amount: numericAmt,
               customerPhone: shop.phone || '',
-              customerName: shop.name
+              customerName: shop.name,
+              returnUrl
             }
           }
         );
@@ -2478,7 +2518,7 @@ export default function KioskPage() {
 
         const checkoutResult = await cashfree.checkout({
           paymentSessionId: sessionData.paymentSessionId,
-          redirectTarget: '_modal'
+          redirectTarget: '_self'
         });
 
         if (checkoutResult?.error) {

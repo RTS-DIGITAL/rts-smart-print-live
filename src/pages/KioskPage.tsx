@@ -2700,16 +2700,16 @@ export default function KioskPage() {
     );
   }
 
-  const shopApprovalTimestamp = shop?.approved_at
+  const renderShopApprovalTimestamp = shop?.approved_at
     ? new Date(shop.approved_at).getTime()
     : new Date(shop?.created_at || Date.now()).getTime();
-  const shopElapsedDays = Math.floor((Date.now() - shopApprovalTimestamp) / (1000 * 60 * 60 * 24));
-  const shopRemainingDays = Math.max(0, (shop?.subscription_days || 7) - shopElapsedDays);
+  const renderShopElapsedDays = Math.floor((Date.now() - renderShopApprovalTimestamp) / (1000 * 60 * 60 * 24));
+  const renderShopRemainingDays = Math.max(0, (shop?.subscription_days || 7) - renderShopElapsedDays);
   const isShopExpired =
     !shop ||
     !shop.is_accepting_orders ||
     shop.subscription_status === 'suspended' ||
-    shopRemainingDays <= 0;
+    renderShopRemainingDays <= 0;
 
   if (isShopExpired) {
     return (
@@ -2720,7 +2720,7 @@ export default function KioskPage() {
           </div>
           <h2 className="text-lg font-black text-slate-900">⏸️ {shop?.name || 'Counter Offline'}</h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            {shopRemainingDays <= 0
+            {renderShopRemainingDays <= 0
               ? 'This print counter subscription has expired. Please ask the shop operator to renew their RTS Smart Print plan.'
               : 'This print counter is currently paused or offline. Please contact the shop operator.'}
           </p>

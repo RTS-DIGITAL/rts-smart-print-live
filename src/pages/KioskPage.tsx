@@ -828,6 +828,7 @@ export default function KioskPage() {
   const [pendingPrintOrderNumber, setPendingPrintOrderNumber] = useState<string | null>(null);
   const [gatewayStatusHint, setGatewayStatusHint] = useState<string | null>(null);
   const completingCashfreeRef = useRef<boolean>(false);
+  const verifyingCashfreeRef = useRef<boolean>(false);
 
   const [showCheckout, setShowCheckout] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
@@ -1176,23 +1177,33 @@ export default function KioskPage() {
     cfOrderId: string,
     isSplitMode: boolean
   ) => {
-    if (!targetPrintOrderNo) return;
     const refTag = `${isSplitMode ? 'SPLIT_CF' : 'CASHFREE'}_${cfOrderId}`;
     try {
-      await supabase
-        .from('print_orders')
-        .update({ status: 'paid', payment_ref: refTag })
-        .eq('shop_id', targetShopId)
-        .eq('order_number', targetPrintOrderNo);
+      if (targetPrintOrderNo) {
+        await supabase
+          .from('print_orders')
+          .update({ status: 'paid', payment_ref: refTag })
+          .eq('shop_id', targetShopId)
+          .eq('order_number', targetPrintOrderNo);
+      } else {
+        await supabase
+          .from('print_orders')
+          .update({ status: 'paid', payment_ref: refTag })
+          .eq('shop_id', targetShopId)
+          .eq('status', 'awaiting_payment')
+          .like('payment_ref', 'CASHFREE%');
+      }
     } catch {
       // Ignore if RLS restricts direct update (Edge Function handles it)
     }
     try {
-      await supabase
-        .from('shop_transactions')
-        .update({ status: 'paid', payment_ref: refTag })
-        .eq('shop_id', targetShopId)
-        .eq('order_number', targetPrintOrderNo);
+      if (targetPrintOrderNo) {
+        await supabase
+          .from('shop_transactions')
+          .update({ status: 'paid', payment_ref: refTag })
+          .eq('shop_id', targetShopId)
+          .eq('order_number', targetPrintOrderNo);
+      }
     } catch {
       // Ignore if table or RLS restricts direct update
     }
@@ -1209,8 +1220,18 @@ export default function KioskPage() {
         shop.cashfree_vendor_id
     );
 
+    const resolvedPrintOrderNo = (() => {
+      if (pendingPrintOrderNumber) return pendingPrintOrderNumber;
+      try {
+        return (sessionStorage.getItem(`rts_pending_print_no_${shop.id}`) || '').trim() || undefined;
+      } catch {
+        return undefined;
+      }
+    })();
+
     const checkOnce = async () => {
-      if (stopped || completingCashfreeRef.current) return;
+      if (stopped || completingCashfreeRef.current || verifyingCashfreeRef.current) return;
+      verifyingCashfreeRef.current = true;
       try {
         const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
           'shop-gateway-checkout',
@@ -1219,7 +1240,7 @@ export default function KioskPage() {
               action: isSplitMode ? 'verify_easy_split_order' : 'verify_order',
               shopId: shop.id,
               orderId: pendingCashfreeOrderId,
-              printOrderNumber: pendingPrintOrderNumber || undefined
+              printOrderNumber: resolvedPrintOrderNo
             }
           }
         );
@@ -1230,11 +1251,11 @@ export default function KioskPage() {
           stopped = true;
           await markOrderPaidLocally(
             shop.id,
-            pendingPrintOrderNumber || undefined,
+            resolvedPrintOrderNo,
             pendingCashfreeOrderId,
             isSplitMode
           );
-          const finalOrderNo = pendingPrintOrderNumber || verifyData.orderId || pendingCashfreeOrderId;
+          const finalOrderNo = resolvedPrintOrderNo || verifyData.orderId || pendingCashfreeOrderId;
           clearPendingCashfreeSession(shop.id);
           setLaunchingGateway(false);
           setShowCheckout(false);
@@ -1254,6 +1275,8 @@ export default function KioskPage() {
         }
       } catch {
         // Ignore transient network errors while switching back from UPI app
+      } finally {
+        verifyingCashfreeRef.current = false;
       }
     };
 
@@ -2234,7 +2257,6 @@ export default function KioskPage() {
             );
           }
         } else {
-          // Always re-compose image items from source/cropped blobs so B&W grayscale vs Color toggle is guaranteed accurate
           const c = document.createElement('canvas');
           c.width = A4_300DPI_PX.w;
           c.height = A4_300DPI_PX.h;
@@ -2409,7 +2431,8 @@ export default function KioskPage() {
     isSplit: boolean = false,
     explicitPrintOrderNo?: string | null
   ) => {
-    if (!shop || completingCashfreeRef.current) return;
+    if (!shop || completingCashfreeRef.current || verifyingCashfreeRef.current) return;
+    verifyingCashfreeRef.current = true;
     setLaunchingGateway(true);
     try {
       const targetPrintNo = explicitPrintOrderNo || pendingPrintOrderNumber || undefined;
@@ -2464,6 +2487,7 @@ export default function KioskPage() {
       alert('Cashfree verification error: ' + (err?.message || String(err)));
     } finally {
       setLaunchingGateway(false);
+      verifyingCashfreeRef.current = false;
     }
   };
 
@@ -2488,7 +2512,6 @@ export default function KioskPage() {
         throw new Error('Failed to load Cashfree SDK.');
       }
 
-      // 1. Pre-upload PDF and save print_orders row BEFORE leaving the page
       const preOrderNo = await handleProceedOrder(undefined, true, {
         initialStatus: 'awaiting_payment',
         preOrderRef: 'CASHFREE_SPLIT_PENDING',
@@ -2558,7 +2581,6 @@ export default function KioskPage() {
       return;
     }
 
-    // 1. CASHFREE PAYMENTS (Direct to Shopkeeper's Own Account — PRE-UPLOADS ORDER BEFORE REDIRECT)
     if (activeGatewayProvider.includes('cashfree')) {
       setLaunchingGateway(true);
       try {
@@ -2632,7 +2654,6 @@ export default function KioskPage() {
       return;
     }
 
-    // 2. RAZORPAY PAYMENT GATEWAY (Direct to Shopkeeper's Own Account)
     if (activeGatewayProvider.includes('razorpay')) {
       setLaunchingGateway(true);
       const loaded = await loadRazorpayScript();

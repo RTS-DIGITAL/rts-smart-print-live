@@ -812,7 +812,6 @@ export default function KioskPage() {
   const [enteredPin, setEnteredPin] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  // QR-Only Scan Session States
   const [scanUnlocked, setScanUnlocked] = useState(true);
   const [scanLockReason, setScanLockReason] = useState<ScanLockReason>('missing');
   const [activeSessionToken, setActiveSessionToken] = useState<string | null>(null);
@@ -912,7 +911,6 @@ export default function KioskPage() {
     init();
   }, [activeSlug]);
 
-  // Restore Cashfree order ID & pre-uploaded printOrderNumber after redirect back from UPI/GPay
   useEffect(() => {
     if (!shop) return;
     const params = new URLSearchParams(window.location.search);
@@ -955,7 +953,6 @@ export default function KioskPage() {
     }
   }, [shop?.id, lang, pendingCashfreeOrderId]);
 
-  // Enforce QR-Only Scan Session & Auto-Close Timer
   useEffect(() => {
     if (!shop) return;
 
@@ -996,7 +993,7 @@ export default function KioskPage() {
         try {
           await supabase.from('scan_sessions').insert([
             {
-              shop_id: shop.id,
+              shop_id: shop!.id,
               session_token: sessionToken,
               status: 'active',
               expires_at: new Date(expiresAtMs).toISOString(),
@@ -1170,7 +1167,6 @@ export default function KioskPage() {
     setGatewayStatusHint(null);
   };
 
-  // Direct client-side fallback to guarantee all rows of a multi-file order flip from awaiting_payment -> paid
   const markOrderPaidLocally = async (
     targetShopId: string,
     targetPrintOrderNo: string | undefined,
@@ -1194,7 +1190,7 @@ export default function KioskPage() {
           .like('payment_ref', 'CASHFREE%');
       }
     } catch {
-      // Ignore if RLS restricts direct update (Edge Function handles it)
+      // Ignore if RLS restricts direct update
     }
     try {
       if (targetPrintOrderNo) {
@@ -1209,7 +1205,6 @@ export default function KioskPage() {
     }
   };
 
-  // Auto-verify Cashfree payment when customer returns from UPI app / _self redirect
   useEffect(() => {
     if (!pendingCashfreeOrderId || !shop) return;
 
@@ -1274,7 +1269,7 @@ export default function KioskPage() {
           navigate(`/shop/${shop.slug}/order/${finalOrderNo}`);
         }
       } catch {
-        // Ignore transient network errors while switching back from UPI app
+        // Ignore transient network errors
       } finally {
         verifyingCashfreeRef.current = false;
       }
@@ -2163,7 +2158,6 @@ export default function KioskPage() {
     }
   };
 
-  // Upload PDFs & create print_orders rows (supports BOTH normal submit AND pre-upload before Cashfree redirect)
   const handleProceedOrder = async (
     verifiedGatewayPaymentId?: string,
     isSplitSettlement: boolean = false,
@@ -2491,7 +2485,6 @@ export default function KioskPage() {
     }
   };
 
-  // Central Cashfree Easy Split Checkout Handler (PRE-UPLOADS ORDER BEFORE REDIRECT)
   const handlePayWithEasySplit = async () => {
     if (!shop || !hasActiveEasySplit || items.length === 0) return;
     const numericAmt = Number(totalAmount || 0);
@@ -3118,27 +3111,27 @@ export default function KioskPage() {
                                       </strong>
                                       {item.layoutMode === 'duplex_a4' && (
                                         <span className="ml-1.5 text-teal-700 font-bold">
-- 🔄 Front + Back A4 (2-Sided)
+                                          - 🔄 Front + Back A4 (2-Sided)
                                         </span>
                                       )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-- 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+                                          - 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- 📸 Passport 4 Pics
+                                          - 📸 Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- 📸 Passport 8 Pics
+                                          - 📸 Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-- 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+                                          - 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -3180,7 +3173,7 @@ export default function KioskPage() {
                                       </span>
                                       <input
                                         type="text"
-                                        placeholder={`All or e.g. 1-2`}
+                                        placeholder="All or e.g. 1-2"
                                         value={item.pageRangeText}
                                         onChange={(e) => {
                                           const val = e.target.value;
@@ -3560,7 +3553,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3572,7 +3565,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3752,7 +3745,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-1. {frontFile ? frontFile.name : 'None'}
+                  1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -3778,7 +3771,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -3898,7 +3891,7 @@ export default function KioskPage() {
         </div>
       )}
 
-      {/* PAYMENT MODAL (EXACT-AMOUNT UPI QR — NO RAW UPI LINK) */}
+      {/* PAYMENT MODAL */}
       {showCheckout && shop.require_payment && !hasActiveEasySplit && scanUnlocked && (
         <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 text-center space-y-4 shadow-2xl border-2 border-emerald-200 my-auto">

@@ -318,9 +318,10 @@ function applyPixelBrightnessContrast(
   w: number,
   h: number,
   brightnessPct: number,
-  contrastPct: number
+  contrastPct: number,
+  grayscale: boolean = false
 ) {
-  if (brightnessPct === 100 && contrastPct === 100) return;
+  if (brightnessPct === 100 && contrastPct === 100 && !grayscale) return;
   try {
     const imgData = ctx.getImageData(0, 0, w, h);
     const data = imgData.data;
@@ -332,9 +333,20 @@ function applyPixelBrightnessContrast(
       let r = data[i] * bFactor * cFactor + intercept;
       let g = data[i + 1] * bFactor * cFactor + intercept;
       let b = data[i + 2] * bFactor * cFactor + intercept;
-      data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
-      data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
-      data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      r = r < 0 ? 0 : r > 255 ? 255 : r;
+      g = g < 0 ? 0 : g > 255 ? 255 : g;
+      b = b < 0 ? 0 : b > 255 ? 255 : b;
+
+      if (grayscale) {
+        const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+        data[i] = gray;
+        data[i + 1] = gray;
+        data[i + 2] = gray;
+      } else {
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
     }
     ctx.putImageData(imgData, 0, 0);
   } catch {
@@ -1692,7 +1704,8 @@ export default function KioskPage() {
     slot: Slot,
     rotationDeg: number,
     drawCutBorder: boolean,
-    fillSlotExactly: boolean
+    fillSlotExactly: boolean,
+    grayscale: boolean = false
   ) => {
     const scaleFromMm = canvasW / A4_MM.w;
     const targetX = Math.round(slot.x * scaleFromMm);
@@ -1736,7 +1749,7 @@ export default function KioskPage() {
         const { w, h, dx, dy } = fitInside(outW, outH, targetW, targetH);
         slotCtx.drawImage(offCanvas, 0, 0, outW, outH, dx, dy, w, h);
       }
-      applyPixelBrightnessContrast(slotCtx, targetW, targetH, brightness, contrast);
+      applyPixelBrightnessContrast(slotCtx, targetW, targetH, brightness, contrast, grayscale);
       ctx.drawImage(slotCanvas, targetX, targetY);
     }
 
@@ -1757,7 +1770,8 @@ export default function KioskPage() {
     isFrontCropped: boolean,
     isBackCropped: boolean,
     fRot: number,
-    bRot: number
+    bRot: number,
+    grayscale: boolean = false
   ) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -1770,26 +1784,26 @@ export default function KioskPage() {
 
     if (layout === 'id_card') {
       if (backImg) {
-        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_pair.slots[0], isFrontCropped ? 0 : fRot, true, isFrontCropped);
-        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.id_card_pair.slots[1], isBackCropped ? 0 : bRot, true, isBackCropped);
+        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_pair.slots[0], isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.id_card_pair.slots[1], isBackCropped ? 0 : bRot, true, isBackCropped, grayscale);
       } else {
-        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_single.slots[0], isFrontCropped ? 0 : fRot, true, isFrontCropped);
+        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_single.slots[0], isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
       }
     } else if (layout === 'passport_4') {
       for (const slot of LAYOUTS.passport_4.slots) {
-        drawSlotMm(ctx, canvas.width, frontImg, slot, isFrontCropped ? 0 : fRot, true, isFrontCropped);
+        drawSlotMm(ctx, canvas.width, frontImg, slot, isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
       }
     } else if (layout === 'passport_8') {
       for (const slot of LAYOUTS.passport_8.slots) {
-        drawSlotMm(ctx, canvas.width, frontImg, slot, isFrontCropped ? 0 : fRot, true, isFrontCropped);
+        drawSlotMm(ctx, canvas.width, frontImg, slot, isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
       }
     } else if (layout === 'half_a4') {
-      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.half_page_pair.slots[0], isFrontCropped ? 0 : fRot, false, isFrontCropped);
+      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.half_page_pair.slots[0], isFrontCropped ? 0 : fRot, false, isFrontCropped, grayscale);
       if (backImg) {
-        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.half_page_pair.slots[1], isBackCropped ? 0 : bRot, false, isBackCropped);
+        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.half_page_pair.slots[1], isBackCropped ? 0 : bRot, false, isBackCropped, grayscale);
       }
     } else {
-      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.fit_a4.slots[0], isFrontCropped ? 0 : fRot, false, false);
+      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.fit_a4.slots[0], isFrontCropped ? 0 : fRot, false, false, grayscale);
     }
   };
 
@@ -1822,7 +1836,8 @@ export default function KioskPage() {
           Boolean(croppedFrontBlob),
           Boolean(croppedBackBlob),
           frontRotation,
-          backRotation
+          backRotation,
+          !editingItem.isColor
         );
 
         if (studioLayout === 'duplex_a4' && previewBackCanvasRef.current) {
@@ -1840,7 +1855,8 @@ export default function KioskPage() {
                 Boolean(croppedBackBlob),
                 false,
                 backRotation,
-                0
+                0,
+                !editingItem.isColor
               );
             } else {
               bCtx.fillStyle = '#ffffff';
@@ -1907,7 +1923,8 @@ export default function KioskPage() {
         Boolean(finalFrontBlob),
         Boolean(finalBackBlob),
         frontRotation,
-        backRotation
+        backRotation,
+        !editingItem.isColor
       );
 
       const frontJpegBlob: Blob = await new Promise((resolve, reject) => {
@@ -1929,7 +1946,8 @@ export default function KioskPage() {
           Boolean(finalBackBlob),
           false,
           backRotation,
-          0
+          0,
+          !editingItem.isColor
         );
         const backJpegBlob: Blob = await new Promise((resolve, reject) => {
           backCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Back blob failed'))), 'image/jpeg', 0.93);
@@ -2181,53 +2199,52 @@ export default function KioskPage() {
             );
           }
         } else {
-          if (await isFilePdfByBytes(item.file)) {
-            fileToUpload = item.file;
-          } else {
-            const c = document.createElement('canvas');
-            c.width = A4_300DPI_PX.w;
-            c.height = A4_300DPI_PX.h;
-            await composeA4SheetOnCanvas(
-              c,
-              item.layoutMode === 'duplex_a4' ? 'fit_a4' : item.layoutMode,
-              item.croppedFrontBlob || item.originalFile,
-              item.layoutMode === 'duplex_a4' ? null : item.backOriginalFile ? item.croppedBackBlob || item.backOriginalFile : null,
-              Boolean(item.croppedFrontBlob),
-              Boolean(item.croppedBackBlob),
-              0,
-              0
-            );
-            const jBlob: Blob | null = await new Promise((res) =>
-              c.toBlob((b) => res(b), 'image/jpeg', 0.93)
-            );
-            if (jBlob) {
-              const blobsToBuild: Blob[] = [jBlob];
-              if (item.layoutMode === 'duplex_a4' && item.backOriginalFile) {
-                const bc = document.createElement('canvas');
-                bc.width = A4_300DPI_PX.w;
-                bc.height = A4_300DPI_PX.h;
-                await composeA4SheetOnCanvas(
-                  bc,
-                  'fit_a4',
-                  item.croppedBackBlob || item.backOriginalFile,
-                  null,
-                  Boolean(item.croppedBackBlob),
-                  false,
-                  0,
-                  0
-                );
-                const bjBlob: Blob | null = await new Promise((res) =>
-                  bc.toBlob((b) => res(b), 'image/jpeg', 0.93)
-                );
-                if (bjBlob) blobsToBuild.push(bjBlob);
-              }
-              const pBlob = await convertMultiJpegBlobsToA4PdfBlob(blobsToBuild);
-              fileToUpload = new File(
-                [pBlob],
-                `${item.name.replace(/\.[^/.]+$/, '')}_A4.pdf`,
-                { type: 'application/pdf' }
+          // Always re-compose image items from source/cropped blobs so B&W grayscale vs Color toggle is guaranteed accurate
+          const c = document.createElement('canvas');
+          c.width = A4_300DPI_PX.w;
+          c.height = A4_300DPI_PX.h;
+          await composeA4SheetOnCanvas(
+            c,
+            item.layoutMode === 'duplex_a4' ? 'fit_a4' : item.layoutMode,
+            item.croppedFrontBlob || item.originalFile,
+            item.layoutMode === 'duplex_a4' ? null : item.backOriginalFile ? item.croppedBackBlob || item.backOriginalFile : null,
+            Boolean(item.croppedFrontBlob),
+            Boolean(item.croppedBackBlob),
+            0,
+            0,
+            !item.isColor
+          );
+          const jBlob: Blob | null = await new Promise((res) =>
+            c.toBlob((b) => res(b), 'image/jpeg', 0.93)
+          );
+          if (jBlob) {
+            const blobsToBuild: Blob[] = [jBlob];
+            if (item.layoutMode === 'duplex_a4' && item.backOriginalFile) {
+              const bc = document.createElement('canvas');
+              bc.width = A4_300DPI_PX.w;
+              bc.height = A4_300DPI_PX.h;
+              await composeA4SheetOnCanvas(
+                bc,
+                'fit_a4',
+                item.croppedBackBlob || item.backOriginalFile,
+                null,
+                Boolean(item.croppedBackBlob),
+                false,
+                0,
+                0,
+                !item.isColor
               );
+              const bjBlob: Blob | null = await new Promise((res) =>
+                bc.toBlob((b) => res(b), 'image/jpeg', 0.93)
+              );
+              if (bjBlob) blobsToBuild.push(bjBlob);
             }
+            const pBlob = await convertMultiJpegBlobsToA4PdfBlob(blobsToBuild);
+            fileToUpload = new File(
+              [pBlob],
+              `${item.name.replace(/\.[^/.]+$/, '')}_A4.pdf`,
+              { type: 'application/pdf' }
+            );
           }
         }
 

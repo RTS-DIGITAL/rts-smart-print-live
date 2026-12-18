@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
-import { 
-  CheckCircle2, 
-  Printer, 
-  AlertCircle, 
-  ArrowLeft,
-  FileText
+import {
+  CheckCircle2,
+  Printer,
+  AlertCircle,
+  ArrowLeft
 } from 'lucide-react';
 
 interface OrderItem {
@@ -40,7 +39,7 @@ export default function OrderStatusPage() {
 
     try {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId);
-      
+
       let query = supabase
         .from('print_orders')
         .select('*, shops(name, slug, phone, counter_notice)')
@@ -90,8 +89,12 @@ export default function OrderStatusPage() {
   }, [orderId]);
 
   const primaryItem = orderItems[0];
-  const activeShopSlug = paramShopSlug || primaryItem?.shops?.slug || (window.location.pathname.includes('/raju-shop') ? 'raju-shop' : 'rts-digital-seva');
-  const shopName = primaryItem?.shops?.name || (activeShopSlug === 'raju-shop' ? 'RAJU SHOP' : 'Smart Print Station');
+  const activeShopSlug =
+    paramShopSlug ||
+    primaryItem?.shops?.slug ||
+    (window.location.pathname.includes('/raju-shop') ? 'raju-shop' : 'rts-digital-seva');
+  const shopName =
+    primaryItem?.shops?.name || (activeShopSlug === 'raju-shop' ? 'RAJU SHOP' : 'Smart Print Station');
   const shopPhone = primaryItem?.shops?.phone || '7025916338';
   const counterNotice = primaryItem?.shops?.counter_notice || 'Please collect prints at Counter 1';
 
@@ -126,6 +129,7 @@ export default function OrderStatusPage() {
 
   const allCompleted = orderItems.every((item) => item.status === 'completed');
   const anyPrinting = orderItems.some((item) => item.status === 'printing');
+  const anyAwaitingPayment = orderItems.some((item) => item.status === 'awaiting_payment');
   const grandTotal = orderItems.reduce((sum, item) => sum + (item.total_amount || 0), 0);
   const totalPages = orderItems.reduce((sum, item) => sum + ((item.page_count || 1) * (item.copies || 1)), 0);
 
@@ -152,13 +156,17 @@ export default function OrderStatusPage() {
       <main className="max-w-md mx-auto px-4 pt-8 space-y-5">
         {/* Status Card */}
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm text-center space-y-4">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto transition ${
-            allCompleted 
-              ? 'bg-emerald-100 text-emerald-600' 
-              : anyPrinting 
-              ? 'bg-blue-100 text-blue-600 animate-pulse' 
-              : 'bg-emerald-100 text-emerald-600'
-          }`}>
+          <div
+            className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto transition ${
+              allCompleted
+                ? 'bg-emerald-100 text-emerald-600'
+                : anyAwaitingPayment
+                ? 'bg-amber-100 text-amber-600'
+                : anyPrinting
+                ? 'bg-blue-100 text-blue-600 animate-pulse'
+                : 'bg-emerald-100 text-emerald-600'
+            }`}
+          >
             {allCompleted ? <CheckCircle2 className="w-7 h-7" /> : <Printer className="w-7 h-7" />}
           </div>
 
@@ -167,13 +175,21 @@ export default function OrderStatusPage() {
               Live Order Status
             </span>
             <h2 className="text-2xl font-black text-slate-900">
-              {allCompleted ? 'Ready for Pickup' : anyPrinting ? 'Printing Documents...' : 'Queued for Printing'}
+              {allCompleted
+                ? 'Ready for Pickup'
+                : anyAwaitingPayment
+                ? 'Awaiting Payment'
+                : anyPrinting
+                ? 'Printing Documents...'
+                : 'Queued for Printing'}
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              {allCompleted 
-                ? 'All documents have finished printing at the counter!' 
-                : anyPrinting 
-                ? 'Your batch is actively spooling from the counter printer.' 
+              {allCompleted
+                ? 'All documents have finished printing at the counter!'
+                : anyAwaitingPayment
+                ? 'Payment confirmation is pending. If you already completed UPI payment, check with the counter.'
+                : anyPrinting
+                ? 'Your batch is actively spooling from the counter printer.'
                 : 'Job registered. Waiting its turn in the counter queue.'}
             </p>
           </div>
@@ -199,7 +215,8 @@ export default function OrderStatusPage() {
                 <div className="truncate">
                   <p className="font-bold text-slate-900 truncate max-w-[210px]">{item.file_name}</p>
                   <p className="text-[10px] text-slate-400">
-                    {item.page_count || 1} pgs × {item.copies} {item.copies === 1 ? 'copy' : 'copies'} • {item.is_color ? 'Color' : 'B&W'}
+                    {item.page_count || 1} pgs × {item.copies} {item.copies === 1 ? 'copy' : 'copies'} •{' '}
+                    {item.is_color ? 'Color' : 'B&W'}
                   </p>
                 </div>
                 <div className="text-right">
@@ -219,12 +236,6 @@ export default function OrderStatusPage() {
               </div>
             ))}
           </div>
-
-          <div className="flex justify-between pt-2 border-t border-slate-100 text-sm font-black">
-            <span className="text-slate-900">Total Bill ({totalPages} pages)</span>
-            <span className="text-emerald-600">₹{grandTotal.toFixed(2)}</span>
-          </div>
-        </div>
 
           <div className="flex justify-between pt-2 border-t border-slate-100 text-sm font-black">
             <span className="text-slate-900">Total Bill ({totalPages} pages)</span>

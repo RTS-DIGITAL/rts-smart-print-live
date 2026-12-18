@@ -1167,41 +1167,37 @@ export default function KioskPage() {
     setGatewayStatusHint(null);
   };
 
+  // Match strictly by (shop_id, order_number) without destructive LIKE fallback; log errors explicitly
   const markOrderPaidLocally = async (
     targetShopId: string,
     targetPrintOrderNo: string | undefined,
     cfOrderId: string,
     isSplitMode: boolean
   ) => {
-    const refTag = `${isSplitMode ? 'SPLIT_CF' : 'CASHFREE'}_${cfOrderId}`;
-    try {
-      if (targetPrintOrderNo) {
-        await supabase
-          .from('print_orders')
-          .update({ status: 'paid', payment_ref: refTag })
-          .eq('shop_id', targetShopId)
-          .eq('order_number', targetPrintOrderNo);
-      } else {
-        await supabase
-          .from('print_orders')
-          .update({ status: 'paid', payment_ref: refTag })
-          .eq('shop_id', targetShopId)
-          .eq('status', 'awaiting_payment')
-          .like('payment_ref', 'CASHFREE%');
-      }
-    } catch {
-      // Ignore if RLS restricts direct update
+    if (!targetPrintOrderNo) {
+      console.error('markOrderPaidLocally skipped: missing printOrderNumber for', cfOrderId);
+      return;
     }
-    try {
-      if (targetPrintOrderNo) {
-        await supabase
-          .from('shop_transactions')
-          .update({ status: 'paid', payment_ref: refTag })
-          .eq('shop_id', targetShopId)
-          .eq('order_number', targetPrintOrderNo);
-      }
-    } catch {
-      // Ignore if table or RLS restricts direct update
+    const refTag = `${isSplitMode ? 'SPLIT_CF' : 'CASHFREE'}_${cfOrderId}`;
+
+    const { error: ordErr } = await supabase
+      .from('print_orders')
+      .update({ status: 'paid', payment_ref: refTag })
+      .eq('shop_id', targetShopId)
+      .eq('order_number', targetPrintOrderNo);
+
+    if (ordErr) {
+      console.error('Failed to mark print_orders paid locally:', ordErr.message);
+    }
+
+    const { error: txErr } = await supabase
+      .from('shop_transactions')
+      .update({ status: 'paid', payment_ref: refTag })
+      .eq('shop_id', targetShopId)
+      .eq('order_number', targetPrintOrderNo);
+
+    if (txErr) {
+      console.error('Failed to mark shop_transactions paid locally:', txErr.message);
     }
   };
 
@@ -2526,6 +2522,7 @@ export default function KioskPage() {
             amount: numericAmt,
             customerPhone: shop.phone || '',
             customerName: shop.name,
+            printOrderNumber: preOrderNo,
             returnUrl
           }
         }
@@ -2608,6 +2605,7 @@ export default function KioskPage() {
               amount: numericAmt,
               customerPhone: shop.phone || '',
               customerName: shop.name,
+              printOrderNumber: preOrderNo,
               returnUrl
             }
           }
@@ -2762,7 +2760,7 @@ export default function KioskPage() {
     <div className="min-h-screen bg-gradient-to-br from-emerald-50/70 via-sky-50/60 to-indigo-50/70 text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
       <div>
         <header className="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-800 text-white py-3.5 px-4 sm:px-6 sticky top-0 z-40 shadow-lg flex justify-between items-center gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             {(items.length > 0 || selectedServiceCategory !== null) && scanUnlocked && (
               <button
                 type="button"
@@ -2771,22 +2769,22 @@ export default function KioskPage() {
                   setSelectedServiceCategory(null);
                   setShowCheckout(false);
                 }}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white flex items-center gap-1 transition"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white flex items-center gap-1 transition shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{t.backBtn}</span>
               </button>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-300 animate-pulse shadow"></span>
-                <h1 className="font-black text-white text-sm sm:text-base tracking-tight">{shop.name}</h1>
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-300 animate-pulse shadow shrink-0"></span>
+                <h1 className="font-black text-white text-sm sm:text-base tracking-tight truncate">{shop.name}</h1>
               </div>
-              <p className="text-[11px] text-emerald-100">{t.subtitle}</p>
+              <p className="text-[11px] text-emerald-100 truncate">{t.subtitle}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {shop.qr_only_enabled && scanUnlocked && formattedSessionTimer && (
               <span className="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-mono font-black text-[11px] flex items-center gap-1 shadow">
                 <Clock className="w-3 h-3 text-slate-900" />

@@ -1169,6 +1169,35 @@ export default function KioskPage() {
     setGatewayStatusHint(null);
   };
 
+  // Direct client-side fallback to guarantee all rows of a multi-file order flip from awaiting_payment -> paid
+  const markOrderPaidLocally = async (
+    targetShopId: string,
+    targetPrintOrderNo: string | undefined,
+    cfOrderId: string,
+    isSplitMode: boolean
+  ) => {
+    if (!targetPrintOrderNo) return;
+    const refTag = `${isSplitMode ? 'SPLIT_CF' : 'CASHFREE'}_${cfOrderId}`;
+    try {
+      await supabase
+        .from('print_orders')
+        .update({ status: 'paid', payment_ref: refTag })
+        .eq('shop_id', targetShopId)
+        .eq('order_number', targetPrintOrderNo);
+    } catch {
+      // Ignore if RLS restricts direct update (Edge Function handles it)
+    }
+    try {
+      await supabase
+        .from('shop_transactions')
+        .update({ status: 'paid', payment_ref: refTag })
+        .eq('shop_id', targetShopId)
+        .eq('order_number', targetPrintOrderNo);
+    } catch {
+      // Ignore if table or RLS restricts direct update
+    }
+  };
+
   // Auto-verify Cashfree payment when customer returns from UPI app / _self redirect
   useEffect(() => {
     if (!pendingCashfreeOrderId || !shop) return;
@@ -1199,6 +1228,12 @@ export default function KioskPage() {
           if (completingCashfreeRef.current) return;
           completingCashfreeRef.current = true;
           stopped = true;
+          await markOrderPaidLocally(
+            shop.id,
+            pendingPrintOrderNumber || undefined,
+            pendingCashfreeOrderId,
+            isSplitMode
+          );
           const finalOrderNo = pendingPrintOrderNumber || verifyData.orderId || pendingCashfreeOrderId;
           clearPendingCashfreeSession(shop.id);
           setLaunchingGateway(false);
@@ -2412,6 +2447,7 @@ export default function KioskPage() {
       if (verifiedPaid) {
         if (completingCashfreeRef.current) return;
         completingCashfreeRef.current = true;
+        await markOrderPaidLocally(shop.id, targetPrintNo, cfOrderId, isSplit);
         clearPendingCashfreeSession(shop.id);
         setShowCheckout(false);
         navigate(`/shop/${shop.slug}/order/${targetPrintNo || cfOrderId}`);

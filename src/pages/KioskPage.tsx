@@ -3422,22 +3422,22 @@ export default function KioskPage() {
       {editingItem && scanUnlocked && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-5 space-y-3.5 shadow-2xl my-auto max-h-[96vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={handleCloseStudio}
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 text-xs font-bold"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 text-xs font-bold shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>{t.backBtn}</span>
                 </button>
-                <div>
-                  <h3 className="font-black text-slate-900 text-sm flex items-center gap-1.5">
-                    <Scissors className="w-4 h-4 text-indigo-600" />
-                    <span>{activeLayoutSpec.label}</span>
+                <div className="min-w-0">
+                  <h3 className="font-black text-slate-900 text-sm flex items-center gap-1.5 truncate">
+                    <Scissors className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span className="truncate">{activeLayoutSpec.label}</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 truncate">
                     {t.cropGuidance}
                   </p>
                 </div>
@@ -3445,7 +3445,7 @@ export default function KioskPage() {
               <button
                 type="button"
                 onClick={handleCloseStudio}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4052,4 +4052,3 @@ export default function KioskPage() {
     </div>
   );
 }
- 

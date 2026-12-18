@@ -204,15 +204,27 @@ export default function OrderStatusPage() {
                 </div>
                 <div className="text-right">
                   <span className="font-bold text-slate-900">₹{item.total_amount?.toFixed(2)}</span>
-                  <span className={`block text-[9px] font-extrabold uppercase ${
-                    item.status === 'completed' ? 'text-emerald-600' : 'text-blue-600'
-                  }`}>
-                    {item.status}
+                  <span
+                    className={`block text-[9px] font-extrabold uppercase ${
+                      item.status === 'completed'
+                        ? 'text-emerald-600'
+                        : item.status === 'awaiting_payment'
+                        ? 'text-amber-600'
+                        : 'text-blue-600'
+                    }`}
+                  >
+                    {item.status === 'awaiting_payment' ? 'awaiting payment' : item.status}
                   </span>
                 </div>
               </div>
             ))}
           </div>
+
+          <div className="flex justify-between pt-2 border-t border-slate-100 text-sm font-black">
+            <span className="text-slate-900">Total Bill ({totalPages} pages)</span>
+            <span className="text-emerald-600">₹{grandTotal.toFixed(2)}</span>
+          </div>
+        </div>
 
           <div className="flex justify-between pt-2 border-t border-slate-100 text-sm font-black">
             <span className="text-slate-900">Total Bill ({totalPages} pages)</span>

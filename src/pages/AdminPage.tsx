@@ -3319,7 +3319,8 @@ export default function AdminPage() {
                       const needsApproval = 
                         o.status === 'waiting_counter_approval' || 
                         o.status === 'pending' || 
-                        o.status === 'held';
+                        o.status === 'held' ||
+                        o.status === 'awaiting_payment';
                       const isChecked = selectedOrderIds.includes(o.id);
                       const isCurrentlyApproving = approvingIds.includes(o.id);
 
@@ -3347,10 +3348,14 @@ export default function AdminPage() {
                               o.status === 'completed' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
                               o.status === 'printing' ? 'bg-blue-100 text-blue-800 animate-pulse border border-blue-200' : 
                               o.status === 'rejected' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 
-                              o.status === 'waiting_counter_approval' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
+                              o.status === 'waiting_counter_approval' || o.status === 'awaiting_payment' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
                               'bg-slate-100 text-slate-800'
                             }`}>
-                              {o.status === 'waiting_counter_approval' ? '⏳ HOLD: NEEDS APPROVAL' : o.status}
+                              {o.status === 'waiting_counter_approval'
+                                ? '⏳ HOLD: NEEDS APPROVAL'
+                                : o.status === 'awaiting_payment'
+                                ? '⏳ AWAITING PAYMENT'
+                                : o.status}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">

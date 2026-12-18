@@ -4052,3 +4052,4 @@ export default function KioskPage() {
     </div>
   );
 }
+ 

@@ -1817,22 +1817,17 @@ export default function AdminPage() {
     }
   };
 
-  const handleRejectOrder = async (orderRow: OrderRow) => {
-    if (!window.confirm(`Stop / discard file "${orderRow.file_name}" (${orderRow.order_number})?`)) return;
+  const handleRequeueOrder = async (orderRow: OrderRow) => {
     try {
-      await supabase
+      const { error } = await supabase
         .from('print_orders')
-        .update({ status: 'cancelled' })
+        .update({ status: 'paid' })
         .eq('id', orderRow.id);
 
-      if (orderRow.file_url) {
-        await supabase.storage.from('print-files').remove([orderRow.file_url]);
-      }
-
-      setSelectedOrderIds((prev) => prev.filter((id) => id !== orderRow.id));
-      loadShopData();
+      if (error) throw error;
+      await loadShopData();
     } catch (err: any) {
-      alert('Error stopping order: ' + err.message);
+      alert('Error requeueing order: ' + err.message);
     }
   };
 
@@ -3442,6 +3437,16 @@ export default function AdminPage() {
                                   <span className="text-[10px] font-mono font-bold text-blue-600 animate-pulse">
                                     ⏳ Spooling...
                                   </span>
+                                  {o.status === 'printing' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRequeueOrder(o)}
+                                      className="px-2.5 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 rounded-xl font-bold text-[10px] transition"
+                                      title="Reset stuck job back to paid so RTS Print Agent retries it"
+                                    >
+                                      ↻ Retry
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => handleRejectOrder(o)}

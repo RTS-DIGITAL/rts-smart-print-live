@@ -761,9 +761,9 @@ async function compressLargeImageInBrowser(file: File): Promise<File> {
   }
 }
 
-function calculateSheetsForItem(item: UploadedItem): number {
+function calculateSheetsPerCopy(item: UploadedItem): number {
   if (item.fileKind === 'image') {
-    return Math.max(1, item.copies);
+    return 1;
   }
   const perSide =
     item.layoutMode === 'grid_4' || item.layoutMode === 'passport_4' || item.layoutMode === 'passport_8'
@@ -773,7 +773,11 @@ function calculateSheetsForItem(item: UploadedItem): number {
       : 1;
   const sidesNeeded = Math.ceil(item.pages / perSide);
   const sheetsPerCopy = item.isDoubleSided ? Math.ceil(sidesNeeded / 2) : sidesNeeded;
-  return Math.max(1, sheetsPerCopy) * item.copies;
+  return Math.max(1, sheetsPerCopy);
+}
+
+function calculateSheetsForItem(item: UploadedItem): number {
+  return calculateSheetsPerCopy(item) * item.copies;
 }
 
 function loadImageElement(file: File | Blob): Promise<HTMLImageElement> {
@@ -2336,7 +2340,7 @@ export default function KioskPage() {
             order_number: orderNumber,
             file_name: displayDocName,
             file_url: storagePath,
-            page_count: calculateSheetsForItem(item),
+            page_count: calculateSheetsPerCopy(item),
             copies: item.copies,
             is_color: item.isColor,
             is_double_sided: item.isDoubleSided,

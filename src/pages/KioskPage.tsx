@@ -38,8 +38,9 @@ import {
   QrCode
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url'; // if Vite errors, use pdf.worker.min.mjs?url
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const CROPPER_CSS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css';
 const CROPPER_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js';
@@ -1342,13 +1343,31 @@ export default function KioskPage() {
   };
 
   const getPageCount = async (file: File): Promise<number> => {
+    const arrayBuffer = await file.arrayBuffer();
+
+    // Primary: pdf.js
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      return pdf.numPages || 1;
-    } catch {
-      return 1;
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+      if (pdf.numPages && pdf.numPages > 0) return pdf.numPages;
+    } catch (err) {
+      console.warn('pdf.js page count failed, trying pdf-lib fallback:', err);
     }
+
+    // Fallback: pdf-lib (already loaded in this file)
+    try {
+      const PDFLib = await loadPdfLibAsset();
+      if (PDFLib?.PDFDocument) {
+        const srcDoc = await PDFLib.PDFDocument.load(arrayBuffer.slice(0), {
+          ignoreEncryption: true,
+        });
+        const count = srcDoc.getPageCount();
+        if (count > 0) return count;
+      }
+    } catch (err) {
+      console.error('pdf-lib page count fallback failed:', err);
+    }
+
+    return 1;
   };
 
   const handleCategoryClick = (category: ServiceCategory) => {

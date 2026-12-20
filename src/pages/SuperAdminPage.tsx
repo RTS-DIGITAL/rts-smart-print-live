@@ -385,6 +385,7 @@ export const SuperAdminPage: React.FC = () => {
         const { data: secRes, error: secErr } = await supabase.functions.invoke('shop-gateway-checkout', {
           body: {
             action: 'save_subscription_gateway_secret',
+            adminPin: '7012',
             provider: subGatewayProvider,
             keyId: subGatewayKeyId.trim(),
             secretKey: subGatewayKeySecret.trim()
@@ -441,7 +442,7 @@ export const SuperAdminPage: React.FC = () => {
     if (action === 'approved') {
       try {
         const generatedSlug = details?.slug || shopName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-        const generatedCode = details?.pairingCode || '';
+        const generatedCode = details?.pairingCode || 'Check Admin';
         const info = buildApprovalDetailsSummary(shopName, generatedSlug, generatedCode);
 
         await fetch(GOOGLE_SCRIPT_URL, {
@@ -798,7 +799,7 @@ export const SuperAdminPage: React.FC = () => {
 
   const handleSendAdminChatReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    const activeChat = supportChats.find((c) => c.id === selectedChatId);
+    const activeChat = supportChats.find(c => c.id === selectedChatId);
     if (!activeChat || !adminReplyText.trim()) return;
 
     setSendingAdminReply(true);
@@ -826,12 +827,7 @@ export const SuperAdminPage: React.FC = () => {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'admin_chat_reply',
-            customerName: activeChat.customer_name,
-            customerEmail: activeChat.customer_email,
-            replyMessage: replyText
-          })
+          body: JSON.stringify({ action: 'admin_chat_reply', customerName: activeChat.customer_name, customerEmail: activeChat.customer_email, replyMessage: replyText })
         }).catch((err) => console.error('Admin chat email alert failed:', err));
       }
       fetchChatsOnly();
@@ -857,7 +853,7 @@ export const SuperAdminPage: React.FC = () => {
 
     for (const r of rows) {
       if (r.collection_type === 'SPLIT_SETTLEMENT') {
-        const s = shops.find((sh) => sh.id === r.shop_id);
+        const s = shops.find(sh => sh.id === r.shop_id);
         const pct = Math.max(0, Math.min(100, Number(s?.split_commission_percent || 0)));
         const fixed = Math.max(0, Number(s?.split_fixed_fee || 0));
         const amt = Number(r.amount || 0);
@@ -879,7 +875,7 @@ export const SuperAdminPage: React.FC = () => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const eligibleShops = shops.filter((s) => s.owner_email && (s.daily_statement_enabled ?? true));
+    const eligibleShops = shops.filter(s => s.owner_email && (s.daily_statement_enabled ?? true));
     if (eligibleShops.length === 0) {
       alert('No shops have an owner email configured for daily statements.');
       return;
@@ -891,10 +887,10 @@ export const SuperAdminPage: React.FC = () => {
     try {
       for (const s of eligibleShops) {
         const shopTxs = allTransactions.filter(
-          (tx) => tx.shop_id === s.id && tx.status !== 'rejected' && new Date(tx.created_at).getTime() >= startOfToday.getTime()
+          tx => tx.shop_id === s.id && tx.status !== 'rejected' && new Date(tx.created_at).getTime() >= startOfToday.getTime()
         );
         const totalAmt = shopTxs.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        const directAmt = shopTxs.filter((r) => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const directAmt = shopTxs.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
         const splitStats = computeSplitForRows(shopTxs);
 
         await fetch(GOOGLE_SCRIPT_URL, {
@@ -902,13 +898,8 @@ export const SuperAdminPage: React.FC = () => {
           mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'daily_statement',
-            email: s.owner_email,
-            shopName: s.name,
-            pairingCode: s.pairing_code,
-            periodLabel: 'TODAY (8:00 PM DAILY DIGEST)',
-            totalOrders: shopTxs.length,
-            totalAmount: totalAmt.toFixed(2),
+            action: 'daily_statement', email: s.owner_email, shopName: s.name, pairingCode: s.pairing_code,
+            periodLabel: 'TODAY (8:00 PM DAILY DIGEST)', totalOrders: shopTxs.length, totalAmount: totalAmt.toFixed(2),
             directShopAmount: directAmt.toFixed(2),
             splitSettlementAmount: `${splitStats.splitGross.toFixed(2)} (Net Est: ₹${splitStats.estimatedNetPayout.toFixed(2)})`
           })
@@ -923,7 +914,7 @@ export const SuperAdminPage: React.FC = () => {
   };
 
   const handleSendSelectedShopStatementEmail = async () => {
-    const targetShop = shops.find((s) => s.id === ledgerShopFilter);
+    const targetShop = shops.find(s => s.id === ledgerShopFilter);
     if (!targetShop) {
       alert('Please select a specific shop from the dropdown first.');
       return;
@@ -937,7 +928,7 @@ export const SuperAdminPage: React.FC = () => {
     try {
       const shopRows = filteredAdminTransactions;
       const totalAmt = shopRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-      const directAmt = shopRows.filter((r) => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const directAmt = shopRows.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
       const splitStats = computeSplitForRows(shopRows);
 
       await fetch(GOOGLE_SCRIPT_URL, {
@@ -966,10 +957,10 @@ export const SuperAdminPage: React.FC = () => {
   };
 
   const handleShareSelectedShopWhatsApp = () => {
-    const targetShop = shops.find((s) => s.id === ledgerShopFilter);
+    const targetShop = shops.find(s => s.id === ledgerShopFilter);
     const shopRows = filteredAdminTransactions;
     const totalAmt = shopRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-    const directAmt = shopRows.filter((r) => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    const directAmt = shopRows.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((sum, r) => sum + Number(r.amount || 0), 0);
     const splitStats = computeSplitForRows(shopRows);
 
     const headerTitle = targetShop
@@ -1072,7 +1063,7 @@ export const SuperAdminPage: React.FC = () => {
 
   const getWhatsAppKitLink = (inq: Inquiry) => {
     const slug = inq.business_name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-    const existingShop = shops.find((s) => s.slug === slug || s.name.toLowerCase() === inq.business_name.toLowerCase());
+    const existingShop = shops.find(s => s.slug === slug || s.name.toLowerCase() === inq.business_name.toLowerCase());
     const pairingCode = existingShop?.pairing_code || 'Check Admin';
     const info = buildApprovalDetailsSummary(inq.business_name, slug, pairingCode);
     const cleanPhone = inq.phone.replace(/[^0-9]/g, '');
@@ -1105,9 +1096,7 @@ export const SuperAdminPage: React.FC = () => {
     if (!window.confirm(`Approve ${inq.business_name} and generate counter station?`)) return;
     setApprovingInquiryId(inq.id);
     try {
-      const slug =
-        inq.business_name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') ||
-        `shop-${Math.floor(1000 + Math.random() * 9000)}`;
+      const slug = inq.business_name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || `shop-${Math.floor(1000 + Math.random() * 9000)}`;
       const uniquePairingCode = Math.floor(100000 + Math.random() * 900000).toString();
       const shortUsername = slug.split('-')[0] || slug;
       const initialDays = inq.selected_plan === 'trial_14' ? 14 : inq.selected_plan === 'yearly' ? 365 : 7;
@@ -1117,31 +1106,16 @@ export const SuperAdminPage: React.FC = () => {
       const { data: newShop, error: shopErr } = await supabase
         .from('shops')
         .insert([{
-          name: inq.business_name,
-          slug,
-          phone: inq.phone,
-          owner_email: inq.email,
-          subscription_status: 'trial',
-          selected_plan: inq.selected_plan || 'starter_monthly',
-          subscription_days: initialDays,
-          is_accepting_orders: true,
-          require_payment: false,
+          name: inq.business_name, slug: slug, phone: inq.phone, owner_email: inq.email,
+          subscription_status: 'trial', selected_plan: inq.selected_plan || 'starter_monthly',
+          subscription_days: initialDays, is_accepting_orders: true, require_payment: false,
           target_printer_name: inq.printer_model || 'Microsoft Print to PDF',
-          counter_notice: 'Please collect your prints at the counter',
-          auto_delete_hours: 24,
-          is_pin_protected: false,
-          auto_print_enabled: true,
-          pairing_code: uniquePairingCode,
-          admin_username: shortUsername,
-          admin_pin: '123456',
-          approved_at: new Date().toISOString(),
-          download_count: 0,
-          max_downloads: 3,
-          download_allowed: true,
-          download_requested: false
+          counter_notice: 'Please collect your prints at the counter', auto_delete_hours: 24,
+          is_pin_protected: false, auto_print_enabled: true, pairing_code: uniquePairingCode,
+          admin_username: shortUsername, admin_pin: '123456', approved_at: new Date().toISOString(),
+          download_count: 0, max_downloads: 3, download_allowed: true, download_requested: false
         }])
-        .select()
-        .single();
+        .select().single();
 
       if (shopErr) throw shopErr;
 
@@ -1200,10 +1174,7 @@ export const SuperAdminPage: React.FC = () => {
   const handleSaveLandingAnnouncement = async (clear: boolean = false) => {
     const msgToSave = clear ? '' : landingOfferText.trim();
     const vidToSave = clear ? '' : landingVideoEmbed.trim();
-    if (!clear && !msgToSave && !vidToSave) {
-      alert('Please type an offer/update message or video embed code.');
-      return;
-    }
+    if (!clear && !msgToSave && !vidToSave) { alert('Please type an offer/update message or video embed code.'); return; }
     setSavingLandingOffer(true);
     try {
       const payload: Record<string, any> = {
@@ -1228,7 +1199,7 @@ export const SuperAdminPage: React.FC = () => {
       }
 
       if (plans.length > 0) {
-        await supabase.from('platform_plans').update({ landing_message: msgToSave || null }).in('id', plans.map((p) => p.id));
+        await supabase.from('platform_plans').update({ landing_message: msgToSave || null }).in('id', plans.map(p => p.id));
       }
       if (clear) {
         setLandingOfferText('');
@@ -1245,15 +1216,12 @@ export const SuperAdminPage: React.FC = () => {
 
   const handleSendGlobalBroadcast = async (clear: boolean = false) => {
     const messageToSend = clear ? null : broadcastText.trim();
-    if (!clear && !messageToSend) {
-      alert('Please enter a message to broadcast to all shops.');
-      return;
-    }
+    if (!clear && !messageToSend) { alert('Please enter a message to broadcast to all shops.'); return; }
     if (!window.confirm(clear ? 'Clear broadcast notice from all shops?' : `Send this notice to ALL ${shops.length} shops?`)) return;
     setSendingBroadcast(true);
     try {
       if (shops.length > 0) {
-        await supabase.from('shops').update({ admin_message: messageToSend }).in('id', shops.map((s) => s.id));
+        await supabase.from('shops').update({ admin_message: messageToSend }).in('id', shops.map(s => s.id));
       }
       if (clear) setBroadcastText('');
       alert(clear ? 'Broadcast notice cleared from all shops!' : '📢 Important notice sent to all shop admin panels!');
@@ -1267,24 +1235,12 @@ export const SuperAdminPage: React.FC = () => {
 
   const handleSendTargetedNotice = async (clear: boolean = false) => {
     const messageToSend = clear ? null : targetShopMessage.trim();
-    if (!targetShopCode) {
-      alert('Please select or enter a shop pairing code or ID.');
-      return;
-    }
-    if (!clear && !messageToSend) {
-      alert('Please enter a message to send to this shop.');
-      return;
-    }
+    if (!targetShopCode) { alert('Please select or enter a shop pairing code or ID.'); return; }
+    if (!clear && !messageToSend) { alert('Please enter a message to send to this shop.'); return; }
     setSendingTargeted(true);
     try {
-      const targetShop = shops.find(
-        (s) => s.pairing_code === targetShopCode || s.slug === targetShopCode || s.id === targetShopCode || s.admin_username === targetShopCode
-      );
-      if (!targetShop) {
-        alert('Shop not found with code: ' + targetShopCode);
-        setSendingTargeted(false);
-        return;
-      }
+      const targetShop = shops.find(s => s.pairing_code === targetShopCode || s.slug === targetShopCode || s.id === targetShopCode || s.admin_username === targetShopCode);
+      if (!targetShop) { alert('Shop not found with code: ' + targetShopCode); setSendingTargeted(false); return; }
       await supabase.from('shops').update({ targeted_message: messageToSend }).eq('id', targetShop.id);
       if (clear) setTargetShopMessage('');
       alert(clear ? `🗑️ Targeted notice deleted/cleared for ${targetShop.name} (${targetShop.pairing_code})!` : `🎯 Targeted notice sent to ${targetShop.name} (${targetShop.pairing_code})!`);
@@ -1301,7 +1257,7 @@ export const SuperAdminPage: React.FC = () => {
     if (confirmation !== shop.name) return;
     try {
       const { data: files } = await supabase.storage.from('print-files').list(shop.id);
-      if (files && files.length > 0) await supabase.storage.from('print-files').remove(files.map((f) => `${shop.id}/${f.name}`));
+      if (files && files.length > 0) await supabase.storage.from('print-files').remove(files.map(f => `${shop.id}/${f.name}`));
       await supabase.from('shop_inquiries').delete().or(`business_name.ilike.%${shop.name}%,email.eq.${shop.owner_email || ''}`);
       await supabase.from('shops').delete().eq('id', shop.id);
       alert(`Shop "${shop.name}" and associated inquiries were permanently deleted.`);
@@ -1371,38 +1327,25 @@ export const SuperAdminPage: React.FC = () => {
         Boolean(editingShop.split_payment_enabled);
 
       await supabase.from('shops').update({
-        name: editingShop.name,
-        phone: editingShop.phone,
-        owner_email: editingShop.owner_email,
-        admin_username: editingShop.admin_username,
-        admin_pin: (editingShop.admin_pin || '123456').trim(),
-        pairing_code: cleanPairingCode,
-        upi_id: editingShop.upi_id?.trim() || null,
-        upi_name: editingShop.upi_name?.trim() || null,
+        name: editingShop.name, phone: editingShop.phone, owner_email: editingShop.owner_email,
+        admin_username: editingShop.admin_username, admin_pin: (editingShop.admin_pin || '123456').trim(),
+        pairing_code: cleanPairingCode, upi_id: editingShop.upi_id?.trim() || null, upi_name: editingShop.upi_name?.trim() || null,
         target_printer_name: (editingShop.target_printer_name || '').trim() || 'Microsoft Print to PDF',
-        counter_notice: editingShop.counter_notice,
-        subscription_status: editingShop.subscription_status,
-        selected_plan: editingShop.selected_plan,
-        subscription_days: Number(editingShop.subscription_days || 7),
+        counter_notice: editingShop.counter_notice, subscription_status: editingShop.subscription_status,
+        selected_plan: editingShop.selected_plan, subscription_days: Number(editingShop.subscription_days || 7),
         approved_at: isNowActive ? new Date().toISOString() : editingShop.approved_at,
-        auto_delete_hours: Number(editingShop.auto_delete_hours || 24),
-        is_accepting_orders: isNowActive,
+        auto_delete_hours: Number(editingShop.auto_delete_hours || 24), is_accepting_orders: isNowActive,
         duplex_supported: allowDuplex ? (editingShop.duplex_supported ?? true) : false,
         is_pin_protected: allowPinGate ? Boolean(editingShop.is_pin_protected ?? false) : false,
-        download_count: Number(editingShop.download_count ?? 0),
-        max_downloads: Number(editingShop.max_downloads ?? 3),
-        download_allowed: Boolean(editingShop.download_allowed ?? true),
-        download_requested: Boolean(editingShop.download_requested ?? false),
-        admin_message: editingShop.admin_message?.trim() || null,
-        targeted_message: editingShop.targeted_message?.trim() || null,
+        download_count: Number(editingShop.download_count ?? 0), max_downloads: Number(editingShop.max_downloads ?? 3),
+        download_allowed: Boolean(editingShop.download_allowed ?? true), download_requested: Boolean(editingShop.download_requested ?? false),
+        admin_message: editingShop.admin_message?.trim() || null, targeted_message: editingShop.targeted_message?.trim() || null,
         gateway_enabled: isSplitApprovedAndActive ? false : (allowSelfPg ? Boolean(editingShop.gateway_enabled ?? false) : false),
         gateway_provider: editingShop.gateway_provider || 'razorpay',
-        gateway_key_id: editingShop.gateway_key_id?.trim() || null,
-        gateway_key_secret: editingShop.gateway_key_secret?.trim() || null,
+        gateway_key_id: editingShop.gateway_key_id?.trim() || null, gateway_key_secret: editingShop.gateway_key_secret?.trim() || null,
         split_payment_enabled: cleanVendorStatus === 'approved' && Boolean(cleanVendorId) ? Boolean(editingShop.split_payment_enabled ?? false) : false,
         bank_account_name: editingShop.bank_account_name?.trim() || null,
-        bank_account_number: editingShop.bank_account_number?.trim() || null,
-        bank_ifsc: editingShop.bank_ifsc?.toUpperCase().trim() || null,
+        bank_account_number: editingShop.bank_account_number?.trim() || null, bank_ifsc: editingShop.bank_ifsc?.toUpperCase().trim() || null,
         daily_statement_enabled: Boolean(editingShop.daily_statement_enabled ?? true)
       }).eq('id', editingShop.id);
 
@@ -1475,24 +1418,14 @@ export const SuperAdminPage: React.FC = () => {
   };
 
   const handleUpdatePlan = async (planId: string, updates: Partial<PlatformPlan>) => {
-    try {
-      await supabase.from('platform_plans').update(updates).eq('id', planId);
-      fetchAllData();
-    } catch (err: any) {
-      alert('Failed to update plan: ' + err.message);
-    }
+    try { await supabase.from('platform_plans').update(updates).eq('id', planId); fetchAllData(); } catch (err: any) { alert('Failed to update plan: ' + err.message); }
   };
 
   const handleSaveFormPricing = async () => {
     setFormPricingSaving(true);
     try {
       for (const p of plans) {
-        await supabase.from('platform_plans').update({
-          form_monthly_price: formMonthlyPrice,
-          form_yearly_price: formYearlyPrice,
-          form_trial_days: formTrialDays,
-          trial_days: Number(formTrialDays || 7)
-        }).eq('id', p.id);
+        await supabase.from('platform_plans').update({ form_monthly_price: formMonthlyPrice, form_yearly_price: formYearlyPrice, form_trial_days: formTrialDays, trial_days: Number(formTrialDays || 7) }).eq('id', p.id);
       }
       alert('✅ Registration form dropdown pricing updated successfully!');
       fetchAllData();
@@ -1503,6 +1436,9 @@ export const SuperAdminPage: React.FC = () => {
     }
   };
 
+  // -------------------------------------------------------------------------
+  // CUSTOMER REVIEW & LIKES MODERATION HANDLERS
+  // -------------------------------------------------------------------------
   const handleToggleReviewsVisibility = () => {
     setShowReviewsPublicly((prev) => !prev);
   };
@@ -1557,19 +1493,15 @@ export const SuperAdminPage: React.FC = () => {
     try {
       await supabase.from('site_reviews').update({ is_approved: true }).eq('id', id);
       fetchReviewsOnly();
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   };
 
   const handleDeleteReview = async (id: string) => {
-    if (!window.confirm('Delete this review completely?')) return;
+    if (!window.confirm("Delete this review completely?")) return;
     try {
       await supabase.from('site_reviews').delete().eq('id', id);
       fetchReviewsOnly();
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   };
 
   if (!isAuthenticated) {
@@ -1605,18 +1537,17 @@ export const SuperAdminPage: React.FC = () => {
     );
   }
 
-  const filteredShops = shops.filter(
-    (s) =>
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (s.pairing_code && s.pairing_code.includes(searchQuery.trim()))
+  const filteredShops = shops.filter((s) => 
+    s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    s.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.pairing_code && s.pairing_code.includes(searchQuery.trim()))
   );
 
-  const pendingUnlockRequests = shops.filter((s) => s.download_requested).length;
-  const pendingVendorApprovals = shops.filter((s) => s.split_vendor_status === 'pending').length;
-  const unreadChatCount = supportChats.filter((c) => c.unread_admin).length;
-  const activeSupportChat = supportChats.find((c) => c.id === selectedChatId) || null;
-  const selectedLedgerShop = shops.find((s) => s.id === ledgerShopFilter) || null;
+  const pendingUnlockRequests = shops.filter(s => s.download_requested).length;
+  const pendingVendorApprovals = shops.filter(s => s.split_vendor_status === 'pending').length;
+  const unreadChatCount = supportChats.filter(c => c.unread_admin).length;
+  const activeSupportChat = supportChats.find(c => c.id === selectedChatId) || null;
+  const selectedLedgerShop = shops.find(s => s.id === ledgerShopFilter) || null;
 
   const filteredAdminTransactions = allTransactions.filter((tx) => {
     if (tx.status === 'rejected') return false;
@@ -1633,13 +1564,11 @@ export const SuperAdminPage: React.FC = () => {
   });
 
   const adminTotalGross = filteredAdminTransactions.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const adminDirectShopTotal = filteredAdminTransactions
-    .filter((r) => r.collection_type !== 'SPLIT_SETTLEMENT')
-    .reduce((s, r) => s + Number(r.amount || 0), 0);
+  const adminDirectShopTotal = filteredAdminTransactions.filter(r => r.collection_type !== 'SPLIT_SETTLEMENT').reduce((s, r) => s + Number(r.amount || 0), 0);
   const adminSplitStats = computeSplitForRows(filteredAdminTransactions);
 
-  const pendingReviews = reviewsList.filter((r) => !r.is_approved);
-  const approvedReviews = reviewsList.filter((r) => r.is_approved);
+  const pendingReviews = reviewsList.filter(r => !r.is_approved);
+  const approvedReviews = reviewsList.filter(r => r.is_approved);
 // ======================== END OF PART 1 OF 2 ========================
   // ======================== SuperAdminPage.tsx — PART 2 OF 2 ========================
   return (
@@ -1728,8 +1657,9 @@ export const SuperAdminPage: React.FC = () => {
               }`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Statements &amp; Split</span>
+              <span>Statements & Split</span>
             </button>
+            
             <button
               onClick={() => setActiveTab('reviews')}
               className={`px-4 py-1.5 rounded-xl font-bold transition flex items-center gap-1 ${
@@ -1737,7 +1667,7 @@ export const SuperAdminPage: React.FC = () => {
               }`}
             >
               <Star className="w-3.5 h-3.5" />
-              <span>Reviews &amp; Likes</span>
+              <span>Reviews & Likes</span>
               {pendingReviews.length > 0 && (
                 <span className="ml-1 bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full text-[9px] font-black">
                   {pendingReviews.length}
@@ -1763,11 +1693,7 @@ export const SuperAdminPage: React.FC = () => {
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
               <span>{schemaWarning}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setSchemaWarning(null)}
-              className="text-amber-300 hover:text-white font-bold"
-            >
+            <button type="button" onClick={() => setSchemaWarning(null)} className="font-bold text-amber-300 hover:text-white">
               ✕
             </button>
           </div>
@@ -1785,7 +1711,7 @@ export const SuperAdminPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
-                  Select a customer on the left to view their Name, Phone, Email &amp; messages. Customer chat box auto-resets after the timer set on the right!
+                  Select a customer on the left to view their Name, Phone, Email & messages. Customer chat box auto-resets after the timer set on the right!
                 </p>
               </div>
 
@@ -1848,7 +1774,7 @@ export const SuperAdminPage: React.FC = () => {
               <div className="md:col-span-4 border-r border-slate-200 bg-slate-50/70 overflow-y-auto max-h-[420px] divide-y divide-slate-200">
                 {supportChats.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400">
-                    No customer chats yet. When a visitor submits their Name, Phone &amp; Email in the Business Page chat box, they will appear here live.
+                    No customer chats yet. When a visitor submits their Name, Phone & Email in the Business Page chat box, they will appear here live.
                   </div>
                 ) : (
                   supportChats.map((chat) => {
@@ -1979,7 +1905,7 @@ export const SuperAdminPage: React.FC = () => {
                   <input
                     type="text"
                     disabled={!activeSupportChat || sendingAdminReply}
-                    placeholder="Type your reply to the customer..."
+                    placeholder="Type your reply to the customer (e.g. Yes, this offer is available for a limited time!)..."
                     value={adminReplyText}
                     onChange={(e) => setAdminReplyText(e.target.value)}
                     className="flex-1 px-4 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-teal-600 text-slate-800 disabled:opacity-60"
@@ -2003,10 +1929,10 @@ export const SuperAdminPage: React.FC = () => {
               <div>
                 <h2 className="text-lg font-black text-white flex items-center gap-2">
                   <Star className="w-5 h-5 text-amber-400" />
-                  Public Landing Page Reviews &amp; Moderation
+                  Public Landing Page Reviews & Moderation
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Control what customers see on the Business Page. Toggle visibility or edit likes/dislikes, then click <strong>Save Reviews &amp; Likes Settings</strong>.
+                  Control what customers see on the Business Page. Toggle visibility or edit likes/dislikes, then click <strong>Save Reviews & Likes Settings</strong> to publish changes.
                 </p>
               </div>
 
@@ -2040,11 +1966,16 @@ export const SuperAdminPage: React.FC = () => {
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
                 <h3 className="text-sm font-black text-white flex items-center gap-2">
                   <ThumbsUp className="w-4 h-4 text-emerald-400" />
-                  Manual Likes &amp; Dislikes Override
+                  Manual Likes & Dislikes Override
                 </h3>
+                <p className="text-xs text-slate-400">
+                  Override the counts displayed on the landing page manually to combat spam dislikes.
+                </p>
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Total Likes</label>
+                    <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
+                      <ThumbsUp className="w-3.5 h-3.5 text-emerald-400" /> Total Likes
+                    </label>
                     <input
                       type="number"
                       value={likesData.likes}
@@ -2053,7 +1984,9 @@ export const SuperAdminPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Total Dislikes</label>
+                    <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
+                      <ThumbsDown className="w-3.5 h-3.5 text-rose-400" /> Total Dislikes
+                    </label>
                     <input
                       type="number"
                       value={likesData.dislikes}
@@ -2090,14 +2023,14 @@ export const SuperAdminPage: React.FC = () => {
                           <span className="font-extrabold text-white text-xs">{rev.author_name}</span>
                           <span className="text-amber-400 text-[10px] font-black">{'⭐'.repeat(rev.rating)}</span>
                         </div>
-                        <p className="text-[11px] text-slate-300 mt-1 italic">&quot;{rev.comment_text}&quot;</p>
+                        <p className="text-[11px] text-slate-300 mt-1 italic">"{rev.comment_text}"</p>
                         <div className="flex gap-2 justify-end mt-2 pt-2 border-t border-amber-500/20">
                           <button
                             type="button"
                             onClick={() => handleApproveReview(rev.id)}
                             className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-bold transition flex items-center gap-1"
                           >
-                            <Check className="w-3 h-3" /> Approve &amp; Publish
+                            <Check className="w-3 h-3" /> Approve & Publish
                           </button>
                           <button
                             type="button"
@@ -2126,7 +2059,7 @@ export const SuperAdminPage: React.FC = () => {
                       <span className="font-extrabold text-white text-xs">{rev.author_name}</span>
                       <span className="text-amber-400 text-[9px] font-black">{'⭐'.repeat(rev.rating)}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-1 italic">&quot;{rev.comment_text}&quot;</p>
+                    <p className="text-[11px] text-slate-400 mt-1 italic">"{rev.comment_text}"</p>
                     <div className="flex justify-between items-center mt-2 pt-2 border-t border-slate-800">
                       <span className="text-[9px] text-slate-500 font-mono">
                         {new Date(rev.created_at).toLocaleDateString()}
@@ -2156,7 +2089,7 @@ export const SuperAdminPage: React.FC = () => {
               </div>
               <input
                 type="text"
-                placeholder="Type an offer, festival discount, or update..."
+                placeholder="Type an offer, festival discount, or update to display at the top of BusinessLandingPage..."
                 value={landingOfferText}
                 onChange={(e) => setLandingOfferText(e.target.value)}
                 className="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-500"
@@ -2189,20 +2122,22 @@ export const SuperAdminPage: React.FC = () => {
               </div>
               <input
                 type="text"
-                placeholder="<iframe ...></iframe> or embed URL"
+                placeholder='<iframe width="337" height="599" src="https://www.youtube.com/embed/..." ...></iframe> or embed URL'
                 value={landingVideoEmbed}
                 onChange={(e) => setLandingVideoEmbed(e.target.value)}
                 className="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-indigo-500"
               />
-              <button
-                type="button"
-                disabled={savingLandingOffer}
-                onClick={() => handleSaveLandingAnnouncement(false)}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow shrink-0"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{savingLandingOffer ? 'Saving...' : 'Save Video Embed'}</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={savingLandingOffer}
+                  onClick={() => handleSaveLandingAnnouncement(false)}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingLandingOffer ? 'Saving...' : 'Save Video Embed'}</span>
+                </button>
+              </div>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-lg flex flex-col md:flex-row items-center gap-3">
@@ -2212,7 +2147,7 @@ export const SuperAdminPage: React.FC = () => {
               </div>
               <input
                 type="text"
-                placeholder="Type an announcement for all shop admin panels..."
+                placeholder="Type an announcement, update notice, or maintenance alert for all shop admin panels..."
                 value={broadcastText}
                 onChange={(e) => setBroadcastText(e.target.value)}
                 className="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500"
@@ -2256,7 +2191,7 @@ export const SuperAdminPage: React.FC = () => {
                     onChange={(e) => {
                       const code = e.target.value;
                       setTargetShopCode(code);
-                      const found = shops.find((s) => s.pairing_code === code || s.slug === code);
+                      const found = shops.find(s => s.pairing_code === code || s.slug === code);
                       if (found) setTargetShopMessage(found.targeted_message || '');
                     }}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-teal-500 font-mono"
@@ -2296,17 +2231,21 @@ export const SuperAdminPage: React.FC = () => {
                     disabled={sendingTargeted}
                     onClick={() => handleSendTargetedNotice(false)}
                     className="px-3 py-2 bg-teal-600 hover:bg-teal-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1 shadow"
+                    title="Send to Shop"
                   >
                     <Send className="w-3 h-3" />
                     <span>Send</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setTargetShopMessage('')}
                     className="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition"
+                    title="Clear Input Text"
                   >
                     Clear
                   </button>
+
                   <button
                     type="button"
                     disabled={sendingTargeted}
@@ -2316,6 +2255,7 @@ export const SuperAdminPage: React.FC = () => {
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
+
                   <button
                     type="button"
                     onClick={fetchShopsOnly}
@@ -2346,8 +2286,8 @@ export const SuperAdminPage: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800">
                     <tr>
-                      <th className="py-3 px-4">Shop &amp; ID</th>
-                      <th className="py-3 px-4">Pairing Code &amp; Agent</th>
+                      <th className="py-3 px-4">Shop & ID</th>
+                      <th className="py-3 px-4">Pairing Code & Agent</th>
                       <th className="py-3 px-4">Software Downloads</th>
                       <th className="py-3 px-4">Subscribed Plan</th>
                       <th className="py-3 px-4">Reverse Countdown</th>
@@ -2439,7 +2379,9 @@ export const SuperAdminPage: React.FC = () => {
                               }`}>
                                 {usedDl} / {maxDl} Used
                               </span>
-                              {dlLocked && <span className="text-[10px] font-bold text-rose-400 uppercase">Paused</span>}
+                              {dlLocked && (
+                                <span className="text-[10px] font-bold text-rose-400 uppercase">Paused</span>
+                              )}
                             </div>
 
                             {shop.download_requested && (
@@ -2575,15 +2517,16 @@ export const SuperAdminPage: React.FC = () => {
             </div>
 
             {inquiries.length === 0 ? (
-              <div className="text-center py-10 text-slate-500 text-xs">No inquiries submitted yet.</div>
+              <div className="text-center py-10 text-slate-500 text-xs">
+                No inquiries submitted yet.
+              </div>
             ) : (
               <div className="divide-y divide-slate-800">
                 {inquiries.map((inq) => {
                   const isAlreadyApproved = inq.status === 'approved';
                   const appliedDate = new Date(inq.created_at).toLocaleDateString();
-                  const matchingShop = shops.find(
-                    (s) => s.name.toLowerCase() === inq.business_name.toLowerCase() || s.owner_email === inq.email
-                  );
+
+                  const matchingShop = shops.find(s => s.name.toLowerCase() === inq.business_name.toLowerCase() || s.owner_email === inq.email);
                   const generatedSlug = matchingShop?.slug || inq.business_name.toLowerCase().replace(/[^a-z0-9]/g, '-');
                   const generatedPairingCode = matchingShop?.pairing_code || '';
 
@@ -2602,6 +2545,9 @@ export const SuperAdminPage: React.FC = () => {
                         <p className="text-xs text-slate-400 mt-0.5">
                           Owner: <span className="text-slate-200 font-bold">{inq.owner_name}</span> • Phone: {inq.phone} • {inq.email} • {inq.city}
                         </p>
+                        <p className="text-[11px] text-emerald-400 font-mono mt-0.5">
+                          Plan: <span className="uppercase font-bold">{inq.selected_plan || 'starter'}</span> {inq.printer_model ? `• Printer: ${inq.printer_model}` : ''}
+                        </p>
                       </div>
 
                       <div className="flex items-center flex-wrap gap-2">
@@ -2616,6 +2562,7 @@ export const SuperAdminPage: React.FC = () => {
                             <span>{approvingInquiryId === inq.id ? 'Provisioning...' : 'Approve & Create Shop'}</span>
                           </button>
                         )}
+
                         <a
                           href={getWhatsAppKitLink(inq)}
                           target="_blank"
@@ -2626,20 +2573,17 @@ export const SuperAdminPage: React.FC = () => {
                           <MessageCircle className="w-3.5 h-3.5 text-slate-950" />
                           <span>Send WhatsApp Kit</span>
                         </a>
+
                         <button
                           type="button"
-                          onClick={() =>
-                            sendShopStatusEmail(inq.email, inq.business_name, 'approved', {
-                              slug: generatedSlug,
-                              pairingCode: generatedPairingCode
-                            })
-                          }
+                          onClick={() => sendShopStatusEmail(inq.email, inq.business_name, 'approved', { slug: generatedSlug, pairingCode: generatedPairingCode })}
                           className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-xs transition flex items-center gap-1.5 border border-slate-700"
                         >
                           <MicrosoftStoreIcon className="w-3.5 h-3.5" />
                           <Mail className="w-3.5 h-3.5 text-emerald-400" />
                           <span>Email</span>
                         </button>
+
                         <button
                           type="button"
                           onClick={() => handleDeleteInquiry(inq)}
@@ -2665,18 +2609,31 @@ export const SuperAdminPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5 text-indigo-400" />
                     <h2 className="text-base font-black text-white">
-                      Registration Free-Trial Mode &amp; Direct Subscription Gateway
+                      Registration Free-Trial Mode & Direct Subscription Gateway
                     </h2>
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                      freeTrialEnabled
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-indigo-500 text-white'
+                    }`}>
+                      {freeTrialEnabled ? 'FREE TRIAL RUNNING (NO PG)' : 'PAID CHECKOUT ACTIVE'}
+                    </span>
                   </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    When <strong>Free Trial ON</strong>, new sign-ups register free without payment gateway and go to manual approval. When <strong>Free Trial OFF</strong>, new sign-ups and expired-shop upgrades pay directly via your gateway and auto-activate!
+                  </p>
                 </div>
+
                 <button
                   type="button"
                   onClick={() => setFreeTrialEnabled(!freeTrialEnabled)}
                   className={`px-4 py-2 rounded-xl font-black text-xs transition shadow ${
-                    freeTrialEnabled ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'
+                    freeTrialEnabled
+                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                   }`}
                 >
-                  {freeTrialEnabled ? '🎁 Free Trial: ON' : '💳 Free Trial: OFF'}
+                  {freeTrialEnabled ? '🎁 Free Trial: ON (Switch to Paid)' : '💳 Free Trial: OFF (Paid Mode)'}
                 </button>
               </div>
 
@@ -2692,22 +2649,30 @@ export const SuperAdminPage: React.FC = () => {
                     <option value="razorpay">Razorpay Payment Gateway</option>
                   </select>
                 </div>
+
                 <div>
-                  <label className="block text-slate-400 font-bold mb-1">Gateway Key ID / App ID</label>
+                  <label className="block text-slate-400 font-bold mb-1">
+                    {subGatewayProvider === 'razorpay' ? 'Razorpay Key ID' : 'Cashfree App ID'}
+                  </label>
                   <input
                     type="text"
+                    placeholder={subGatewayProvider === 'razorpay' ? 'rzp_live_... or rzp_test_...' : 'TEST... or Prod App ID'}
                     value={subGatewayKeyId}
                     onChange={(e) => setSubGatewayKeyId(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-slate-400 font-bold mb-1">Gateway Secret Key</label>
+                  <label className="block text-slate-400 font-bold mb-1">
+                    Gateway Secret Key (Saved Privately)
+                  </label>
                   <input
                     type="password"
+                    placeholder="••••••••••••••••"
                     value={subGatewayKeySecret}
                     onChange={(e) => setSubGatewayKeySecret(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2725,11 +2690,58 @@ export const SuperAdminPage: React.FC = () => {
               </div>
             </div>
 
+            <div className="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-emerald-950/80 border-2 border-emerald-500/40 rounded-3xl p-6 shadow-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-emerald-400" />
+                    Public Business Landing Page — Live Offer & Update Message Box
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Whatever you type here appears immediately at the top of the Business Landing Page (`rtsprint.online`).
+                  </p>
+                </div>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-extrabold px-3 py-1 rounded-full uppercase border border-emerald-500/30">
+                  LIVE LANDING BANNER
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <input
+                  type="text"
+                  placeholder="e.g. 🎉 Special Launch Offer: Activate Starter Station at ₹199/month + 7-Day Free Trial!"
+                  value={landingOfferText}
+                  onChange={(e) => setLandingOfferText(e.target.value)}
+                  className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-emerald-500"
+                />
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={savingLandingOffer}
+                    onClick={() => handleSaveLandingAnnouncement(false)}
+                    className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{savingLandingOffer ? 'Saving...' : 'Publish to Landing Page'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingLandingOffer}
+                    onClick={() => handleSaveLandingAnnouncement(true)}
+                    className="px-3.5 py-2.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/60 font-bold rounded-xl text-xs transition"
+                  >
+                    Remove Banner
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
               <h2 className="text-base font-black text-white flex items-center gap-2">
                 <Tag className="w-4 h-4 text-emerald-400" />
-                Public Landing Page Pricing &amp; Promotional Offers
+                Public Landing Page Pricing & Promotional Offers
               </h2>
+
               <div className="grid md:grid-cols-2 gap-4 pt-2">
                 {plans.map((plan) => (
                   <div key={plan.id} className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
@@ -2739,53 +2751,139 @@ export const SuperAdminPage: React.FC = () => {
                         type="text"
                         defaultValue={plan.badge_text}
                         onBlur={(e) => handleUpdatePlan(plan.id, { badge_text: e.target.value })}
-                        className="bg-slate-900 border border-slate-800 text-[10px] font-black text-emerald-400 px-2 py-1 rounded-lg uppercase outline-none"
+                        className="bg-slate-900 border border-slate-800 text-[10px] font-black text-emerald-400 px-2 py-1 rounded-lg uppercase outline-none focus:border-emerald-500"
                       />
                     </div>
+
                     <div className="grid grid-cols-2 gap-3 text-xs">
-                      <input
-                        type="number"
-                        defaultValue={plan.original_price}
-                        onBlur={(e) => handleUpdatePlan(plan.id, { original_price: Number(e.target.value) })}
-                        className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-white font-mono"
-                      />
-                      <input
-                        type="number"
-                        defaultValue={plan.offer_price}
-                        onBlur={(e) => handleUpdatePlan(plan.id, { offer_price: Number(e.target.value) })}
-                        className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-emerald-400 font-mono font-bold"
-                      />
+                      <div>
+                        <label className="block text-slate-500 mb-1">Original Price (₹)</label>
+                        <input
+                          type="number"
+                          defaultValue={plan.original_price}
+                          onBlur={(e) => handleUpdatePlan(plan.id, { original_price: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-white font-mono outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-emerald-400 font-bold mb-1">Offer Price (₹)</label>
+                        <input
+                          type="number"
+                          defaultValue={plan.offer_price}
+                          onBlur={(e) => handleUpdatePlan(plan.id, { offer_price: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-emerald-400 font-mono font-bold outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs pt-1">
+                      <div>
+                        <label className="block text-slate-500 mb-1">Billing Period</label>
+                        <select
+                          defaultValue={plan.billing_period}
+                          onChange={(e) => handleUpdatePlan(plan.id, { billing_period: e.target.value })}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-white outline-none"
+                        >
+                          <option value="monthly">Monthly</option>
+                          <option value="yearly">Yearly</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-500 mb-1">Free Trial Days</label>
+                        <input
+                          type="number"
+                          defaultValue={plan.trial_days}
+                          onBlur={(e) => handleUpdatePlan(plan.id, { trial_days: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-white font-mono outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center pt-2 border-t border-slate-850">
+                      <span className="text-[11px] text-slate-400">Offer Visibility:</span>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdatePlan(plan.id, { is_active: !plan.is_active })}
+                        className={`px-3 py-1 rounded-xl text-[10px] font-black uppercase ${
+                          plan.is_active ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {plan.is_active ? 'Active on /for-business' : 'Hidden'}
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 bg-slate-950 p-5 rounded-2xl border border-teal-500/30 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                <input
-                  type="text"
-                  value={formMonthlyPrice}
-                  onChange={(e) => setFormMonthlyPrice(e.target.value)}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-                />
-                <input
-                  type="text"
-                  value={formYearlyPrice}
-                  onChange={(e) => setFormYearlyPrice(e.target.value)}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-                />
-                <input
-                  type="number"
-                  value={formTrialDays}
-                  onChange={(e) => setFormTrialDays(e.target.value)}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-                />
-                <button
-                  type="button"
-                  disabled={formPricingSaving}
-                  onClick={handleSaveFormPricing}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs"
-                >
-                  {formPricingSaving ? 'Saving...' : 'Save Form Prices'}
-                </button>
+
+              <div className="mt-6 bg-slate-950 p-6 rounded-2xl border border-teal-500/30 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="text-sm font-black text-white flex items-center gap-2">
+                      <DollarSign className="w-4 h-4 text-teal-400" />
+                      Registration Form Dropdown Pricing Customizer
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Change these values to instantly update the pricing labels inside the Business Page registration form dropdown.
+                    </p>
+                  </div>
+                  <span className="text-[10px] bg-teal-500/20 text-teal-300 font-extrabold px-3 py-1 rounded-full uppercase border border-teal-500/30">
+                    FORM DROPDOWN ONLY
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Monthly Plan Price (₹)
+                    </label>
+                    <input
+                      type="text"
+                      value={formMonthlyPrice}
+                      onChange={(e) => setFormMonthlyPrice(e.target.value)}
+                      placeholder="199"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Yearly Plan Price (₹)
+                    </label>
+                    <input
+                      type="text"
+                      value={formYearlyPrice}
+                      onChange={(e) => setFormYearlyPrice(e.target.value)}
+                      placeholder="2,499"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Free Trial Days
+                    </label>
+                    <input
+                      type="number"
+                      value={formTrialDays}
+                      onChange={(e) => setFormTrialDays(e.target.value)}
+                      placeholder="7"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none focus:border-teal-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    disabled={formPricingSaving}
+                    onClick={handleSaveFormPricing}
+                    className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{formPricingSaving ? 'Saving Form Prices...' : 'Save Form Dropdown Settings'}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2793,6 +2891,67 @@ export const SuperAdminPage: React.FC = () => {
 
         {activeTab === 'statements' && (
           <div className="space-y-6">
+            <div className="bg-gradient-to-r from-teal-950/80 via-slate-900 to-indigo-950/80 border-2 border-teal-500/40 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-5 h-5 text-teal-400" />
+                    <h2 className="text-base font-black text-white">
+                      RTS Central Split Payment Gateway Controller (Cashfree Easy Split / Razorpay Route)
+                    </h2>
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                      masterSplitPaused
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-emerald-500 text-slate-950'
+                    }`}>
+                      {masterSplitPaused ? 'PAUSED • COMING SOON' : 'LIVE & ACTIVE'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Keep this paused in "Coming Soon" mode until your Current Account & Cashfree/Razorpay Split API keys are ready. Meanwhile, shops can use their own QR Scanner or their own Self Gateway keys.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setMasterSplitPaused(!masterSplitPaused)}
+                  className={`px-4 py-2 rounded-xl font-black text-xs transition shadow ${
+                    masterSplitPaused
+                      ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                      : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  }`}
+                >
+                  {masterSplitPaused ? '⏸️ Status: Coming Soon (Paused)' : '▶️ Status: Active'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block text-slate-400 font-bold mb-1">Master Split Gateway Provider</label>
+                  <select
+                    value={masterGatewayProvider}
+                    onChange={(e) => setMasterGatewayProvider(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none"
+                  >
+                    <option value="cashfree">Cashfree Payments (Easy Split)</option>
+                    <option value="razorpay">Razorpay (Route Split)</option>
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-slate-400 font-bold mb-1">
+                    RTS Master Split API Key / App ID (Enter when account is ready)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Coming Soon — Paste your Cashfree/Razorpay Master App ID here when ready..."
+                    value={masterGatewayAppId}
+                    onChange={(e) => setMasterGatewayAppId(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-teal-300 font-mono outline-none focus:border-teal-500"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
@@ -2800,7 +2959,11 @@ export const SuperAdminPage: React.FC = () => {
                     <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
                     Per-Shop Vendor Transactions &amp; Settlement Ledger
                   </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Select any shop from the dropdown to inspect Easy Split vs. Direct Shop volume, estimated commission &amp; net payout, and share via Email or WhatsApp.
+                  </p>
                 </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   {selectedLedgerShop && (
                     <>
@@ -2808,127 +2971,471 @@ export const SuperAdminPage: React.FC = () => {
                         type="button"
                         disabled={sendingSelectedShopEmail}
                         onClick={handleSendSelectedShopStatementEmail}
-                        className="px-3.5 py-2 bg-indigo-600 text-white font-black rounded-xl text-xs"
+                        className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
                       >
-                        Email {selectedLedgerShop.name}
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>{sendingSelectedShopEmail ? 'Sending...' : `Email ${selectedLedgerShop.name}`}</span>
                       </button>
+
                       <button
                         type="button"
                         onClick={handleShareSelectedShopWhatsApp}
-                        className="px-3.5 py-2 bg-emerald-500 text-slate-950 font-black rounded-xl text-xs"
+                        className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
                       >
-                        WhatsApp Shop
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp Shop</span>
                       </button>
                     </>
                   )}
+
                   <button
                     type="button"
                     disabled={dispatchingAllStatements}
                     onClick={handleDispatchAllDailyStatements}
-                    className="px-4 py-2 bg-emerald-600 text-white font-black rounded-xl text-xs"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-lg shadow-emerald-600/20"
                   >
-                    {dispatchingAllStatements ? 'Sending...' : 'Send Today 8:00 PM Statement Email'}
+                    <Mail className="w-4 h-4" />
+                    <span>
+                      {dispatchingAllStatements
+                        ? 'Sending 8 PM Statements...'
+                        : 'Send Today 8:00 PM Statement Email to All Shops'}
+                    </span>
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <select
-                  value={ledgerShopFilter}
-                  onChange={(e) => setLedgerShopFilter(e.target.value)}
-                  className="bg-slate-950 border border-teal-500/40 rounded-xl px-3.5 py-2 text-white font-bold"
-                >
-                  <option value="ALL">All Registered Shops ({shops.length})</option>
-                  {shops.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      [{s.pairing_code}] {s.name}
-                    </option>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    value={ledgerShopFilter}
+                    onChange={(e) => setLedgerShopFilter(e.target.value)}
+                    className="bg-slate-950 border border-teal-500/40 rounded-xl px-3.5 py-2 text-white font-bold outline-none focus:border-emerald-500"
+                  >
+                    <option value="ALL">All Registered Shops ({shops.length})</option>
+                    {shops.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        [{s.pairing_code}] {s.name} {s.cashfree_vendor_id ? `• ${s.cashfree_vendor_id}` : ''}
+                      </option>
+                    ))}
+                  </select>
+
+                  {[
+                    { id: 'today', label: 'Today' },
+                    { id: '7days', label: 'Last 7 Days' },
+                    { id: '30days', label: 'Last 30 Days (1 Month)' }
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setLedgerPeriodFilter(p.id as any)}
+                      className={`px-3.5 py-2 rounded-xl font-bold text-xs transition ${
+                        ledgerPeriodFilter === p.id
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
                   ))}
-                </select>
-                {(['today', '7days', '30days'] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setLedgerPeriodFilter(p)}
-                    className={`px-3.5 py-2 rounded-xl font-bold ${
-                      ledgerPeriodFilter === p ? 'bg-emerald-600 text-white' : 'bg-slate-950 text-slate-400 border border-slate-800'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                {(['ALL', 'EASY_SPLIT', 'DIRECT_SHOP'] as const).map((ch) => (
-                  <button
-                    key={ch}
-                    type="button"
-                    onClick={() => setLedgerChannelFilter(ch)}
-                    className={`px-3 py-1.5 rounded-xl font-bold text-[11px] ${
-                      ledgerChannelFilter === ch ? 'bg-teal-600 text-white' : 'bg-slate-950 text-slate-400 border border-slate-800'
-                    }`}
-                  >
-                    {ch}
-                  </button>
-                ))}
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs">
+                  {[
+                    { id: 'ALL', label: 'All Channels' },
+                    { id: 'EASY_SPLIT', label: 'Easy Split' },
+                    { id: 'DIRECT_SHOP', label: 'Direct Shop' }
+                  ].map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setLedgerChannelFilter(ch.id as any)}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition ${
+                        ledgerChannelFilter === ch.id
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {ch.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              {selectedLedgerShop && (
+                <div className="bg-slate-950/90 border border-teal-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="space-y-0.5">
+                    <span className="font-black text-white text-sm">
+                      {selectedLedgerShop.name}{' '}
+                      <span className="text-amber-400 font-mono text-xs">({selectedLedgerShop.pairing_code})</span>
+                    </span>
+                    <p className="text-[11px] text-slate-400">
+                      Vendor Status: <strong className="text-teal-300 uppercase">{selectedLedgerShop.split_vendor_status || 'none'}</strong> •{' '}
+                      Vendor ID: <code className="text-emerald-300 font-mono">{selectedLedgerShop.cashfree_vendor_id || 'Not Linked'}</code> •{' '}
+                      Split Rate: <strong className="text-amber-300">{Number(selectedLedgerShop.split_commission_percent || 0)}% + ₹{Number(selectedLedgerShop.split_fixed_fee || 0)}</strong>
+                    </p>
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    📞 {selectedLedgerShop.phone || 'N/A'} • ✉️ {selectedLedgerShop.owner_email || 'N/A'}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block">Gross Volume</span>
-                  <span className="text-2xl font-black font-mono text-white">₹{adminTotalGross.toFixed(2)}</span>
+                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                    Total Gross Print Volume
+                  </span>
+                  <span className="text-2xl font-black font-mono text-white mt-1 block">
+                    ₹{adminTotalGross.toFixed(2)}
+                  </span>
+                  <span className="text-[11px] text-emerald-400 font-bold">
+                    {filteredAdminTransactions.length} Completed Orders
+                  </span>
                 </div>
+
                 <div className="bg-emerald-950/30 border border-emerald-500/30 p-4 rounded-2xl">
-                  <span className="text-[10px] font-black uppercase text-emerald-400 block">Direct Shop</span>
-                  <span className="text-2xl font-black font-mono text-emerald-300">₹{adminDirectShopTotal.toFixed(2)}</span>
+                  <span className="text-[10px] font-black uppercase text-emerald-400 block">
+                    Direct Shop Collection
+                  </span>
+                  <span className="text-2xl font-black font-mono text-emerald-300 mt-1 block">
+                    ₹{adminDirectShopTotal.toFixed(2)}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    UPI QR / Cash / Individual PG
+                  </span>
                 </div>
+
                 <div className="bg-amber-950/25 border border-amber-500/30 p-4 rounded-2xl">
-                  <span className="text-[10px] font-black uppercase text-amber-400 block">Est. Platform Fee</span>
-                  <span className="text-2xl font-black font-mono text-amber-300">₹{adminSplitStats.estimatedFee.toFixed(2)}</span>
+                  <span className="text-[10px] font-black uppercase text-amber-400 block">
+                    Est. Platform Fee (Split)
+                  </span>
+                  <span className="text-2xl font-black font-mono text-amber-300 mt-1 block">
+                    ₹{adminSplitStats.estimatedFee.toFixed(2)}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    Split Gross: ₹{adminSplitStats.splitGross.toFixed(2)}
+                  </span>
                 </div>
+
                 <div className="bg-teal-950/30 border border-teal-500/30 p-4 rounded-2xl">
-                  <span className="text-[10px] font-black uppercase text-teal-400 block">Est. Net Payout</span>
-                  <span className="text-2xl font-black font-mono text-teal-300">₹{adminSplitStats.estimatedNetPayout.toFixed(2)}</span>
+                  <span className="text-[10px] font-black uppercase text-teal-400 block">
+                    Est. Net Vendor Payout
+                  </span>
+                  <span className="text-2xl font-black font-mono text-teal-300 mt-1 block">
+                    ₹{adminSplitStats.estimatedNetPayout.toFixed(2)}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    Settles T+1 to T+2 via Cashfree
+                  </span>
                 </div>
+              </div>
+
+              <div className="overflow-x-auto max-h-96 border border-slate-800 rounded-2xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800 sticky top-0">
+                    <tr>
+                      <th className="py-3 px-4">Date & Time</th>
+                      <th className="py-3 px-4">Shop Name & Code</th>
+                      <th className="py-3 px-4">Order #</th>
+                      <th className="py-3 px-4">Payment Mode</th>
+                      <th className="py-3 px-4">Collection Channel</th>
+                      <th className="py-3 px-4 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                    {filteredAdminTransactions.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-slate-500">
+                          No transactions recorded for the selected filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredAdminTransactions.map((tx) => {
+                        const txShop = shops.find(s => s.id === tx.shop_id);
+                        return (
+                          <tr key={tx.id} className="hover:bg-slate-800/30">
+                            <td className="py-2.5 px-4 text-[11px] text-slate-400">
+                              {new Date(tx.created_at).toLocaleString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </td>
+                            <td className="py-2.5 px-4 font-bold text-white">
+                              {txShop ? `${txShop.name} (${txShop.pairing_code})` : tx.shop_id}
+                            </td>
+                            <td className="py-2.5 px-4 font-mono text-emerald-400 font-bold">{tx.order_number}</td>
+                            <td className="py-2.5 px-4">
+                              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 font-bold text-[10px]">
+                                {tx.payment_mode}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-4">
+                              <span className={`px-2.5 py-0.5 rounded-full font-black text-[10px] uppercase ${
+                                tx.collection_type === 'SPLIT_SETTLEMENT'
+                                  ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              }`}>
+                                {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'Easy Split' : 'Direct Shop'}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-4 text-right font-mono font-black text-white">
+                              ₹{Number(tx.amount || 0).toFixed(2)}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
         )}
       </main>
 
+      {/* DEDICATED CASHFREE EASY SPLIT VENDOR WINDOW */}
       {vendorModalShop && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-slate-900 border-2 border-teal-500/50 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8 max-h-[92vh] overflow-y-auto">
             <div className="flex justify-between items-start gap-2 pb-3 border-b border-slate-800">
               <div>
-                <h3 className="text-base font-black text-white">{vendorModalShop.name}</h3>
-                <p className="text-[11px] text-slate-400">Cashfree Easy Split Vendor Console</p>
+                <span className="text-[10px] font-black uppercase tracking-wider text-teal-400 block">
+                  🏦 Cashfree Easy Split Vendor Console
+                </span>
+                <h3 className="text-base font-black text-white mt-0.5">
+                  {vendorModalShop.name}{' '}
+                  <span className="font-mono text-xs text-amber-400">({vendorModalShop.pairing_code})</span>
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Review submitted details, link Cashfree Vendor ID, activate/pause split mode, edit or delete KYC.
+                </p>
               </div>
-              <button type="button" onClick={() => setVendorModalShop(null)} className="text-slate-400 hover:text-white font-bold">✕</button>
+              <button
+                type="button"
+                onClick={() => setVendorModalShop(null)}
+                className="text-slate-400 hover:text-white text-lg font-bold"
+              >
+                ✕
+              </button>
             </div>
-            <form onSubmit={handleSaveVendorWindow} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <select
-                  value={vendorModalShop.split_vendor_status || 'none'}
-                  onChange={(e) => setVendorModalShop({ ...vendorModalShop, split_vendor_status: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold"
-                >
-                  <option value="none">Not Applied</option>
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Cashfree Vendor ID"
-                  value={vendorModalShop.cashfree_vendor_id || ''}
-                  onChange={(e) => setVendorModalShop({ ...vendorModalShop, cashfree_vendor_id: e.target.value.trim() })}
-                  className="bg-slate-950 border border-teal-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono"
-                />
+
+            <form onSubmit={handleSaveVendorWindow} className="space-y-3.5 text-xs">
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1 text-[11px] text-slate-300">
+                <div>
+                  <strong>Owner Contact:</strong> {vendorModalShop.phone || 'N/A'} • {vendorModalShop.owner_email || 'N/A'}
+                </div>
+                <div>
+                  <strong>Business Type:</strong> {vendorModalShop.vendor_business_type || 'N/A'} •{' '}
+                  <strong>Payout Mode:</strong> {(vendorModalShop.vendor_settlement_method || 'bank').toUpperCase()}
+                </div>
+                <div>
+                  <strong>Bank / UPI Info:</strong>{' '}
+                  {vendorModalShop.vendor_settlement_method === 'upi'
+                    ? (vendorModalShop.upi_id || 'No UPI ID')
+                    : `${vendorModalShop.bank_account_name || '---'} • A/C: ${vendorModalShop.bank_account_number || '---'} • IFSC: ${vendorModalShop.bank_ifsc || '---'}`}
+                </div>
+                {(vendorModalShop.vendor_pan || vendorModalShop.vendor_gstin) && (
+                  <div>
+                    {vendorModalShop.vendor_pan && <span><strong>PAN:</strong> {vendorModalShop.vendor_pan} </span>}
+                    {vendorModalShop.vendor_gstin && <span>• <strong>GSTIN:</strong> {vendorModalShop.vendor_gstin}</span>}
+                  </div>
+                )}
+                <div className="pt-1 border-t border-slate-800/80 flex items-center justify-between">
+                  <span>
+                    <strong>Policy Consent:</strong>{' '}
+                    {vendorModalShop.vendor_policy_accepted ? 'Accepted' : 'Not Accepted'}
+                  </span>
+                  {vendorModalShop.vendor_policy_accepted_at && (
+                    <span className="font-mono text-[10px] text-emerald-400">
+                      {new Date(vendorModalShop.vendor_policy_accepted_at).toLocaleString('en-IN')}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-2">
-                <button type="button" onClick={handleDeleteVendorWindowKyc} className="px-3 py-2 bg-rose-950/70 text-rose-300 rounded-xl font-bold">Delete KYC</button>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setVendorModalShop(null)} className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl font-bold">Close</button>
-                  <button type="submit" disabled={vendorModalSaving} className="px-4 py-2 bg-teal-600 text-white font-black rounded-xl">{vendorModalSaving ? 'Saving...' : 'Save Vendor'}</button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Vendor Verification Status</label>
+                  <select
+                    value={vendorModalShop.split_vendor_status || 'none'}
+                    onChange={(e) => {
+                      const st = e.target.value;
+                      setVendorModalShop({
+                        ...vendorModalShop,
+                        split_vendor_status: st,
+                        split_payment_enabled:
+                          st === 'approved' ? (vendorModalShop.split_payment_enabled ?? true) : false
+                      });
+                    }}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none"
+                  >
+                    <option value="none">Not Applied</option>
+                    <option value="pending">Pending Verification</option>
+                    <option value="approved">Approved / Verified</option>
+                    <option value="rejected">Rejected / Needs Correction</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-teal-300 font-bold mb-1">Cashfree Vendor ID *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. VENDOR_481076"
+                    value={vendorModalShop.cashfree_vendor_id || ''}
+                    onChange={(e) =>
+                      setVendorModalShop({ ...vendorModalShop, cashfree_vendor_id: e.target.value.trim() })
+                    }
+                    className="w-full bg-slate-950 border border-teal-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono font-bold outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-slate-950 border border-teal-500/30 rounded-xl px-3.5 py-2.5">
+                <div>
+                  <span className="font-bold text-white block text-xs">Easy Split Checkout on Customer Kiosk</span>
+                  <span className="text-[10px] text-slate-400">
+                    Requires status Approved + valid Cashfree Vendor ID
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={
+                    vendorModalShop.split_vendor_status !== 'approved' ||
+                    !(vendorModalShop.cashfree_vendor_id || '').trim()
+                  }
+                  onClick={() =>
+                    setVendorModalShop({
+                      ...vendorModalShop,
+                      split_payment_enabled: !vendorModalShop.split_payment_enabled
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition ${
+                    vendorModalShop.split_vendor_status !== 'approved' ||
+                    !(vendorModalShop.cashfree_vendor_id || '').trim()
+                      ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      : vendorModalShop.split_payment_enabled
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-slate-800 text-slate-200 border border-slate-700'
+                  }`}
+                >
+                  {vendorModalShop.split_payment_enabled ? 'ACTIVE (ON)' : 'PAUSED (OFF)'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Platform Commission (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    max={100}
+                    value={vendorModalShop.split_commission_percent ?? 0}
+                    onChange={(e) =>
+                      setVendorModalShop({
+                        ...vendorModalShop,
+                        split_commission_percent: Number(e.target.value)
+                      })
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Fixed Platform Fee (₹)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0}
+                    value={vendorModalShop.split_fixed_fee ?? 0}
+                    onChange={(e) =>
+                      setVendorModalShop({
+                        ...vendorModalShop,
+                        split_fixed_fee: Number(e.target.value)
+                      })
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-slate-400">Uploaded KYC / Bank Documents:</span>
+                  <label className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition">
+                    <Plus className="w-3 h-3" />
+                    <span>{uploadingModalVendorDocs ? 'Uploading...' : 'Add Doc'}</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      disabled={uploadingModalVendorDocs}
+                      onChange={handleVendorWindowUploadDocs}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {Array.isArray(vendorModalShop.vendor_doc_urls) && vendorModalShop.vendor_doc_urls.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {vendorModalShop.vendor_doc_urls.map((docPath, idx) => (
+                      <div
+                        key={docPath}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 border border-teal-500/30 text-[10px] font-bold text-teal-300"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleOpenVendorDoc(docPath)}
+                          className="hover:underline inline-flex items-center gap-1"
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>{docPath.split('/').pop() || `Doc ${idx + 1}`}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveVendorWindowDoc(docPath)}
+                          className="text-rose-400 hover:text-rose-200 font-black ml-1"
+                          title="Remove Document"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[10px] text-slate-500">No documents attached.</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  disabled={vendorModalSaving}
+                  onClick={handleDeleteVendorWindowKyc}
+                  className="px-3 py-2.5 bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 font-bold rounded-xl text-xs transition inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Vendor KYC</span>
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setVendorModalShop(null)}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={vendorModalSaving}
+                    className="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-black rounded-xl text-xs shadow transition inline-flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{vendorModalSaving ? 'Saving...' : 'Save & Activate Vendor'}</span>
+                  </button>
                 </div>
               </div>
             </form>
@@ -2940,41 +3447,874 @@ export const SuperAdminPage: React.FC = () => {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8 max-h-[92vh] overflow-y-auto">
             <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-              <h3 className="text-base font-black text-white">Remote Shop Manager: {editingShop.name}</h3>
-              <button type="button" onClick={() => setEditingShop(null)} className="text-slate-400 hover:text-white font-bold">✕</button>
+              <div>
+                <h3 className="text-base font-black text-white">Remote Shop Manager: {editingShop.name}</h3>
+                <p className="text-[11px] text-slate-400">Configure credentials, Easy Split vendor status, plan features, QR security & notices</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingShop(null)}
+                className="text-slate-400 hover:text-white text-lg font-bold"
+              >
+                ✕
+              </button>
             </div>
-            <form onSubmit={handleSaveShopSettings} className="space-y-3 text-xs">
-              <input
-                type="text"
-                value={editingShop.name}
-                onChange={(e) => setEditingShop({ ...editingShop, name: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
-              />
-              <div className="grid grid-cols-3 gap-2">
+
+            <form onSubmit={handleSaveShopSettings} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block text-slate-400 mb-1">Display Shop Name</label>
                 <input
                   type="text"
-                  value={editingShop.admin_username || editingShop.slug}
-                  onChange={(e) => setEditingShop({ ...editingShop, admin_username: e.target.value })}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-emerald-400 font-mono"
-                />
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={editingShop.admin_pin || '123456'}
-                  onChange={(e) => setEditingShop({ ...editingShop, admin_pin: e.target.value })}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-amber-400 font-mono text-center"
-                />
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={editingShop.pairing_code || ''}
-                  onChange={(e) => setEditingShop({ ...editingShop, pairing_code: e.target.value })}
-                  className="bg-slate-900 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-white font-mono text-center"
+                  value={editingShop.name}
+                  onChange={(e) => setEditingShop({ ...editingShop, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none"
                 />
               </div>
+
+              <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">Shop ID (Login ID)</label>
+                  <input
+                    type="text"
+                    value={editingShop.admin_username || editingShop.slug}
+                    onChange={(e) => setEditingShop({ ...editingShop, admin_username: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-emerald-400 font-mono text-xs font-bold outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1">6-Digit Admin PIN</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={editingShop.admin_pin || '123456'}
+                    onChange={(e) => setEditingShop({ ...editingShop, admin_pin: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-amber-400 font-mono text-center text-xs font-bold outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-amber-400 font-bold mb-1">Windows Pairing Code</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={editingShop.pairing_code || ''}
+                    onChange={(e) => setEditingShop({ ...editingShop, pairing_code: e.target.value })}
+                    className="w-full bg-slate-900 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-white font-mono text-center text-xs font-bold outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              {/* CASHFREE EASY SPLIT VENDOR VERIFICATION & ACTIVATION BOX */}
+              <div className="p-3.5 bg-teal-950/25 border border-teal-500/40 rounded-2xl space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-black text-teal-300 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-teal-400" />
+                    <span>Cashfree Easy Split Vendor Verification</span>
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                      editingShop.vendor_policy_accepted
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}>
+                      {editingShop.vendor_policy_accepted ? '✓ Policy Accepted' : 'Policy Pending'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleResetVendorKycInModal}
+                      className="px-2 py-0.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[9px] font-bold inline-flex items-center gap-1 transition"
+                      title="Delete / Reset Vendor KYC"
+                    >
+                      <Trash2 className="w-2.5 h-2.5" />
+                      <span>Delete KYC</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Vendor KYC Status</label>
+                    <select
+                      value={editingShop.split_vendor_status || 'none'}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value;
+                        setEditingShop({
+                          ...editingShop,
+                          split_vendor_status: nextStatus,
+                          split_payment_enabled:
+                            nextStatus === 'approved'
+                              ? (editingShop.split_payment_enabled ?? true)
+                              : false
+                        });
+                      }}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-bold outline-none"
+                    >
+                      <option value="none">Not Applied</option>
+                      <option value="pending">Pending Verification</option>
+                      <option value="approved">Approved / Verified</option>
+                      <option value="rejected">Rejected / Needs Correction</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-teal-300 font-bold mb-1">Cashfree Vendor ID</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. VENDOR_481076"
+                      value={editingShop.cashfree_vendor_id || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, cashfree_vendor_id: e.target.value.trim() })}
+                      className="w-full bg-slate-950 border border-teal-500/40 rounded-xl px-2.5 py-1.5 text-emerald-300 font-mono font-bold outline-none"
+                    />
+                  </div>
+                </div>
+
+                {editingShop.split_vendor_status === 'approved' && (
+                  <div className="flex items-center justify-between bg-slate-950/90 border border-teal-500/30 rounded-xl px-3 py-2">
+                    <span className="text-[10px] font-bold text-slate-200">
+                      Split Payment Mode on Kiosk:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingShop({
+                          ...editingShop,
+                          split_payment_enabled: !editingShop.split_payment_enabled
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition ${
+                        editingShop.split_payment_enabled
+                          ? 'bg-emerald-500 text-slate-950'
+                          : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      }`}
+                    >
+                      {editingShop.split_payment_enabled ? 'ACTIVE (ON)' : 'PAUSED (OFF)'}
+                    </button>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Platform Share (%)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min={0}
+                      max={100}
+                      value={editingShop.split_commission_percent ?? 0}
+                      onChange={(e) =>
+                        setEditingShop({ ...editingShop, split_commission_percent: Number(e.target.value) })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Fixed Platform Fee (₹)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min={0}
+                      value={editingShop.split_fixed_fee ?? 0}
+                      onChange={(e) =>
+                        setEditingShop({ ...editingShop, split_fixed_fee: Number(e.target.value) })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="text-[10px] text-slate-300 bg-slate-950/80 border border-slate-800 rounded-xl p-2 space-y-1">
+                  <div>
+                    <strong>Type:</strong> {editingShop.vendor_business_type || 'N/A'} •{' '}
+                    <strong>Method:</strong> {(editingShop.vendor_settlement_method || 'bank').toUpperCase()}
+                  </div>
+                  {(editingShop.vendor_pan || editingShop.vendor_gstin) && (
+                    <div>
+                      {editingShop.vendor_pan && <span><strong>PAN:</strong> {editingShop.vendor_pan} </span>}
+                      {editingShop.vendor_gstin && <span>• <strong>GSTIN:</strong> {editingShop.vendor_gstin}</span>}
+                    </div>
+                  )}
+                  {editingShop.vendor_policy_accepted_at && (
+                    <div className="text-emerald-400 font-mono">
+                      Consent Timestamp: {new Date(editingShop.vendor_policy_accepted_at).toLocaleString('en-IN')}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-slate-400">Verification Docs:</span>
+                    <label className="px-2 py-0.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition">
+                      <Plus className="w-3 h-3" />
+                      <span>{uploadingModalVendorDocs ? 'Uploading...' : 'Add Doc'}</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        disabled={uploadingModalVendorDocs}
+                        onChange={handleModalUploadVendorDocs}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {Array.isArray(editingShop.vendor_doc_urls) && editingShop.vendor_doc_urls.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {editingShop.vendor_doc_urls.map((docPath, i) => (
+                        <div
+                          key={docPath}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-teal-500/30 text-[10px] font-bold text-teal-300"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleOpenVendorDoc(docPath)}
+                            className="hover:underline inline-flex items-center gap-1"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>{docPath.split('/').pop() || `Doc ${i + 1}`}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveModalVendorDoc(docPath)}
+                            className="text-rose-400 hover:text-rose-200 font-black ml-0.5"
+                            title="Remove Document"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-slate-500">No documents attached.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* QR-ONLY & SCAN SESSION SECURITY CONTROLS */}
+              <div className="p-3 bg-rose-950/20 border border-rose-800/40 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-rose-300 flex items-center gap-1.5">
+                    <QrCode className="w-3.5 h-3.5 text-rose-400" />
+                    QR-Only Kiosk Access & Session Limits
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingShop({
+                        ...editingShop,
+                        qr_only_enabled: !(editingShop.qr_only_enabled ?? false),
+                        direct_link_until: !(editingShop.qr_only_enabled ?? false)
+                          ? null
+                          : new Date(Date.now() + 30 * 60 * 1000).toISOString()
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
+                      editingShop.qr_only_enabled
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {editingShop.qr_only_enabled ? 'QR ONLY (LINK BANNED)' : 'LINK ALLOWED'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Timeout (Min)</label>
+                    <select
+                      value={editingShop.scan_session_minutes ?? 10}
+                      onChange={(e) => setEditingShop({ ...editingShop, scan_session_minutes: Number(e.target.value) })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-white font-bold outline-none"
+                    >
+                      <option value={5}>5 Min</option>
+                      <option value={10}>10 Min</option>
+                      <option value={15}>15 Min</option>
+                      <option value={20}>20 Min</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Max Pages/Scan</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={editingShop.max_pages_per_session ?? 50}
+                      onChange={(e) => setEditingShop({ ...editingShop, max_pages_per_session: Number(e.target.value) })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-white font-mono text-center outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Max Copies/Scan</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={editingShop.max_copies_per_session ?? 10}
+                      onChange={(e) => setEditingShop({ ...editingShop, max_copies_per_session: Number(e.target.value) })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-white font-mono text-center outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-rose-800/30">
+                  <span className="text-[10px] font-mono text-slate-400 truncate">
+                    Token: {editingShop.qr_scan_token || '---'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, qr_scan_token: createStandeeToken() })}
+                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-[10px] font-bold transition shrink-0"
+                  >
+                    Rotate Token
+                  </button>
+                </div>
+              </div>
+
+              {/* PLAN-BASED KIOSK FEATURE CONTROLS */}
+              <div className="p-3 bg-purple-950/20 border border-purple-800/40 rounded-2xl space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-purple-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                    Plan & Favor Feature Access (Super Admin Control)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const defs = getDefaultPlanEntitlements(editingShop.selected_plan);
+                      setEditingShop({
+                        ...editingShop,
+                        plan_id_card_allowed: defs.plan_id_card_allowed,
+                        plan_passport_allowed: defs.plan_passport_allowed,
+                        plan_scan_pdf_allowed: defs.plan_scan_pdf_allowed,
+                        plan_duplex_allowed: defs.plan_duplex_allowed,
+                        plan_half_a4_allowed: defs.plan_half_a4_allowed,
+                        plan_self_pg_allowed: defs.plan_self_pg_allowed,
+                        plan_pin_gate_allowed: defs.plan_pin_gate_allowed
+                      });
+                    }}
+                    className="px-2 py-0.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-[9px] font-bold transition"
+                  >
+                    Sync to Plan Tier
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_id_card_allowed: !(editingShop.plan_id_card_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_id_card_allowed ?? true)
+                        ? 'bg-indigo-600/30 border-indigo-400 text-indigo-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <UserSquare className="w-3.5 h-3.5" />
+                    <span>ID Card 2-in-1</span>
+                    <span className="uppercase">{(editingShop.plan_id_card_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_passport_allowed: !(editingShop.plan_passport_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_passport_allowed ?? true)
+                        ? 'bg-pink-600/30 border-pink-400 text-pink-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Passport 8 Pics</span>
+                    <span className="uppercase">{(editingShop.plan_passport_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_half_a4_allowed: !(editingShop.plan_half_a4_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_half_a4_allowed ?? true)
+                        ? 'bg-cyan-600/30 border-cyan-400 text-cyan-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>2 Photos / 1 A4</span>
+                    <span className="uppercase">{(editingShop.plan_half_a4_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_scan_pdf_allowed: !(editingShop.plan_scan_pdf_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_scan_pdf_allowed ?? true)
+                        ? 'bg-amber-600/30 border-amber-400 text-amber-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span>Scan & PDF</span>
+                    <span className="uppercase">{(editingShop.plan_scan_pdf_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_duplex_allowed: !(editingShop.plan_duplex_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_duplex_allowed ?? true)
+                        ? 'bg-blue-600/30 border-blue-400 text-blue-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>2-Sided Duplex</span>
+                    <span className="uppercase">{(editingShop.plan_duplex_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_self_pg_allowed: !(editingShop.plan_self_pg_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_self_pg_allowed ?? true)
+                        ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>Self Gateway</span>
+                    <span className="uppercase">{(editingShop.plan_self_pg_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_pin_gate_allowed: !(editingShop.plan_pin_gate_allowed ?? true) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition col-span-2 sm:col-span-3 ${
+                      (editingShop.plan_pin_gate_allowed ?? true)
+                        ? 'bg-teal-600/30 border-teal-400 text-teal-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Counter PIN Gate</span>
+                    <span className="uppercase">{(editingShop.plan_pin_gate_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-3 bg-blue-950/20 border border-blue-800/40 rounded-2xl space-y-2.5">
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] font-extrabold text-blue-400 flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5" />
+                    PC Agent Download Control (Code: {editingShop.pairing_code})
+                  </span>
+                  {editingShop.download_requested && (
+                    <span className="text-[10px] font-black bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full animate-pulse">
+                      🔔 Shop Requested Re-Download
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Downloads Used</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editingShop.download_count ?? 0}
+                      onChange={(e) => setEditingShop({ ...editingShop, download_count: Number(e.target.value) })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono font-bold outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Max Limit Allowed</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={editingShop.max_downloads ?? 3}
+                      onChange={(e) => setEditingShop({ ...editingShop, max_downloads: Number(e.target.value) })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-emerald-400 font-mono font-bold outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Download Status</label>
+                    <button
+                      type="button"
+                      onClick={() => setEditingShop({
+                        ...editingShop,
+                        download_allowed: !(editingShop.download_allowed ?? true),
+                        download_requested: false
+                      })}
+                      className={`w-full py-1.5 px-2 rounded-xl font-black text-[10px] uppercase transition flex items-center justify-center gap-1 ${
+                        (editingShop.download_allowed ?? true) && (editingShop.download_count ?? 0) < (editingShop.max_downloads ?? 3)
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-rose-950 text-rose-400 border border-rose-800'
+                      }`}
+                    >
+                      {(editingShop.download_allowed ?? true) && (editingShop.download_count ?? 0) < (editingShop.max_downloads ?? 3) ? (
+                        <>
+                          <Unlock className="w-3 h-3" />
+                          <span>Allowed</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3 h-3" />
+                          <span>Paused</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center pt-1 border-t border-blue-800/30">
+                  <span className="text-[10px] text-slate-400">
+                    Resetting sets count to 0 and enables the Shop Admin download button.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({
+                      ...editingShop,
+                      download_count: 0,
+                      download_allowed: true,
+                      download_requested: false
+                    })}
+                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-[10px] transition shrink-0"
+                  >
+                    Reset to 0 & Unlock
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">Owner Contact Phone</label>
+                  <input
+                    type="text"
+                    value={editingShop.phone || ''}
+                    onChange={(e) => setEditingShop({ ...editingShop, phone: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 mb-1">Owner Email</label>
+                  <input
+                    type="email"
+                    value={editingShop.owner_email || ''}
+                    onChange={(e) => setEditingShop({ ...editingShop, owner_email: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-emerald-400 font-bold mb-1">Shop UPI ID (Direct Payments)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. shop@okaxis"
+                    value={editingShop.upi_id || ''}
+                    onChange={(e) => setEditingShop({ ...editingShop, upi_id: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-emerald-400 font-bold mb-1">UPI Registered Bank Name</label>
+                  <input
+                    type="text"
+                    placeholder="Account Holder Name"
+                    value={editingShop.upi_name || ''}
+                    onChange={(e) => setEditingShop({ ...editingShop, upi_name: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="p-3 bg-indigo-950/20 border border-indigo-800/40 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold text-indigo-300 flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5" />
+                    Shop's Self Payment Gateway & Split Bank Info
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, gateway_enabled: !editingShop.gateway_enabled })}
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                      editingShop.gateway_enabled ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {editingShop.gateway_enabled ? 'Self PG: ON' : 'Self PG: OFF'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Gateway Provider</label>
+                    <select
+                      value={editingShop.gateway_provider || 'razorpay'}
+                      onChange={(e) => setEditingShop({ ...editingShop, gateway_provider: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white outline-none"
+                    >
+                      <option value="razorpay">Razorpay</option>
+                      <option value="cashfree">Cashfree</option>
+                      <option value="phonepe">PhonePe PG</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Gateway Key ID / App ID</label>
+                    <input
+                      type="text"
+                      placeholder="rzp_live_..."
+                      value={editingShop.gateway_key_id || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, gateway_key_id: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-mono outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-indigo-800/30">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Bank Holder Name</label>
+                    <input
+                      type="text"
+                      value={editingShop.bank_account_name || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, bank_account_name: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1 text-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">Bank A/c No</label>
+                    <input
+                      type="text"
+                      value={editingShop.bank_account_number || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, bank_account_number: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1 text-white font-mono outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">IFSC Code</label>
+                    <input
+                      type="text"
+                      value={editingShop.bank_ifsc || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, bank_ifsc: e.target.value.toUpperCase() })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1 text-white font-mono uppercase outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-emerald-950/20 border border-emerald-800/40 rounded-2xl space-y-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Subscription Status</label>
+                    <select
+                      value={editingShop.subscription_status}
+                      onChange={(e) => setEditingShop({ ...editingShop, subscription_status: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none font-bold"
+                    >
+                      <option value="trial">Free Trial</option>
+                      <option value="active">Active (Paid)</option>
+                      <option value="suspended">Suspended (Paused)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-emerald-400 font-bold mb-1">Subscription Period</label>
+                    <select
+                      value={editingShop.selected_plan || 'starter_monthly'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const days = val === 'starter_yearly' ? 365 : val === 'trial_14' ? 14 : 30;
+                        const defs = getDefaultPlanEntitlements(val);
+                        setEditingShop({
+                          ...editingShop,
+                          selected_plan: val,
+                          subscription_days: days,
+                          plan_id_card_allowed: defs.plan_id_card_allowed,
+                          plan_passport_allowed: defs.plan_passport_allowed,
+                          plan_scan_pdf_allowed: defs.plan_scan_pdf_allowed,
+                          plan_duplex_allowed: defs.plan_duplex_allowed,
+                          plan_half_a4_allowed: defs.plan_half_a4_allowed,
+                          plan_self_pg_allowed: defs.plan_self_pg_allowed,
+                          plan_pin_gate_allowed: defs.plan_pin_gate_allowed
+                        });
+                      }}
+                      className="w-full bg-slate-950 border border-emerald-800/60 rounded-xl px-3 py-2 text-white outline-none font-bold"
+                    >
+                      <option value="starter_monthly">Starter Station (₹199/mo - 30 Days)</option>
+                      <option value="starter_yearly">Starter Yearly (365 Days)</option>
+                      <option value="trial_7">7-Day Free Trial</option>
+                      <option value="trial_14">14-Day Free Trial</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-emerald-800/30">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-slate-400">Valid Days:</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={3650}
+                      value={editingShop.subscription_days ?? 7}
+                      onChange={(e) => setEditingShop({
+                        ...editingShop,
+                        subscription_days: Math.max(0, Number(e.target.value))
+                      })}
+                      className="w-16 bg-slate-950 border border-emerald-700 rounded-lg px-2 py-1 text-emerald-400 font-mono font-bold text-center text-xs outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingShop({ 
+                        ...editingShop, 
+                        subscription_days: Math.max(0, (editingShop.subscription_days || 7) - 7) 
+                      })}
+                      className="px-2.5 py-1 bg-rose-900/70 hover:bg-rose-800 text-rose-200 border border-rose-700/60 rounded-lg font-bold text-[10px] transition"
+                    >
+- Reduce 7 Days
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditingShop({ 
+                        ...editingShop, 
+                        subscription_days: (editingShop.subscription_days || 7) + 7 
+                      })}
+                      className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[10px] transition"
+                    >
+                      + Extend 7 Days
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-slate-400 mb-1">Target Printer Name</label>
+                  <select
+                    value={isCustomPrinterModal ? 'CUSTOM' : (editingShop.target_printer_name || 'Microsoft Print to PDF')}
+                    onChange={(e) => {
+                      if (e.target.value === 'CUSTOM') {
+                        setIsCustomPrinterModal(true);
+                        setEditingShop({ ...editingShop, target_printer_name: '' });
+                      } else {
+                        setIsCustomPrinterModal(false);
+                        setEditingShop({ ...editingShop, target_printer_name: e.target.value });
+                      }
+                    }}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none font-bold"
+                  >
+                    {COMMON_PRINTERS.map((pName) => (
+                      <option key={pName} value={pName}>
+                        {pName}
+                      </option>
+                    ))}
+                    <option value="CUSTOM">➕ Other Printer (Custom)</option>
+                  </select>
+
+                  {isCustomPrinterModal && (
+                    <input
+                      type="text"
+                      placeholder="Type exact printer name..."
+                      value={editingShop.target_printer_name || ''}
+                      onChange={(e) => setEditingShop({ ...editingShop, target_printer_name: e.target.value })}
+                      className="w-full bg-slate-950 border border-emerald-500 rounded-xl px-3 py-1.5 text-emerald-400 font-bold outline-none"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 mb-1">Auto-Delete Files</label>
+                  <select
+                    value={editingShop.auto_delete_hours || 24}
+                    onChange={(e) => setEditingShop({ ...editingShop, auto_delete_hours: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none"
+                  >
+                    <option value={1}>Auto-delete after 1 Hour</option>
+                    <option value={4}>Auto-delete after 4 Hours</option>
+                    <option value={12}>Auto-delete after 12 Hours</option>
+                    <option value={24}>Auto-delete after 24 Hours</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1">Separate Photo Printer (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="Optional photo printer name..."
+                  value={editingShop.photo_printer_name || ''}
+                  onChange={(e) => setEditingShop({ ...editingShop, photo_printer_name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none text-xs"
+                />
+              </div>
+
+              <div className="p-3 bg-amber-950/20 border border-amber-800/40 rounded-2xl space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-[11px] font-extrabold text-amber-400 flex items-center gap-1.5">
+                    <Bell className="w-3.5 h-3.5" />
+                    Global Broadcast Notice for Shop Admin Panel
+                  </label>
+                  {editingShop.admin_message && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingShop({ ...editingShop, admin_message: '' })}
+                      className="text-[10px] text-rose-400 hover:underline font-bold"
+                    >
+                      Clear Notice
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder="Global broadcast message shown on this shop's admin dashboard..."
+                  value={editingShop.admin_message || ''}
+                  onChange={(e) => setEditingShop({ ...editingShop, admin_message: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-500 text-xs"
+                />
+              </div>
+
+              <div className="p-3 bg-teal-950/20 border border-teal-800/40 rounded-2xl space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-[11px] font-extrabold text-teal-400 flex items-center gap-1.5">
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    Targeted / Particular Shop Notice (Hidden unless set)
+                  </label>
+                  {editingShop.targeted_message && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingShop({ ...editingShop, targeted_message: '' })}
+                      className="text-[10px] text-rose-400 hover:underline font-bold"
+                    >
+                      Clear Targeted Notice
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder="Type a private update, instruction, or offer for this particular shop..."
+                  value={editingShop.targeted_message || ''}
+                  onChange={(e) => setEditingShop({ ...editingShop, targeted_message: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none focus:border-teal-500 text-xs"
+                />
+              </div>
+
               <div className="flex gap-2 pt-2">
-                <button type="button" onClick={() => setEditingShop(null)} className="w-1/2 py-2.5 bg-slate-800 text-slate-300 font-bold rounded-xl">Cancel</button>
-                <button type="submit" disabled={modalSaving} className="w-1/2 py-2.5 bg-emerald-600 text-white font-bold rounded-xl">{modalSaving ? 'Saving...' : 'Save Shop Settings'}</button>
+                <button
+                  type="button"
+                  onClick={() => setEditingShop(null)}
+                  className="w-1/2 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={modalSaving}
+                  className="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow transition"
+                >
+                  {modalSaving ? 'Saving...' : 'Save Shop Settings'}
+                </button>
               </div>
             </form>
           </div>

@@ -1,3 +1,4 @@
+// ======================== KioskPage.tsx — PART 1 OF 2 ========================
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
@@ -121,6 +122,7 @@ type ImageLayoutType =
   | 'passport_4'
   | 'passport_8';
 type ServiceCategory = 'document' | 'id_card' | 'photo' | 'scanner' | null;
+type OrientationMode = 'auto' | 'portrait' | 'landscape';
 
 interface UploadedItem {
   id: string;
@@ -840,6 +842,7 @@ export default function KioskPage() {
 
   const [editingItem, setEditingItem] = useState<UploadedItem | null>(null);
   const [studioLayout, setStudioLayout] = useState<ImageLayoutType>('fit_a4');
+  const [orientationMode, setOrientationMode] = useState<OrientationMode>('auto');
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [frontRotation, setFrontRotation] = useState<number>(0);
   const [backFile, setBackFile] = useState<File | null>(null);
@@ -1171,7 +1174,6 @@ export default function KioskPage() {
     setGatewayStatusHint(null);
   };
 
-  // Match strictly by (shop_id, order_number) without destructive LIKE fallback; log errors explicitly
   const markOrderPaidLocally = async (
     targetShopId: string,
     targetPrintOrderNo: string | undefined,
@@ -1467,6 +1469,7 @@ export default function KioskPage() {
     if (initialLayout === 'duplex_a4' && !allowDuplex) initialLayout = 'fit_a4';
 
     setStudioLayout(initialLayout);
+    setOrientationMode('auto');
     setActiveCropSide('front');
     setFrontRotation(0);
 
@@ -1750,6 +1753,26 @@ export default function KioskPage() {
     setEditingItem(null);
   };
 
+  const resolveOrientationRotation = (
+    img: HTMLImageElement,
+    layout: ImageLayoutType,
+    rotationDeg: number,
+    mode: OrientationMode
+  ): number => {
+    let rot = rotationDeg;
+    if (layout === 'fit_a4' || layout === 'duplex_a4') {
+      const isLandscapeImg = img.width > img.height * 1.15;
+      if (mode === 'landscape' && !isLandscapeImg) {
+        rot = (rot + 90) % 360;
+      } else if (mode === 'portrait' && isLandscapeImg) {
+        rot = (rot + 90) % 360;
+      } else if (mode === 'auto' && isLandscapeImg) {
+        rot = (rot + 90) % 360;
+      }
+    }
+    return rot;
+  };
+
   const drawSlotMm = (
     ctx: CanvasRenderingContext2D,
     canvasW: number,
@@ -1824,7 +1847,8 @@ export default function KioskPage() {
     isBackCropped: boolean,
     fRot: number,
     bRot: number,
-    grayscale: boolean = false
+    grayscale: boolean = false,
+    mode: OrientationMode = orientationMode
   ) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -1834,29 +1858,31 @@ export default function KioskPage() {
 
     const frontImg = await loadImageElement(fSource);
     const backImg = bSource ? await loadImageElement(bSource) : null;
+    const effFrontRot = resolveOrientationRotation(frontImg, layout, isFrontCropped ? 0 : fRot, mode);
+    const effBackRot = backImg ? resolveOrientationRotation(backImg, layout, isBackCropped ? 0 : bRot, mode) : 0;
 
     if (layout === 'id_card') {
       if (backImg) {
-        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_pair.slots[0], isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
-        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.id_card_pair.slots[1], isBackCropped ? 0 : bRot, true, isBackCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_pair.slots[0], effFrontRot, true, isFrontCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.id_card_pair.slots[1], effBackRot, true, isBackCropped, grayscale);
       } else {
-        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_single.slots[0], isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.id_card_single.slots[0], effFrontRot, true, isFrontCropped, grayscale);
       }
     } else if (layout === 'passport_4') {
       for (const slot of LAYOUTS.passport_4.slots) {
-        drawSlotMm(ctx, canvas.width, frontImg, slot, isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, frontImg, slot, effFrontRot, true, isFrontCropped, grayscale);
       }
     } else if (layout === 'passport_8') {
       for (const slot of LAYOUTS.passport_8.slots) {
-        drawSlotMm(ctx, canvas.width, frontImg, slot, isFrontCropped ? 0 : fRot, true, isFrontCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, frontImg, slot, effFrontRot, true, isFrontCropped, grayscale);
       }
     } else if (layout === 'half_a4') {
-      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.half_page_pair.slots[0], isFrontCropped ? 0 : fRot, false, isFrontCropped, grayscale);
+      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.half_page_pair.slots[0], effFrontRot, false, isFrontCropped, grayscale);
       if (backImg) {
-        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.half_page_pair.slots[1], isBackCropped ? 0 : bRot, false, isBackCropped, grayscale);
+        drawSlotMm(ctx, canvas.width, backImg, LAYOUTS.half_page_pair.slots[1], effBackRot, false, isBackCropped, grayscale);
       }
     } else {
-      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.fit_a4.slots[0], isFrontCropped ? 0 : fRot, false, false, grayscale);
+      drawSlotMm(ctx, canvas.width, frontImg, LAYOUTS.fit_a4.slots[0], effFrontRot, false, false, grayscale);
     }
   };
 
@@ -1890,7 +1916,8 @@ export default function KioskPage() {
           Boolean(croppedBackBlob),
           frontRotation,
           backRotation,
-          !editingItem.isColor
+          !editingItem.isColor,
+          orientationMode
         );
 
         if (studioLayout === 'duplex_a4' && previewBackCanvasRef.current) {
@@ -1909,7 +1936,8 @@ export default function KioskPage() {
                 false,
                 backRotation,
                 0,
-                !editingItem.isColor
+                !editingItem.isColor,
+                orientationMode
               );
             } else {
               bCtx.fillStyle = '#ffffff';
@@ -1935,6 +1963,7 @@ export default function KioskPage() {
     frontFile,
     croppedFrontBlob,
     studioLayout,
+    orientationMode,
     frontRotation,
     backFile,
     croppedBackBlob,
@@ -1977,7 +2006,8 @@ export default function KioskPage() {
         Boolean(finalBackBlob),
         frontRotation,
         backRotation,
-        !editingItem.isColor
+        !editingItem.isColor,
+        orientationMode
       );
 
       const frontJpegBlob: Blob = await new Promise((resolve, reject) => {
@@ -2000,7 +2030,8 @@ export default function KioskPage() {
           false,
           backRotation,
           0,
-          !editingItem.isColor
+          !editingItem.isColor,
+          orientationMode
         );
         const backJpegBlob: Blob = await new Promise((resolve, reject) => {
           backCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Back blob failed'))), 'image/jpeg', 0.93);
@@ -2022,7 +2053,7 @@ export default function KioskPage() {
           : studioLayout === 'half_a4'
           ? 'Half_A4_2in1'
           : 'Full_A4';
-      const composedPdfFile = new File([pdfBlob], `${baseName}_${layoutTag}.pdf`, {
+      const composedPdfFile = new File([pdfBlob], `${baseName}_${layoutTag}_A4.pdf`, {
         type: 'application/pdf'
       });
 
@@ -2061,6 +2092,8 @@ export default function KioskPage() {
     );
   };
 
+  // NOTE: Verify against your pricing_rules rows in Supabase whether is_double_sided=true
+  // stores a per-side rate (keep * 2) or full 2-sided sheet rate (remove * 2).
   const calculateItemPrice = (item: UploadedItem): number => {
     const rule = pricingRules.find(
       (r) =>
@@ -2219,8 +2252,10 @@ export default function KioskPage() {
       const isCashMode = !(latestShop ? latestShop.require_payment : shop.require_payment) && !isSplitFlow;
       const isGatewayVerified = Boolean(verifiedGatewayPaymentId);
 
-      const targetStatus =
+      const finalStatus =
         options?.initialStatus || (isGatewayVerified || isAutoPilot ? 'paid' : 'pending');
+      const insertStatus =
+        items.length > 1 && !options?.initialStatus ? 'awaiting_payment' : finalStatus;
 
       const orderNumber = `RTS-${Math.floor(100000 + Math.random() * 900000)}`;
       const basePaymentRef = options?.preOrderRef
@@ -2250,7 +2285,7 @@ export default function KioskPage() {
               { type: 'application/pdf' }
             );
           }
-        } else {
+        } else if (!(item.file.type === 'application/pdf' && item.file.name.endsWith('_A4.pdf'))) {
           const c = document.createElement('canvas');
           c.width = A4_300DPI_PX.w;
           c.height = A4_300DPI_PX.h;
@@ -2263,7 +2298,8 @@ export default function KioskPage() {
             Boolean(item.croppedBackBlob),
             0,
             0,
-            !item.isColor
+            !item.isColor,
+            orientationMode
           );
           const jBlob: Blob | null = await new Promise((res) =>
             c.toBlob((b) => res(b), 'image/jpeg', 0.93)
@@ -2283,7 +2319,8 @@ export default function KioskPage() {
                 false,
                 0,
                 0,
-                !item.isColor
+                !item.isColor,
+                orientationMode
               );
               const bjBlob: Blob | null = await new Promise((res) =>
                 bc.toBlob((b) => res(b), 'image/jpeg', 0.93)
@@ -2346,12 +2383,21 @@ export default function KioskPage() {
             is_double_sided: item.isDoubleSided,
             paper_size: item.paperSize,
             total_amount: itemTotal,
-            status: targetStatus,
+            status: insertStatus,
             payment_ref: rowPaymentRef
           }
         ]);
 
         if (orderError) throw orderError;
+      }
+
+      if (insertStatus !== finalStatus) {
+        const { error: flipErr } = await supabase
+          .from('print_orders')
+          .update({ status: finalStatus })
+          .eq('shop_id', shop.id)
+          .eq('order_number', orderNumber);
+        if (flipErr) throw flipErr;
       }
 
       try {
@@ -2369,7 +2415,7 @@ export default function KioskPage() {
               : 'UPI QR',
             collection_type: isSplitFlow ? 'SPLIT_SETTLEMENT' : 'DIRECT_SHOP',
             payment_ref: finalPaymentRef,
-            status: targetStatus
+            status: finalStatus
           }
         ]);
       } catch {
@@ -2419,7 +2465,8 @@ export default function KioskPage() {
       setSubmittingOrder(false);
     }
   };
-
+// ======================== END OF PART 1 OF 2 ========================
+  // ======================== KioskPage.tsx — PART 2 OF 2 ========================
   const pollAndCompleteCashfreeOrder = async (
     cfOrderId: string,
     isSplit: boolean = false,
@@ -3078,6 +3125,7 @@ export default function KioskPage() {
                           const itemTotal = calculateItemPrice(item);
                           const sheetsCount = calculateSheetsForItem(item);
                           const isPdf = item.fileKind === 'pdf';
+                          const maxCopiesCap = Math.max(1, Number(shop.max_copies_per_session || 10));
 
                           return (
                             <div
@@ -3113,27 +3161,27 @@ export default function KioskPage() {
                                       </strong>
                                       {item.layoutMode === 'duplex_a4' && (
                                         <span className="ml-1.5 text-teal-700 font-bold">
-                                          - 🔄 Front + Back A4 (2-Sided)
+- 🔄 Front + Back A4 (2-Sided)
                                         </span>
                                       )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-                                          - 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+- 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-                                          - 📸 Passport 4 Pics
+- 📸 Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-                                          - 📸 Passport 8 Pics
+- 📸 Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-                                          - 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+- 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -3217,7 +3265,7 @@ export default function KioskPage() {
                                     <span className="px-2.5 font-black text-xs text-slate-900">{item.copies}</span>
                                     <button
                                       type="button"
-                                      onClick={() => updateItem(item.id, { copies: item.copies + 1 })}
+                                      onClick={() => updateItem(item.id, { copies: Math.min(maxCopiesCap, item.copies + 1) })}
                                       className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition"
                                     >
                                       <Plus className="w-3.5 h-3.5 text-slate-700" />
@@ -3233,6 +3281,7 @@ export default function KioskPage() {
                                   <option value="A4">A4</option>
                                   <option value="A5">A5</option>
                                   <option value="Legal">Legal</option>
+                                  <option value="Letter">Letter</option>
                                 </select>
 
                                 <div className="flex items-center gap-1">
@@ -3555,7 +3604,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3567,7 +3616,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3747,7 +3796,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-                  1. {frontFile ? frontFile.name : 'None'}
+1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -3773,7 +3822,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -3819,6 +3868,26 @@ export default function KioskPage() {
                   className="flex-1 accent-emerald-600"
                 />
                 <span className="text-[10px] font-mono font-bold text-slate-700 w-8">{brightness}%</span>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-600">Orientation:</span>
+                <div className="flex gap-1">
+                  {(['auto', 'portrait', 'landscape'] as OrientationMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setOrientationMode(mode)}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase transition ${
+                        orientationMode === mode
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -4054,3 +4123,4 @@ export default function KioskPage() {
     </div>
   );
 }
+// ======================== END OF PART 2 OF 2 ========================

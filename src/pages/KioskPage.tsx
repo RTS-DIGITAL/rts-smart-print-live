@@ -1208,7 +1208,26 @@ export default function KioskPage() {
   };
 
   useEffect(() => {
-    if (!pendingCashfreeOrderId || !shop) return;
+    if (!shop) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const urlOrderId = (params.get('cf_order_id') || '').trim();
+    const urlOrderNo = (params.get('order_no') || '').trim();
+    const activeOrderId = (pendingCashfreeOrderId || urlOrderId || '').trim();
+    if (!activeOrderId) return;
+
+    if (urlOrderId || urlOrderNo) {
+      try {
+        if (urlOrderId) sessionStorage.setItem(`rts_pending_cf_order_${shop.id}`, urlOrderId);
+        if (urlOrderNo) sessionStorage.setItem(`rts_pending_print_no_${shop.id}`, urlOrderNo);
+        params.delete('cf_order_id');
+        params.delete('order_no');
+        const nextQuery = params.toString();
+        window.history.replaceState({}, document.title, `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`);
+      } catch {
+        // Ignore history/storage errors
+      }
+    }
 
     let stopped = false;
     const isSplitMode = Boolean(
@@ -1219,6 +1238,7 @@ export default function KioskPage() {
 
     const resolvedPrintOrderNo = (() => {
       if (pendingPrintOrderNumber) return pendingPrintOrderNumber;
+      if (urlOrderNo) return urlOrderNo;
       try {
         return (sessionStorage.getItem(`rts_pending_print_no_${shop.id}`) || '').trim() || undefined;
       } catch {
@@ -1236,7 +1256,7 @@ export default function KioskPage() {
             body: {
               action: isSplitMode ? 'verify_easy_split_order' : 'verify_order',
               shopId: shop.id,
-              orderId: pendingCashfreeOrderId,
+              orderId: activeOrderId,
               printOrderNumber: resolvedPrintOrderNo
             }
           }
@@ -1249,10 +1269,10 @@ export default function KioskPage() {
           await markOrderPaidLocally(
             shop.id,
             resolvedPrintOrderNo,
-            pendingCashfreeOrderId,
+            activeOrderId,
             isSplitMode
           );
-          const finalOrderNo = resolvedPrintOrderNo || verifyData.orderId || pendingCashfreeOrderId;
+          const finalOrderNo = resolvedPrintOrderNo || verifyData.orderId || activeOrderId;
           clearPendingCashfreeSession(shop.id);
           setLaunchingGateway(false);
           setShowCheckout(false);
@@ -1268,7 +1288,7 @@ export default function KioskPage() {
               // Ignore
             }
           }
-          navigate(`/shop/${shop.slug}/order/${finalOrderNo}`);
+          navigate(`/shop/${shop.slug}/order/${finalOrderNo}`, { replace: true });
         }
       } catch {
         // Ignore transient network errors
@@ -1296,8 +1316,18 @@ export default function KioskPage() {
       document.removeEventListener('visibilitychange', handleReturnToBrowser);
       clearInterval(bgInterval);
     };
-  }, [pendingCashfreeOrderId, pendingPrintOrderNumber, shop?.id, navigate]);
-
+  }, [
+    pendingCashfreeOrderId,
+    pendingPrintOrderNumber,
+    shop?.id,
+    shop?.slug,
+    shop?.split_payment_enabled,
+    shop?.split_vendor_status,
+    shop?.cashfree_vendor_id,
+    shop?.qr_only_enabled,
+    navigate
+  ]);
+  // ======================== KioskPage.tsx — PART 2 OF 2 ========================
   const handleVerifyPin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -2092,8 +2122,6 @@ export default function KioskPage() {
     );
   };
 
-  // NOTE: Verify against your pricing_rules rows in Supabase whether is_double_sided=true
-  // stores a per-side rate (keep * 2) or full 2-sided sheet rate (remove * 2).
   const calculateItemPrice = (item: UploadedItem): number => {
     const rule = pricingRules.find(
       (r) =>
@@ -2455,7 +2483,7 @@ export default function KioskPage() {
         }
       }
 
-      navigate(`/shop/${shop.slug}/order/${orderNumber}`);
+      navigate(`/shop/${shop.slug}/order/${orderNumber}`, { replace: true });
       return orderNumber;
     } catch (err: any) {
       completingCashfreeRef.current = false;
@@ -2465,8 +2493,7 @@ export default function KioskPage() {
       setSubmittingOrder(false);
     }
   };
-// ======================== END OF PART 1 OF 2 ========================
-  // ======================== KioskPage.tsx — PART 2 OF 2 ========================
+
   const pollAndCompleteCashfreeOrder = async (
     cfOrderId: string,
     isSplit: boolean = false,
@@ -2514,7 +2541,7 @@ export default function KioskPage() {
         await markOrderPaidLocally(shop.id, targetPrintNo, cfOrderId, isSplit);
         clearPendingCashfreeSession(shop.id);
         setShowCheckout(false);
-        navigate(`/shop/${shop.slug}/order/${targetPrintNo || cfOrderId}`);
+        navigate(`/shop/${shop.slug}/order/${targetPrintNo || cfOrderId}`, { replace: true });
       } else {
         setPendingCashfreeOrderId(cfOrderId);
         setGatewayStatusHint(
@@ -3161,27 +3188,27 @@ export default function KioskPage() {
                                       </strong>
                                       {item.layoutMode === 'duplex_a4' && (
                                         <span className="ml-1.5 text-teal-700 font-bold">
-- 🔄 Front + Back A4 (2-Sided)
+                                          • 🔄 Front + Back A4 (2-Sided)
                                         </span>
                                       )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-- 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+                                          • 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- 📸 Passport 4 Pics
+                                          • 📸 Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- 📸 Passport 8 Pics
+                                          • 📸 Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-- 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+                                          • 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -3604,7 +3631,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3616,7 +3643,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3796,7 +3823,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-1. {frontFile ? frontFile.name : 'None'}
+                  1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -3822,7 +3849,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

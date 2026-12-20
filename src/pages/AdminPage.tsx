@@ -1,3 +1,4 @@
+// ======================== AdminPage.tsx — PART 1 OF 2 ========================
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
@@ -58,6 +59,8 @@ interface ShopData {
   upi_name?: string | null;
   target_printer_name: string | null;
   photo_printer_name?: string | null;
+  available_printers?: string[] | null;
+  agent_last_seen?: string | null;
   counter_notice: string | null;
   is_accepting_orders: boolean;
   require_payment: boolean;
@@ -78,7 +81,6 @@ interface ShopData {
   download_requested?: boolean;
   admin_message?: string | null;
   targeted_message?: string | null;
-  // Gateway, Split & 8 PM Statement Fields
   gateway_enabled?: boolean;
   gateway_provider?: string | null;
   gateway_key_id?: string | null;
@@ -88,7 +90,6 @@ interface ShopData {
   bank_account_number?: string | null;
   bank_ifsc?: string | null;
   daily_statement_enabled?: boolean;
-  // Cashfree Easy Split Vendor Onboarding Fields
   split_vendor_status?: 'none' | 'pending' | 'approved' | 'rejected' | string | null;
   cashfree_vendor_id?: string | null;
   vendor_business_type?: string | null;
@@ -100,13 +101,11 @@ interface ShopData {
   vendor_policy_accepted_at?: string | null;
   split_commission_percent?: number | null;
   split_fixed_fee?: number | null;
-  // Duplex & ID Card 2-in-1 / Passport Custom Rate Fields
   duplex_supported?: boolean;
   id_card_bw_price?: number | null;
   id_card_color_price?: number | null;
   passport_bw_price?: number | null;
   passport_color_price?: number | null;
-  // Kiosk Feature Controls (Shop Admin & Super Admin Plan Locks)
   id_card_enabled?: boolean;
   passport_enabled?: boolean;
   scan_pdf_enabled?: boolean;
@@ -118,7 +117,6 @@ interface ShopData {
   plan_half_a4_allowed?: boolean;
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
-  // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
   qr_scan_token?: string | null;
@@ -134,6 +132,7 @@ interface OrderRow {
   file_url?: string;
   total_amount: number;
   status: string;
+  error_message?: string | null;
   created_at: string;
   copies: number;
   page_count: number;
@@ -226,9 +225,10 @@ function loadCashfreeScript(): Promise<boolean> {
 }
 
 const COMMON_PRINTERS = [
+  "Brother DCP-T830DW Printer",
+  "Brother DCP-T730DW Printer",
   "Microsoft Print to PDF",
   "Canon LBP2900",
-  "Brother DCP-T730DW Printer",
   "Brother DCP-T720DW",
   "Brother DCP-T426W",
   "Brother HL-L2321D series",
@@ -367,7 +367,6 @@ export default function AdminPage() {
   const [downloading, setDownloading] = useState(false);
   const [requestingUnlock, setRequestingUnlock] = useState(false);
 
-  // Expired Shop Subscription Upgrade Modal States
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlans, setUpgradePlans] = useState<UpgradePlanOption[]>([
     {
@@ -406,7 +405,6 @@ export default function AdminPage() {
   const [selectedUpgradePlanSlug, setSelectedUpgradePlanSlug] = useState<string>('starter_monthly');
   const [upgradingSubscription, setUpgradingSubscription] = useState<boolean>(false);
 
-  // Authentication & Automated Forgot Password State
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loginId, setLoginId] = useState('');
   const [loginPin, setLoginPin] = useState('');
@@ -417,12 +415,12 @@ export default function AdminPage() {
   const [sendingReset, setSendingReset] = useState(false);
   const [forgotStatusMsg, setForgotStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Form State
   const [shopName, setShopName] = useState('');
   const [phone, setPhone] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [upiId, setUpiId] = useState('');
   const [upiName, setUpiName] = useState('');
+  const [installedPrinters, setInstalledPrinters] = useState<string[]>([]);
   const [targetPrinter, setTargetPrinter] = useState('');
   const [isCustomPrinter, setIsCustomPrinter] = useState(false);
   const [photoPrinter, setPhotoPrinter] = useState('');
@@ -434,15 +432,11 @@ export default function AdminPage() {
   const [autoPrintEnabled, setAutoPrintEnabled] = useState(true);
   const [autoDeleteHours, setAutoDeleteHours] = useState(24);
 
-  // Single Active Payment Channel ('cash' | 'upi_qr' | 'easy_split' | 'own_gateway')
   const [activePaymentChannel, setActivePaymentChannel] = useState<ActivePaymentChannel>('cash');
-
-  // Self Payment Gateway (Razorpay / Cashfree / PhonePe)
   const [gatewayProvider, setGatewayProvider] = useState('cashfree');
   const [gatewayKeyId, setGatewayKeyId] = useState('');
   const [gatewayKeySecret, setGatewayKeySecret] = useState('');
 
-  // Cashfree Easy Split Vendor Onboarding & Verification States
   const [splitVendorStatus, setSplitVendorStatus] = useState<string>('none');
   const [cashfreeVendorId, setCashfreeVendorId] = useState<string>('');
   const [preferredVendorId, setPreferredVendorId] = useState<string>('');
@@ -463,7 +457,6 @@ export default function AdminPage() {
 
   const [dailyStatementEnabled, setDailyStatementEnabled] = useState(true);
 
-  // QR-Only Anti-Fraud Session States
   const [qrOnlyEnabled, setQrOnlyEnabled] = useState(false);
   const [scanSessionMinutes, setScanSessionMinutes] = useState<number>(10);
   const [qrScanToken, setQrScanToken] = useState<string>('');
@@ -472,20 +465,17 @@ export default function AdminPage() {
   const [maxCopiesPerSession, setMaxCopiesPerSession] = useState<number>(10);
   const [resettingQr, setResettingQr] = useState(false);
 
-  // Kiosk Service Toggles (ID Card, Passport Photo, 2 Photos / 1 A4, Scan & PDF Tools)
   const [idCardEnabled, setIdCardEnabled] = useState(true);
   const [passportEnabled, setPassportEnabled] = useState(true);
   const [halfA4Enabled, setHalfA4Enabled] = useState(true);
   const [scanPdfEnabled, setScanPdfEnabled] = useState(true);
 
-  // Duplex, ID Card 2-in-1 & Passport Photo Custom Pricing States
   const [duplexSupported, setDuplexSupported] = useState(true);
   const [idCardBwPrice, setIdCardBwPrice] = useState<number>(5);
   const [idCardColorPrice, setIdCardColorPrice] = useState<number>(15);
   const [passportBwPrice, setPassportBwPrice] = useState<number>(20);
   const [passportColorPrice, setPassportColorPrice] = useState<number>(40);
 
-  // 1-Month Statement & Transaction Ledger States
   const [transactions, setTransactions] = useState<TransactionLedgerRow[]>([]);
   const [statementRange, setStatementRange] = useState<'today' | '7days' | '30days' | 'custom'>('today');
   const [statementChannelFilter, setStatementChannelFilter] = useState<'ALL' | 'EASY_SPLIT' | 'DIRECT_SHOP'>('ALL');
@@ -493,7 +483,6 @@ export default function AdminPage() {
   const [customEndDate, setCustomEndDate] = useState('');
   const [sendingStatementEmail, setSendingStatementEmail] = useState(false);
 
-  // Shop Admin Floating Help & Live Support Chat States
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportTab, setSupportTab] = useState<'faq' | 'livechat'>('faq');
   const [faqLang, setFaqLang] = useState<'en' | 'ml'>('en');
@@ -534,7 +523,6 @@ export default function AdminPage() {
     if (localStorage.getItem(sessionKey) === 'true') {
       setIsLoggedIn(true);
     }
-
     const savedChatId = sessionStorage.getItem(`rts_shop_chat_id_${activeSlug}`);
     const savedChatStart = sessionStorage.getItem(`rts_shop_chat_start_${activeSlug}`);
     if (savedChatId) setShopChatSessionId(savedChatId);
@@ -628,9 +616,14 @@ export default function AdminPage() {
       setUpiId(shopRes.upi_id || '');
       setUpiName(shopRes.upi_name || '');
 
-      const savedPrinter = shopRes.target_printer_name || 'Microsoft Print to PDF';
+      const syncedPrinters = Array.isArray(shopRes.available_printers)
+        ? shopRes.available_printers.filter((p: any) => typeof p === 'string' && p.trim() !== '')
+        : [];
+      setInstalledPrinters(syncedPrinters);
+      const printerOptions = Array.from(new Set([...syncedPrinters, ...COMMON_PRINTERS]));
+      const savedPrinter = shopRes.target_printer_name || printerOptions[0] || 'Microsoft Print to PDF';
       setTargetPrinter(savedPrinter);
-      setIsCustomPrinter(Boolean(savedPrinter && !COMMON_PRINTERS.includes(savedPrinter)));
+      setIsCustomPrinter(Boolean(savedPrinter && !printerOptions.includes(savedPrinter)));
       setPhotoPrinter(shopRes.photo_printer_name || '');
 
       setCounterNotice(shopRes.counter_notice || '');
@@ -947,7 +940,6 @@ export default function AdminPage() {
     shopChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [shopChatMessages, supportOpen, supportTab]);
 
-  // Optional Supporting Document Upload for Cashfree Easy Split Vendor Verification
   const handleUploadVendorDocs = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!shop || !e.target.files || e.target.files.length === 0) return;
     const files = Array.from(e.target.files);
@@ -978,7 +970,6 @@ export default function AdminPage() {
     }
   };
 
-  // Submit Cashfree Easy Split Vendor Onboarding / Bank Change Re-Verification
   const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -1054,7 +1045,6 @@ export default function AdminPage() {
 
       if (error) throw error;
 
-      // Send email alert to Super Admin
       fetch(GOOGLE_SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
@@ -1093,7 +1083,6 @@ export default function AdminPage() {
     }
   };
 
-  // Upgrade / Renew Subscription Payment Handler (Only for Expired Shops)
   const handleProceedUpgradePayment = async () => {
     if (!shop) return;
     const chosenPlan =
@@ -1626,9 +1615,7 @@ export default function AdminPage() {
     try {
       const { error } = await supabase
         .from('shops')
-        .update({
-          download_requested: true
-        })
+        .update({ download_requested: true })
         .eq('id', shop.id);
 
       if (error) throw error;
@@ -1670,15 +1657,19 @@ export default function AdminPage() {
       const cleanAdminPin = adminPin.trim() || '123456';
       const trimmedSecret = gatewayKeySecret.trim();
 
-      const { error: secretSaveErr } = await supabase.functions.invoke('shop-gateway-checkout', {
-        body: {
-          action: 'save_shop_secrets',
-          shopId: shop.id,
-          adminPin: cleanAdminPin,
-          gatewayKeySecret: effectiveSelfPg ? (trimmedSecret || undefined) : '',
-          counterPin: counterPin.trim() || '1234',
-        },
-      });
+      // Only update gateway_key_secret on the server if a new secret was typed.
+      // Switching payment modes will keep saved Cashfree/Razorpay credentials locked and intact.
+      if (trimmedSecret !== '' || counterPin.trim() !== '') {
+        await supabase.functions.invoke('shop-gateway-checkout', {
+          body: {
+            action: 'save_shop_secrets',
+            shopId: shop.id,
+            adminPin: cleanAdminPin,
+            ...(trimmedSecret !== '' ? { gatewayKeySecret: trimmedSecret } : {}),
+            counterPin: counterPin.trim() || '1234',
+          },
+        });
+      }
 
       const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
       const effectivePinGate = shop.plan_pin_gate_allowed === false ? false : isPinProtected;
@@ -1699,9 +1690,8 @@ export default function AdminPage() {
         auto_print_enabled: autoPrintEnabled,
         auto_delete_hours: autoDeleteHours,
         gateway_enabled: effectiveSelfPg,
-        gateway_provider: effectiveSelfPg ? gatewayProvider : null,
-        gateway_key_id: effectiveSelfPg ? (gatewayKeyId.trim() || null) : null,
-        gateway_key_secret: effectiveSelfPg ? (secretSaveErr ? (trimmedSecret || null) : null) : null,
+        gateway_provider: gatewayProvider || shop.gateway_provider || 'cashfree',
+        gateway_key_id: gatewayKeyId.trim() || shop.gateway_key_id || null,
         split_payment_enabled: effectiveEasySplit,
         bank_account_name: bankAccountName.trim() || null,
         bank_account_number: bankAccountNumber.trim() || null,
@@ -1831,6 +1821,22 @@ export default function AdminPage() {
     }
   };
 
+  const handleRejectOrder = async (orderRow: OrderRow) => {
+    if (!window.confirm(`Stop / cancel print job "${orderRow.file_name}" (${orderRow.order_number})?`)) return;
+    try {
+      const { error } = await supabase
+        .from('print_orders')
+        .update({ status: 'cancelled' })
+        .eq('id', orderRow.id);
+
+      if (error) throw error;
+      setSelectedOrderIds((prev) => prev.filter((id) => id !== orderRow.id));
+      await loadShopData();
+    } catch (err: any) {
+      alert('Error stopping order: ' + err.message);
+    }
+  };
+
   const handleEmergencyStopAllPrints = async () => {
     if (!shop) return;
     if (
@@ -1862,18 +1868,15 @@ export default function AdminPage() {
   const handleCancelAndDeleteOrder = async (orderRow: OrderRow) => {
     if (!window.confirm(`Cancel & permanently delete "${orderRow.file_name}" (${orderRow.order_number})?`)) return;
     try {
-      // 1. Mark cancelled first so the Windows Print Agent stops immediately
       await supabase
         .from('print_orders')
         .update({ status: 'cancelled' })
         .eq('id', orderRow.id);
 
-      // 2. Remove the PDF from storage
       if (orderRow.file_url) {
         await supabase.storage.from('print-files').remove([orderRow.file_url]);
       }
 
-      // 3. Delete the row from print_orders
       await supabase
         .from('print_orders')
         .delete()
@@ -1930,15 +1933,9 @@ export default function AdminPage() {
 
       const txTime = new Date(tx.created_at).getTime();
 
-      if (statementRange === 'today') {
-        return txTime >= startOfToday;
-      }
-      if (statementRange === '7days') {
-        return txTime >= now.getTime() - 7 * 24 * 60 * 60 * 1000;
-      }
-      if (statementRange === '30days') {
-        return txTime >= now.getTime() - 30 * 24 * 60 * 60 * 1000;
-      }
+      if (statementRange === 'today') return txTime >= startOfToday;
+      if (statementRange === '7days') return txTime >= now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      if (statementRange === '30days') return txTime >= now.getTime() - 30 * 24 * 60 * 60 * 1000;
       if (statementRange === 'custom') {
         const start = customStartDate ? new Date(customStartDate).getTime() : 0;
         const end = customEndDate ? new Date(customEndDate).getTime() + 86400000 : Infinity;
@@ -2124,14 +2121,14 @@ export default function AdminPage() {
           <title>${shop.name} - Counter QR Standee</title>
           <style>
             @page { size: A4 portrait; margin: 0; }
-            body { 
+            body {
               font-family: system-ui, -apple-system, sans-serif;
-              margin: 0; padding: 40px 20px; 
-              display: flex; justify-content: center; align-items: center; 
+              margin: 0; padding: 40px 20px;
+              display: flex; justify-content: center; align-items: center;
               min-height: 100vh; background-color: #f8fafc;
             }
-            .card { 
-              width: 480px; background: white; border: 3px solid #059669; 
+            .card {
+              width: 480px; background: white; border: 3px solid #059669;
               border-radius: 28px; padding: 40px 32px; text-align: center;
             }
             .header-tag {
@@ -2141,8 +2138,8 @@ export default function AdminPage() {
             }
             h1 { font-size: 28px; color: #0f172a; margin: 0 0 6px 0; font-weight: 900; }
             p.sub { color: #64748b; font-size: 14px; margin: 0 0 20px 0; }
-            .qr-box { 
-              background: white; padding: 16px; border: 2px dashed #cbd5e1; 
+            .qr-box {
+              background: white; padding: 16px; border: 2px dashed #cbd5e1;
               border-radius: 24px; display: inline-block; margin-bottom: 18px;
             }
             .qr-box img { width: 240px; height: 240px; display: block; }
@@ -2152,8 +2149,8 @@ export default function AdminPage() {
               font-weight: 900; margin-bottom: 20px;
               display: ${isPinProtected ? 'inline-block' : 'none'};
             }
-            .steps { 
-              background: #f8fafc; border-radius: 16px; padding: 16px; 
+            .steps {
+              background: #f8fafc; border-radius: 16px; padding: 16px;
               text-align: left; font-size: 13px; color: #334155; line-height: 1.8; margin-bottom: 20px;
             }
             .steps strong { color: #059669; }
@@ -2312,7 +2309,8 @@ export default function AdminPage() {
       </div>
     );
   }
-
+// ======================== END OF PART 1 OF 2 ========================
+  // ======================== AdminPage.tsx — PART 2 OF 2 ========================
   const downloadsUsed = shop.download_count || 0;
   const maxDownloads = shop.max_downloads || 3;
   const isDownloadLocked = !(shop.download_allowed ?? true) || downloadsUsed >= maxDownloads;
@@ -2349,6 +2347,10 @@ export default function AdminPage() {
 
   const activeUpgradePlanObj =
     upgradePlans.find((p) => p.plan_slug === selectedUpgradePlanSlug) || upgradePlans[0];
+
+  const mergedPrinters = Array.from(new Set([...installedPrinters, ...COMMON_PRINTERS]));
+  const lastSeenMs = shop.agent_last_seen ? new Date(shop.agent_last_seen).getTime() : 0;
+  const isAgentOnline = lastSeenMs > 0 && Date.now() - lastSeenMs < 90_000;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/40 to-cyan-50/40 text-slate-800 pb-24">
@@ -2417,7 +2419,6 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {/* SUPER ADMIN IMPORTANT UPDATE / MESSAGE BANNER */}
       {shop.admin_message && (
         <div className="max-w-6xl mx-auto px-4 pt-4">
           <div className="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-400 rounded-2xl p-4 flex items-start gap-3 shadow-md">
@@ -2436,7 +2437,6 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TARGETED PARTICULAR SHOP HIDDEN TICKER BOX */}
       {shop.targeted_message && (
         <div className="max-w-6xl mx-auto px-4 pt-3">
           <div className="bg-gradient-to-r from-teal-50 via-cyan-50 to-emerald-50 border-2 border-teal-400 rounded-2xl p-4 flex items-start justify-between gap-3 shadow-md">
@@ -2467,24 +2467,35 @@ export default function AdminPage() {
 
       <main className="max-w-6xl mx-auto px-4 pt-6 grid md:grid-cols-3 gap-6">
         <div className="md:col-span-1 space-y-6">
-          {/* PERMANENT AGENT PAIRING CODE CARD */}
+          {/* PERMANENT AGENT PAIRING CODE & LIVE HEALTH CARD */}
           <div className="bg-gradient-to-br from-white via-emerald-50/60 to-teal-50/70 rounded-3xl p-5 border-2 border-emerald-200 shadow-md space-y-2.5">
             <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider block">
               🔑 RTS Print Agent Pairing Code
             </span>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-2xl font-mono font-black text-slate-900 tracking-widest bg-white px-3.5 py-1.5 rounded-xl border-2 border-emerald-300 shadow-inner">
                 {shop.pairing_code || '---'}
               </span>
-              <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase shadow-sm ${
-                isSubscriptionExpired
-                  ? 'bg-rose-500 text-white'
-                  : shop.subscription_status === 'active'
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-blue-500 text-white'
-              }`}>
-                {isSubscriptionExpired ? '⛔ EXPIRED' : `✅ ${shop.subscription_status}`}
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase shadow-sm ${
+                  isSubscriptionExpired
+                    ? 'bg-rose-500 text-white'
+                    : shop.subscription_status === 'active'
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-blue-500 text-white'
+                }`}>
+                  {isSubscriptionExpired ? '⛔ EXPIRED' : `✅ ${shop.subscription_status}`}
+                </span>
+                <span
+                  className={`text-[10px] font-black px-2.5 py-1 rounded-full border ${
+                    isAgentOnline
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                      : 'bg-slate-100 text-slate-600 border-slate-300'
+                  }`}
+                >
+                  {isAgentOnline ? '🟢 Agent Online' : '⚪ Agent Offline'}
+                </span>
+              </div>
             </div>
 
             {isSubscriptionExpired && (
@@ -2503,7 +2514,7 @@ export default function AdminPage() {
             </p>
           </div>
 
-          {/* RTS PRINT AGENT (MICROSOFT STORE & WINDOWS SETUP) CARD */}
+          {/* RTS PRINT AGENT CARD */}
           <div className="bg-gradient-to-br from-white via-blue-50/60 to-indigo-50/70 rounded-3xl p-5 border-2 border-blue-200 shadow-md space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase text-blue-700 tracking-wider">
@@ -2568,16 +2579,6 @@ export default function AdminPage() {
                     </>
                   )}
                 </button>
-
-                <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] text-amber-950 leading-relaxed">
-                  <p className="font-extrabold">💡 First-time install note:</p>
-                  <p>
-                    If Windows shows <strong>"Windows protected your PC"</strong>, click{' '}
-                    <span className="underline font-bold">More info</span> →{' '}
-                    <strong>Run anyway</strong> to start the installer.
-                  </p>
-                </div>
-
                 {isDownloadLocked && (
                   <div className="pt-2 border-t border-blue-200/60 space-y-2">
                     {shop.download_requested ? (
@@ -2585,36 +2586,24 @@ export default function AdminPage() {
                         <p className="text-[11px] font-bold text-amber-900">
                           ⏳ Unlock Request Sent (Shop Code: {shop.pairing_code})
                         </p>
-                        <p className="text-[10px] text-amber-700 mt-0.5">
-                          Waiting for Super Admin approval to re-enable download.
-                        </p>
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={handleRequestDownloadUnlock}
                         disabled={requestingUnlock}
-                        className="w-full py-2 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl text-[11px] transition flex items-center justify-center gap-1.5 shadow-sm"
+                        className="w-full py-2 px-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-xl text-[11px]"
                       >
-                        <Send className="w-3 h-3" />
-                        <span>
-                          {requestingUnlock
-                            ? 'Sending Request...'
-                            : `🔓 Request Re-Download (Code: ${shop.pairing_code})`}
-                        </span>
+                        {requestingUnlock ? 'Sending Request...' : `🔓 Request Re-Download (Code: ${shop.pairing_code})`}
                       </button>
                     )}
                   </div>
                 )}
-
-                <p className="text-[10px] text-slate-500 leading-tight">
-                  Maximum {maxDownloads} downloads allowed per shop for security. Request admin unlock if reinstalling on a new PC.
-                </p>
               </>
             )}
           </div>
 
-          {/* KIOSK SERVICE FEATURE CONTROLS (SHOP ADMIN & PLAN LOCKS) */}
+          {/* KIOSK SERVICE FEATURE CONTROLS (SINGLE SOURCE OF TRUTH FOR DUPLEX) */}
           <div className="bg-gradient-to-br from-white via-purple-50/50 to-pink-50/50 rounded-3xl p-5 border-2 border-purple-200 shadow-md space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black text-purple-950 flex items-center gap-1.5">
@@ -2630,9 +2619,7 @@ export default function AdminPage() {
                   <UserSquare className="w-4 h-4 text-indigo-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">🪪 ID Card Print (2-in-1)</span>
-                    {isPlanIdLocked && (
-                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
-                    )}
+                    {isPlanIdLocked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
                 <button
@@ -2640,11 +2627,7 @@ export default function AdminPage() {
                   disabled={isPlanIdLocked}
                   onClick={() => setIdCardEnabled(!idCardEnabled)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    isPlanIdLocked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : idCardEnabled
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-200 text-slate-600'
+                    isPlanIdLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : idCardEnabled ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   {isPlanIdLocked ? 'LOCKED' : idCardEnabled ? 'ACTIVE' : 'PAUSED'}
@@ -2656,9 +2639,7 @@ export default function AdminPage() {
                   <Camera className="w-4 h-4 text-pink-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">📸 Passport Photo (4 & 8 Pics)</span>
-                    {isPlanPassportLocked && (
-                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
-                    )}
+                    {isPlanPassportLocked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
                 <button
@@ -2666,11 +2647,7 @@ export default function AdminPage() {
                   disabled={isPlanPassportLocked}
                   onClick={() => setPassportEnabled(!passportEnabled)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    isPlanPassportLocked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : passportEnabled
-                      ? 'bg-pink-600 text-white shadow-sm'
-                      : 'bg-slate-200 text-slate-600'
+                    isPlanPassportLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : passportEnabled ? 'bg-pink-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   {isPlanPassportLocked ? 'LOCKED' : passportEnabled ? 'ACTIVE' : 'PAUSED'}
@@ -2682,9 +2659,7 @@ export default function AdminPage() {
                   <ImageIcon className="w-4 h-4 text-cyan-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">🖼️ 2 Photos on 1 A4 (Half-A4)</span>
-                    {isPlanHalfA4Locked && (
-                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
-                    )}
+                    {isPlanHalfA4Locked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
                 <button
@@ -2692,11 +2667,7 @@ export default function AdminPage() {
                   disabled={isPlanHalfA4Locked}
                   onClick={() => setHalfA4Enabled(!halfA4Enabled)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    isPlanHalfA4Locked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : halfA4Enabled
-                      ? 'bg-cyan-600 text-white shadow-sm'
-                      : 'bg-slate-200 text-slate-600'
+                    isPlanHalfA4Locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : halfA4Enabled ? 'bg-cyan-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   {isPlanHalfA4Locked ? 'LOCKED' : halfA4Enabled ? 'ACTIVE' : 'PAUSED'}
@@ -2708,9 +2679,7 @@ export default function AdminPage() {
                   <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">📄 Scan & PDF Tools</span>
-                    {isPlanScanLocked && (
-                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
-                    )}
+                    {isPlanScanLocked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
                 <button
@@ -2718,11 +2687,7 @@ export default function AdminPage() {
                   disabled={isPlanScanLocked}
                   onClick={() => setScanPdfEnabled(!scanPdfEnabled)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    isPlanScanLocked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : scanPdfEnabled
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'bg-slate-200 text-slate-600'
+                    isPlanScanLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : scanPdfEnabled ? 'bg-amber-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   {isPlanScanLocked ? 'LOCKED' : scanPdfEnabled ? 'ACTIVE' : 'PAUSED'}
@@ -2734,9 +2699,7 @@ export default function AdminPage() {
                   <Layers className="w-4 h-4 text-blue-600 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">🔄 2-Sided Duplex Print</span>
-                    {isPlanDuplexLocked && (
-                      <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>
-                    )}
+                    {isPlanDuplexLocked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
                 <button
@@ -2744,21 +2707,13 @@ export default function AdminPage() {
                   disabled={isPlanDuplexLocked}
                   onClick={() => setDuplexSupported(!duplexSupported)}
                   className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    isPlanDuplexLocked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : duplexSupported
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'bg-slate-200 text-slate-600'
+                    isPlanDuplexLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : duplexSupported ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   {isPlanDuplexLocked ? 'LOCKED' : duplexSupported ? 'ACTIVE' : 'PAUSED'}
                 </button>
               </div>
             </div>
-
-            <p className="text-[10px] text-purple-900/80 leading-tight font-medium">
-              💡 Click <strong>Save Settings</strong> below after toggling services to update your customer kiosk immediately.
-            </p>
           </div>
 
           {/* Configuration Form */}
@@ -2782,26 +2737,15 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">📱 Owner Contact Phone</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-mono"
-                  />
+                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-mono" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">📧 Owner Email (Statements)</label>
-                  <input
-                    type="email"
-                    placeholder="shop@gmail.com"
-                    value={ownerEmail}
-                    onChange={(e) => setOwnerEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
-                  />
+                  <input type="email" placeholder="shop@gmail.com" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none" />
                 </div>
               </div>
 
-              {/* QR-ONLY KIOSK SECURITY & AUTO-CLOSE SESSION CONTROLS */}
+              {/* QR-ONLY CONTROLS */}
               <div className="p-3.5 bg-gradient-to-br from-rose-50 to-orange-50/70 border border-rose-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -2809,18 +2753,12 @@ export default function AdminPage() {
                       <ShieldCheck className="w-3.5 h-3.5 text-rose-600" />
                       <span>🛡️ QR-Only Mode (Ban Direct Link)</span>
                     </span>
-                    <span className="text-[10px] text-rose-800 block">
-                      ON: Only counter QR scan opens kiosk. OFF: Link allowed for 30 min.
-                    </span>
+                    <span className="text-[10px] text-rose-800 block">ON: Only counter QR scan opens kiosk. OFF: Link allowed for 30 min.</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleToggleQrOnlyMode}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition shrink-0 ${
-                      qrOnlyEnabled
-                        ? 'bg-rose-600 text-white shadow-sm'
-                        : 'bg-emerald-600 text-white shadow-sm'
-                    }`}
+                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition shrink-0 ${qrOnlyEnabled ? 'bg-rose-600 text-white shadow-sm' : 'bg-emerald-600 text-white shadow-sm'}`}
                   >
                     {qrOnlyEnabled ? 'ON (QR ONLY)' : 'OFF (LINK OPEN)'}
                   </button>
@@ -2828,407 +2766,184 @@ export default function AdminPage() {
 
                 {!qrOnlyEnabled && directLinkUntil && (
                   <p className="text-[10px] font-bold text-amber-900 bg-amber-100/90 border border-amber-300 rounded-xl px-2.5 py-1.5">
-                    ⏳ Direct link sharing is temporarily active until{' '}
-                    {new Date(directLinkUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, then auto-locks back to QR-Only.
+                    ⏳ Direct link sharing active until {new Date(directLinkUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
                   </p>
                 )}
 
                 <div className="grid grid-cols-3 gap-2 pt-1 border-t border-rose-200/70">
                   <div>
-                    <label className="block text-[10px] font-bold text-rose-950 mb-1">
-                      ⏱️ Timeout
-                    </label>
-                    <select
-                      value={scanSessionMinutes}
-                      onChange={(e) => setScanSessionMinutes(Number(e.target.value))}
-                      className="w-full px-2 py-1.5 rounded-xl border border-rose-300 bg-white font-bold text-slate-900 text-[11px] outline-none"
-                    >
+                    <label className="block text-[10px] font-bold text-rose-950 mb-1">⏱️ Timeout</label>
+                    <select value={scanSessionMinutes} onChange={(e) => setScanSessionMinutes(Number(e.target.value))} className="w-full px-2 py-1.5 rounded-xl border border-rose-300 bg-white font-bold text-slate-900 text-[11px] outline-none">
                       <option value={5}>5 Min</option>
                       <option value={10}>10 Min</option>
                       <option value={15}>15 Min</option>
                       <option value={20}>20 Min</option>
                     </select>
                   </div>
-
                   <div>
-                    <label className="block text-[10px] font-bold text-rose-950 mb-1">
-                      📄 Max Pages
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={500}
-                      value={maxPagesPerSession}
-                      onChange={(e) => setMaxPagesPerSession(Number(e.target.value))}
-                      className="w-full px-2 py-1.5 rounded-xl border border-rose-300 bg-white font-mono font-bold text-slate-900 text-center text-[11px] outline-none"
-                    />
+                    <label className="block text-[10px] font-bold text-rose-950 mb-1">📄 Max Pages</label>
+                    <input type="number" min={1} max={500} value={maxPagesPerSession} onChange={(e) => setMaxPagesPerSession(Number(e.target.value))} className="w-full px-2 py-1.5 rounded-xl border border-rose-300 bg-white font-mono font-bold text-slate-900 text-center text-[11px] outline-none" />
                   </div>
-
                   <div>
-                    <label className="block text-[10px] font-bold text-rose-950 mb-1">
-                      📑 Max Copies
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={maxCopiesPerSession}
-                      onChange={(e) => setMaxCopiesPerSession(Number(e.target.value))}
-                      className="w-full px-2 py-1.5 rounded-xl border border-rose-300 bg-white font-mono font-bold text-slate-900 text-center text-[11px] outline-none"
-                    />
+                    <label className="block text-[10px] font-bold text-rose-950 mb-1">📑 Max Copies</label>
+                    <input type="number" min={1} max={100} value={maxCopiesPerSession} onChange={(e) => setMaxCopiesPerSession(Number(e.target.value))} className="w-full px-2 py-1.5 rounded-xl border border-rose-300 bg-white font-mono font-bold text-slate-900 text-center text-[11px] outline-none" />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-rose-200/70">
-                  <span className="text-[10px] font-mono text-slate-600 truncate">
-                    Standee Token: {qrScanToken || '---'}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={resettingQr}
-                    onClick={handleResetStandeeQr}
-                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10px] font-bold transition shrink-0"
-                  >
+                  <span className="text-[10px] font-mono text-slate-600 truncate">Standee Token: {qrScanToken || '---'}</span>
+                  <button type="button" disabled={resettingQr} onClick={handleResetStandeeQr} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10px] font-bold transition shrink-0">
                     {resettingQr ? 'Resetting...' : '🔄 Reset QR'}
                   </button>
                 </div>
-
-                <p className="text-[10px] text-rose-800 leading-tight">
-                  Tip: If someone posts a photo of your counter QR online, keep <strong>Manual Approval</strong> ON so you check each order before printing.
-                </p>
               </div>
 
-              {/* 6-DIGIT ADMIN PIN FIELD */}
+              {/* ADMIN PIN */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
                 <label className="block font-bold text-slate-800 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-emerald-600" />
                   <span>🔐 Counter Admin PIN (6 Numbers)</span>
                 </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={adminPin}
-                  onChange={(e) => setAdminPin(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-center font-bold tracking-widest text-slate-900 bg-white outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-                <p className="text-[10px] text-slate-500">
-                  Password to log in to this shop admin panel. You can change this anytime and click Save Settings.
-                </p>
+                <input type="text" maxLength={6} value={adminPin} onChange={(e) => setAdminPin(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-center font-bold tracking-widest text-slate-900 bg-white outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
 
-              {/* SINGLE ACTIVE CUSTOMER PAYMENT CHANNEL SELECTOR */}
+              {/* PAYMENT CHANNEL SELECTOR */}
               <div className="p-3.5 bg-slate-50 rounded-2xl border-2 border-emerald-200 space-y-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-black text-slate-900 text-xs">💳 Active Customer Payment Method</span>
-                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    1 Active Mode Only
-                  </span>
+                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">1 Active Mode Only</span>
                 </div>
-                <p className="text-[10px] text-slate-600 leading-tight">
-                  Only <strong>one</strong> payment option is active on your customer kiosk at a time when you click Save Settings.
-                </p>
-
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActivePaymentChannel('cash')}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      activePaymentChannel === 'cash'
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+                  <button type="button" onClick={() => setActivePaymentChannel('cash')} className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${activePaymentChannel === 'cash' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}`}>
                     <Banknote className="w-4 h-4" />
                     <span>💵 Cash at Counter</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActivePaymentChannel('upi_qr')}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      activePaymentChannel === 'upi_qr'
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+                  <button type="button" onClick={() => setActivePaymentChannel('upi_qr')} className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${activePaymentChannel === 'upi_qr' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}`}>
                     <QrCode className="w-4 h-4" />
                     <span>📱 Shop UPI QR</span>
                   </button>
-
-                  <button
-                    type="button"
-                    disabled={!isEasySplitVerified}
-                    onClick={() => isEasySplitVerified && setActivePaymentChannel('easy_split')}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      !isEasySplitVerified
-                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                        : activePaymentChannel === 'easy_split'
-                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+                  <button type="button" disabled={!isEasySplitVerified} onClick={() => isEasySplitVerified && setActivePaymentChannel('easy_split')} className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${!isEasySplitVerified ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : activePaymentChannel === 'easy_split' ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}`}>
                     <Building2 className="w-4 h-4" />
                     <span>⚡ Cashfree Easy Split</span>
-                    <span className="text-[9px] font-normal">
-                      {isEasySplitVerified ? 'Verified • Toggle Anytime' : 'Verify Below First'}
-                    </span>
+                    <span className="text-[9px] font-normal">{isEasySplitVerified ? 'Verified • Toggle Anytime' : 'Verify Below First'}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    disabled={isPlanSelfPgLocked}
-                    onClick={() => !isPlanSelfPgLocked && setActivePaymentChannel('own_gateway')}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      isPlanSelfPgLocked
-                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                        : activePaymentChannel === 'own_gateway'
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+                  <button type="button" disabled={isPlanSelfPgLocked} onClick={() => !isPlanSelfPgLocked && setActivePaymentChannel('own_gateway')} className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${isPlanSelfPgLocked ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : activePaymentChannel === 'own_gateway' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}`}>
                     <CreditCard className="w-4 h-4" />
                     <span>🔐 Own Gateway</span>
-                    <span className="text-[9px] font-normal">
-                      {isPlanSelfPgLocked ? 'Plan Locked' : 'Razorpay / Cashfree'}
-                    </span>
+                    <span className="text-[9px] font-normal">{isPlanSelfPgLocked ? 'Plan Locked' : 'Razorpay / Cashfree'}</span>
                   </button>
                 </div>
               </div>
 
-              {/* SHOP DIRECT UPI ID + REGISTERED BANKING NAME (Exact-Amount QR Display) */}
+              {/* SHOP UPI */}
               <div className="p-3 bg-gradient-to-br from-emerald-50 to-teal-50/70 border border-emerald-200 rounded-2xl space-y-2.5">
                 <div>
                   <label className="block font-bold text-emerald-950 flex items-center gap-1.5 mb-1">
                     <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
                     <span>💸 Shop Direct UPI ID (Exact-Amount QR)</span>
                   </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. yourname@okaxis, shop@okhdfcbank"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-emerald-300 font-mono text-emerald-950 bg-white font-bold outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
+                  <input type="text" placeholder="e.g. yourname@okaxis" value={upiId} onChange={(e) => setUpiId(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-emerald-300 font-mono text-emerald-950 bg-white font-bold outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
-
                 <div>
-                  <label className="block font-bold text-emerald-950 mb-1">
-                    🏦 UPI Registered Banking Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. RAJANEESH T / RTS DIGITAL SEVA"
-                    value={upiName}
-                    onChange={(e) => setUpiName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-emerald-300 text-emerald-950 bg-white font-bold outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
+                  <label className="block font-bold text-emerald-950 mb-1">🏦 UPI Registered Banking Name</label>
+                  <input type="text" placeholder="e.g. RAJANEESH T / RTS DIGITAL SEVA" value={upiName} onChange={(e) => setUpiName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-emerald-300 text-emerald-950 bg-white font-bold outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
-
-                <p className="text-[10px] text-emerald-800 leading-tight">
-                  When <strong>Shop UPI QR</strong> is active above, customers see a scannable QR code for the exact payable order amount (no raw UPI link).
-                </p>
               </div>
 
-              {/* INDIVIDUAL SHOP PAYMENT GATEWAY BOX (ONLY WHEN 'own_gateway' SELECTED) */}
+              {/* OWN GATEWAY (CREDENTIALS LOCKED / PRESERVED ACROSS MODE SWITCHES) */}
               {!isPlanSelfPgLocked && activePaymentChannel === 'own_gateway' && (
                 <div className="p-3.5 bg-gradient-to-br from-indigo-50 to-purple-50/70 border border-indigo-200 rounded-2xl space-y-2.5">
                   <span className="font-extrabold text-indigo-950 flex items-center gap-1.5 text-xs">
                     <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
                     <span>⚡ Individual Shop Payment Gateway</span>
                   </span>
-
                   <div>
                     <label className="block text-[11px] font-bold text-indigo-950 mb-1">Select Gateway Provider</label>
-                    <select
-                      value={gatewayProvider}
-                      onChange={(e) => setGatewayProvider(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-xl border border-indigo-300 bg-white font-bold text-indigo-950 outline-none"
-                    >
+                    <select value={gatewayProvider} onChange={(e) => setGatewayProvider(e.target.value)} className="w-full px-2.5 py-1.5 rounded-xl border border-indigo-300 bg-white font-bold text-indigo-950 outline-none">
                       <option value="cashfree">Cashfree Payments</option>
                       <option value="razorpay">Razorpay Payment Gateway</option>
                       <option value="phonepe">PhonePe PG</option>
                     </select>
                   </div>
-
                   <div>
                     <label className="block text-[11px] font-bold text-indigo-950 mb-1">
                       {gatewayProvider === 'razorpay' ? 'Razorpay Key ID (e.g. rzp_live_...)' : 'App ID / Merchant Key ID'}
                     </label>
-                    <input
-                      type="text"
-                      placeholder={gatewayProvider === 'razorpay' ? 'rzp_live_xxxxxxxxxxxx' : 'Enter API Key / App ID'}
-                      value={gatewayKeyId}
-                      onChange={(e) => setGatewayKeyId(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"
-                    />
+                    <input type="text" value={gatewayKeyId} onChange={(e) => setGatewayKeyId(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none" />
                   </div>
-
                   <div>
-                    <label className="block text-[11px] font-bold text-indigo-950 mb-1">
-                      Secret Key / Salt Key (Stored Privately on Server)
-                    </label>
-                    <input
-                      type="password"
-                      placeholder={gatewayKeyId ? '•••••••••••••••• (Saved Privately)' : 'Enter Secret Key'}
-                      value={gatewayKeySecret}
-                      onChange={(e) => setGatewayKeySecret(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none"
-                    />
+                    <label className="block text-[11px] font-bold text-indigo-950 mb-1">Secret Key / Salt Key (Locked on Server)</label>
+                    <input type="password" placeholder={gatewayKeyId ? '•••••••••••••••• (Saved & Locked)' : 'Enter Secret Key'} value={gatewayKeySecret} onChange={(e) => setGatewayKeySecret(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-indigo-300 font-mono text-xs bg-white text-slate-900 outline-none" />
                   </div>
-
-                  <p className="text-[10px] text-indigo-800 leading-tight">
-                    ✅ Customer payments settle directly through your {gatewayProvider.toUpperCase()} account. Only this single gateway runs when saved.
-                  </p>
                 </div>
               )}
 
-              {/* PAYMENT GATEWAY, SETTLEMENT & REFUND DISCLAIMER */}
+              {/* DISCLAIMER */}
               <div className="p-3 bg-amber-50/80 border border-amber-300 rounded-2xl space-y-1 text-[10px] text-amber-950">
                 <p className="font-extrabold flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span>Payment Gateway, Settlement &amp; Refund Disclaimer</span>
                 </p>
                 <p className="leading-relaxed">
-                  Gateway availability, UPI/QR clearing, and bank payouts follow the active payment gateway&apos;s settlement schedule (including T+1/T+2 cycles or deferred holds during verification/disputes). Tax/GST compliance remains the shop&apos;s responsibility, and refunds/chargebacks follow gateway and{' '}
-                  <Link to="/vendor-policy" target="_blank" className="underline font-bold text-amber-900">
-                    Vendor Policy
-                  </Link>{' '}
-                  rules.
+                  Settlements follow gateway schedules and{' '}
+                  <Link to="/vendor-policy" target="_blank" className="underline font-bold text-amber-900">Vendor Policy</Link>.
                 </p>
               </div>
 
-              {/* DAILY 8:00 PM CONSOLIDATED EMAIL STATEMENT TOGGLE */}
+              {/* 8 PM STATEMENT */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="font-bold text-slate-800 flex items-center gap-1.5 text-xs">
                     <Mail className="w-3.5 h-3.5 text-emerald-600" />
                     <span>🕗 Daily 8:00 PM Statement Email</span>
                   </span>
-                  <span className="text-[10px] text-slate-500 block">
-                    Sends 1 consolidated summary email daily at 8 PM
-                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDailyStatementEnabled(!dailyStatementEnabled)}
-                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    dailyStatementEnabled ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
+                <button type="button" onClick={() => setDailyStatementEnabled(!dailyStatementEnabled)} className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${dailyStatementEnabled ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'}`}>
                   {dailyStatementEnabled ? 'ON (8 PM)' : 'OFF'}
                 </button>
               </div>
 
-              {/* PRINTER DOUBLE-SIDED (DUPLEX) CAPABILITY TOGGLE */}
-              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-blue-950 flex items-center gap-1.5 text-xs">
-                    <Layers className="w-3.5 h-3.5 text-blue-600" />
-                    <span>🔄 Printer Supports Double-Sided (Duplex)</span>
-                  </span>
-                  <span className="text-[10px] text-blue-700 block">
-                    {isPlanDuplexLocked
-                      ? '🔒 Locked by Super Admin Plan'
-                      : 'Shows 1-Sided / 2-Sided & Front+Back A4 option on Kiosk'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={isPlanDuplexLocked}
-                  onClick={() => setDuplexSupported(!duplexSupported)}
-                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                    isPlanDuplexLocked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : duplexSupported
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {isPlanDuplexLocked ? 'LOCKED' : duplexSupported ? 'YES (ON)' : 'NO (1-SIDE ONLY)'}
-                </button>
-              </div>
-
-              {/* ANTI-SPAM PIN GATE */}
+              {/* PIN GATE */}
               <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-2.5">
                 <div className="flex justify-between items-center">
-                  <div>
-                    <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <Lock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>🔐 Counter PIN Protection</span>
-                    </div>
-                    {isPlanPinGateLocked && (
-                      <span className="text-[9px] font-black text-amber-800 block">
-                        🔒 Locked by Super Admin Plan
-                      </span>
-                    )}
+                  <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                    <Lock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>🔐 Counter PIN Protection</span>
                   </div>
-                  <button
-                    type="button"
-                    disabled={isPlanPinGateLocked}
-                    onClick={() => setIsPinProtected(!isPinProtected)}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${
-                      isPlanPinGateLocked
-                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                        : isPinProtected
-                        ? 'bg-amber-500 text-white shadow-sm'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
+                  <button type="button" disabled={isPlanPinGateLocked} onClick={() => setIsPinProtected(!isPinProtected)} className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition ${isPlanPinGateLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : isPinProtected ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-200 text-slate-600'}`}>
                     {isPlanPinGateLocked ? 'LOCKED' : isPinProtected ? 'ENABLED' : 'DISABLED'}
                   </button>
                 </div>
-
                 {!isPlanPinGateLocked && isPinProtected && (
-                  <div className="pt-1">
-                    <label className="block text-[11px] font-semibold text-amber-900 mb-1">
-                      Set 4-Digit Access PIN:
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={6}
-                      value={counterPin}
-                      onChange={(e) => setCounterPin(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-amber-300 font-mono font-bold text-amber-950 text-center tracking-widest text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                  </div>
+                  <input type="text" maxLength={6} value={counterPin} onChange={(e) => setCounterPin(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-amber-300 font-mono font-bold text-amber-950 text-center tracking-widest text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500" />
                 )}
               </div>
 
-              {/* PRINT EXECUTION MODE */}
+              {/* AUTO-PILOT / MANUAL */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
                 <span className="font-bold text-slate-800 block text-xs">⚡ Print Execution Mode</span>
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAutoPrintEnabled(true)}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      autoPrintEnabled 
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+                  <button type="button" onClick={() => setAutoPrintEnabled(true)} className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${autoPrintEnabled ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}`}>
                     <Play className="w-3.5 h-3.5" />
                     <span>🤖 Auto-Pilot</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setAutoPrintEnabled(false)}
-                    className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${
-                      !autoPrintEnabled 
-                        ? 'bg-amber-600 text-white border-amber-600 shadow-sm' 
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+                  <button type="button" onClick={() => setAutoPrintEnabled(false)} className={`py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center gap-1 border transition ${!autoPrintEnabled ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}`}>
                     <Pause className="w-3.5 h-3.5" />
                     <span>✋ Manual Approval</span>
                   </button>
                 </div>
               </div>
 
-              {/* TARGET COUNTER PRINTER + OPTIONAL PHOTO PRINTER */}
+              {/* LIVE PRINTER DROPDOWNS */}
               <div className="space-y-2">
-                <label className="block font-bold text-slate-700 mb-1">🖨️ Primary A4 Document Printer</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  🖨️ Primary A4 Document Printer
+                  {installedPrinters.length > 0 && (
+                    <span className="ml-1.5 text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
+                      {installedPrinters.length} Live
+                    </span>
+                  )}
+                </label>
                 <select
                   value={isCustomPrinter ? 'CUSTOM' : targetPrinter}
                   onChange={(e) => {
@@ -3242,45 +2957,34 @@ export default function AdminPage() {
                   }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-bold bg-white"
                 >
-                  {COMMON_PRINTERS.map((printerName) => (
+                  {mergedPrinters.map((printerName) => (
                     <option key={printerName} value={printerName}>
-                      {printerName}
+                      {installedPrinters.includes(printerName) ? `🟢 ${printerName}` : printerName}
                     </option>
                   ))}
                   <option value="CUSTOM">➕ Other Printer (Type Custom Name)</option>
                 </select>
 
                 {isCustomPrinter && (
-                  <input
-                    type="text"
-                    placeholder="Type exact Windows printer name (e.g. Canon LBP2900)"
-                    value={targetPrinter}
-                    onChange={(e) => setTargetPrinter(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50/30 outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
-                  />
+                  <input type="text" placeholder="Type exact Windows printer name" value={targetPrinter} onChange={(e) => setTargetPrinter(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50/30 outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
                 )}
 
                 <div className="pt-1">
-                  <label className="block font-bold text-slate-700 mb-1">
-                    📸 Separate Photo / Color Printer (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Leave empty to use Primary Printer"
-                    value={photoPrinter}
-                    onChange={(e) => setPhotoPrinter(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none text-slate-800"
-                  />
+                  <label className="block font-bold text-slate-700 mb-1">📸 Separate Photo / Color Printer (Optional)</label>
+                  <select value={photoPrinter} onChange={(e) => setPhotoPrinter(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-semibold bg-white text-slate-800">
+                    <option value="">Same as Primary Printer</option>
+                    {mergedPrinters.map((printerName) => (
+                      <option key={`photo-${printerName}`} value={printerName}>
+                        {installedPrinters.includes(printerName) ? `🟢 ${printerName}` : printerName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">🧹 Auto-Delete Files</label>
-                <select
-                  value={autoDeleteHours}
-                  onChange={(e) => setAutoDeleteHours(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-bold bg-white"
-                >
+                <select value={autoDeleteHours} onChange={(e) => setAutoDeleteHours(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-bold bg-white">
                   <option value={1}>Auto-delete after 1 Hour</option>
                   <option value={4}>Auto-delete after 4 Hours</option>
                   <option value={12}>Auto-delete after 12 Hours</option>
@@ -3290,20 +2994,10 @@ export default function AdminPage() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">📢 Counter Collection Notice</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Collect prints at Counter 1"
-                  value={counterNotice}
-                  onChange={(e) => setCounterNotice(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none"
-                />
+                <input type="text" placeholder="e.g. Collect prints at Counter 1" value={counterNotice} onChange={(e) => setCounterNotice(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none" />
               </div>
 
-              <button
-                type="submit"
-                disabled={saving}
-                className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl transition flex items-center justify-center gap-1.5 mt-2 shadow-lg shadow-emerald-600/25"
-              >
+              <button type="submit" disabled={saving} className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl transition flex items-center justify-center gap-1.5 mt-2 shadow-lg shadow-emerald-600/25">
                 <Save className="w-4 h-4" />
                 <span>{saving ? '⏳ Saving...' : saveSuccess ? '✅ Saved Successfully!' : '💾 Save Settings'}</span>
               </button>
@@ -3311,7 +3005,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Right Column: Live Queue, Cashfree Easy Split Vendor Onboarding, Dynamic Page Rate & 1-Month Statement Ledger */}
+        {/* Right Column */}
         <div className="md:col-span-2 space-y-6">
           <div className="bg-white rounded-3xl border-2 border-emerald-200/80 shadow-md overflow-hidden">
             <div className="p-4 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-cyan-50 border-b border-emerald-100 flex flex-wrap justify-between items-center gap-2">
@@ -3320,33 +3014,20 @@ export default function AdminPage() {
                   <Printer className="w-4 h-4 text-emerald-600" />
                   <span>🖨️ Live Print Queue</span>
                 </h2>
-                <p className="text-[11px] text-slate-600">
-                  Select individual files or click Print Now on the specific file you want to print
-                </p>
+                <p className="text-[11px] text-slate-600">Select individual files or click Print Now on the specific file you want to print</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {selectedOrderIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handlePrintSelectedOrders}
-                    className="text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm"
-                  >
+                  <button type="button" onClick={handlePrintSelectedOrders} className="text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm">
                     <Check className="w-3.5 h-3.5" />
                     <span>Print Selected ({selectedOrderIds.length})</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleEmergencyStopAllPrints}
-                  className="text-xs font-black bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm"
-                >
+                <button type="button" onClick={handleEmergencyStopAllPrints} className="text-xs font-black bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm">
                   <Pause className="w-3.5 h-3.5" />
                   <span>🛑 Emergency Stop</span>
                 </button>
-                <button
-                  onClick={loadShopData}
-                  className="text-xs font-bold bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full transition flex items-center gap-1 shadow-sm"
-                >
+                <button onClick={loadShopData} className="text-xs font-bold bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full transition flex items-center gap-1 shadow-sm">
                   <RefreshCw className="w-3 h-3 text-emerald-600" />
                   <span>Refresh ({orders.length})</span>
                 </button>
@@ -3357,7 +3038,6 @@ export default function AdminPage() {
               <div className="p-10 text-center text-slate-400 text-xs space-y-1">
                 <p className="text-2xl">📭</p>
                 <p className="font-bold text-slate-600">No orders placed yet today.</p>
-                <p className="text-[11px]">New customer prints will appear here automatically.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -3384,18 +3064,10 @@ export default function AdminPage() {
                       const isCurrentlyApproving = approvingIds.includes(o.id);
 
                       return (
-                        <tr
-                          key={o.id}
-                          className={needsApproval ? 'bg-amber-50/80 font-semibold' : 'hover:bg-emerald-50/30'}
-                        >
+                        <tr key={o.id} className={needsApproval ? 'bg-amber-50/80 font-semibold' : 'hover:bg-emerald-50/30'}>
                           <td className="py-3 px-3">
                             {needsApproval && (
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => toggleSelectOrder(o.id)}
-                                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
-                              />
+                              <input type="checkbox" checked={isChecked} onChange={() => toggleSelectOrder(o.id)} className="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
                             )}
                           </td>
                           <td className="py-3 px-3 font-mono font-black text-slate-900">{o.order_number}</td>
@@ -3406,8 +3078,7 @@ export default function AdminPage() {
                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase inline-block ${
                               o.status === 'completed' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
                               o.status === 'printing' ? 'bg-blue-100 text-blue-800 animate-pulse border border-blue-200' :
-                              o.status === 'cancelled' ? 'bg-rose-100 text-rose-800 border border-rose-300' :
-                              o.status === 'rejected' ? 'bg-rose-100 text-rose-800 border border-rose-200' :
+                              o.status === 'cancelled' || o.status === 'rejected' || o.status === 'failed' ? 'bg-rose-100 text-rose-800 border border-rose-300' :
                               o.status === 'waiting_counter_approval' || o.status === 'awaiting_payment' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
                               'bg-slate-100 text-slate-800'
                             }`}>
@@ -3417,16 +3088,16 @@ export default function AdminPage() {
                                 ? '⏳ AWAITING PAYMENT'
                                 : o.status}
                             </span>
+                            {o.error_message && (
+                              <span className="block text-[10px] font-bold text-rose-600 mt-1 max-w-[180px] leading-tight">
+                                ⚠️ {o.error_message}
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               {needsApproval ? (
-                                <button
-                                  type="button"
-                                  disabled={isCurrentlyApproving}
-                                  onClick={() => handleApproveOrder(o)}
-                                  className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:bg-slate-300 text-white rounded-xl font-black text-[11px] transition flex items-center gap-1 shadow-md shadow-emerald-600/30"
-                                >
+                                <button type="button" disabled={isCurrentlyApproving} onClick={() => handleApproveOrder(o)} className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-black text-[11px] flex items-center gap-1 shadow-md">
                                   <Check className="w-3.5 h-3.5" />
                                   <span>{isCurrentlyApproving ? 'Sending...' : '🖨️ Print'}</span>
                                 </button>
@@ -3434,36 +3105,19 @@ export default function AdminPage() {
                                 <span className="text-[10px] font-extrabold text-emerald-600 mr-1">✅ Printed</span>
                               ) : o.status === 'paid' || o.status === 'printing' ? (
                                 <>
-                                  <span className="text-[10px] font-mono font-bold text-blue-600 animate-pulse">
-                                    ⏳ Spooling...
-                                  </span>
+                                  <span className="text-[10px] font-mono font-bold text-blue-600 animate-pulse">⏳ Spooling...</span>
                                   {o.status === 'printing' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRequeueOrder(o)}
-                                      className="px-2.5 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 rounded-xl font-bold text-[10px] transition"
-                                      title="Reset stuck job back to paid so RTS Print Agent retries it"
-                                    >
+                                    <button type="button" onClick={() => handleRequeueOrder(o)} className="px-2.5 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 rounded-xl font-bold text-[10px]">
                                       ↻ Retry
                                     </button>
                                   )}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRejectOrder(o)}
-                                    className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-xl font-bold text-[10px] transition"
-                                    title="Stop / Cancel this print job"
-                                  >
+                                  <button type="button" onClick={() => handleRejectOrder(o)} className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-xl font-bold text-[10px]">
                                     ⏹️ Stop
                                   </button>
                                 </>
                               ) : null}
 
-                              <button
-                                type="button"
-                                onClick={() => handleCancelAndDeleteOrder(o)}
-                                className="p-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl transition"
-                                title="Delete file permanently"
-                              >
+                              <button type="button" onClick={() => handleCancelAndDeleteOrder(o)} className="p-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl transition" title="Delete file permanently">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -3477,7 +3131,7 @@ export default function AdminPage() {
             )}
           </div>
 
-          {/* CASHFREE EASY SPLIT VENDOR ONBOARDING & VERIFICATION CARD */}
+          {/* CASHFREE EASY SPLIT VENDOR ONBOARDING */}
           <div className="bg-gradient-to-br from-white via-teal-50/50 to-emerald-50/50 rounded-3xl p-5 sm:p-6 border-2 border-teal-200 shadow-md space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-teal-100 pb-3.5">
               <div>
@@ -3489,45 +3143,14 @@ export default function AdminPage() {
                   Accept online customer payments without needing your own payment gateway—payouts settle directly to your bank account or UPI ID.
                 </p>
               </div>
-
               <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-full border ${
-                isEasySplitVerified
-                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                  : splitVendorStatus === 'pending'
-                  ? 'bg-amber-100 text-amber-800 border-amber-300'
-                  : splitVendorStatus === 'rejected'
-                  ? 'bg-rose-100 text-rose-800 border-rose-300'
-                  : 'bg-slate-100 text-slate-700 border-slate-300'
+                isEasySplitVerified ? 'bg-emerald-100 text-emerald-800 border-emerald-300' :
+                splitVendorStatus === 'pending' ? 'bg-amber-100 text-amber-800 border-amber-300' :
+                splitVendorStatus === 'rejected' ? 'bg-rose-100 text-rose-800 border-rose-300' :
+                'bg-slate-100 text-slate-700 border-slate-300'
               }`}>
-                {isEasySplitVerified
-                  ? `✅ Verified Vendor (${cashfreeVendorId})`
-                  : splitVendorStatus === 'pending'
-                  ? '⏳ Pending Super Admin Verification'
-                  : splitVendorStatus === 'rejected'
-                  ? '⚠️ Action Needed — Resubmit'
-                  : '🆕 Not Applied Yet'}
+                {isEasySplitVerified ? `✅ Verified Vendor (${cashfreeVendorId})` : splitVendorStatus === 'pending' ? '⏳ Pending Verification' : '🆕 Not Applied Yet'}
               </span>
-            </div>
-
-            <div className="grid sm:grid-cols-3 gap-2.5 text-[11px]">
-              <div className="bg-white border border-teal-200/80 rounded-2xl p-3 space-y-1">
-                <p className="font-black text-teal-900">🚀 No Gateway Needed</p>
-                <p className="text-slate-600 leading-snug">
-                  No Razorpay/Cashfree merchant account or website needed. Customers pay online and your share routes automatically.
-                </p>
-              </div>
-              <div className="bg-white border border-emerald-200/80 rounded-2xl p-3 space-y-1">
-                <p className="font-black text-emerald-900">⏱️ T+1 to T+2 Settlement</p>
-                <p className="text-slate-600 leading-snug">
-                  Payouts settle to your bank/UPI within T+1 to T+2 business days after order completion, with clear statements.
-                </p>
-              </div>
-              <div className="bg-white border border-indigo-200/80 rounded-2xl p-3 space-y-1">
-                <p className="font-black text-indigo-900">🔒 Your Details Stay Safe</p>
-                <p className="text-slate-600 leading-snug">
-                  Bank/UPI details and optional KYC documents are stored privately for payout verification only—never shared publicly.
-                </p>
-              </div>
             </div>
 
             {isEasySplitVerified && (
@@ -3541,23 +3164,8 @@ export default function AdminPage() {
                     Vendor ID: <code className="font-mono font-bold text-amber-300">{cashfreeVendorId}</code> • Switch Easy Split ON or OFF anytime and click <strong>Save Settings</strong>.
                   </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActivePaymentChannel(
-                      activePaymentChannel === 'easy_split' ? 'cash' : 'easy_split'
-                    )
-                  }
-                  className={`px-4 py-2 rounded-xl font-black text-xs transition ${
-                    activePaymentChannel === 'easy_split'
-                      ? 'bg-emerald-400 text-slate-950 shadow'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
-                  }`}
-                >
-                  {activePaymentChannel === 'easy_split'
-                    ? '✅ Easy Split: ON (Click Save Settings)'
-                    : '⏸️ Easy Split: OFF (Click to Turn ON)'}
+                <button type="button" onClick={() => setActivePaymentChannel(activePaymentChannel === 'easy_split' ? 'cash' : 'easy_split')} className={`px-4 py-2 rounded-xl font-black text-xs transition ${activePaymentChannel === 'easy_split' ? 'bg-emerald-400 text-slate-950 shadow' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'}`}>
+                  {activePaymentChannel === 'easy_split' ? '✅ Easy Split: ON' : '⏸️ Easy Split: OFF'}
                 </button>
               </div>
             )}
@@ -3566,21 +3174,11 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">🏪 Shop / Legal Business Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={shopName}
-                    onChange={(e) => setShopName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600"
-                  />
+                  <input type="text" required value={shopName} onChange={(e) => setShopName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">🏢 Business Type *</label>
-                  <select
-                    value={vendorBusinessType}
-                    onChange={(e) => setVendorBusinessType(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600"
-                  >
+                  <select value={vendorBusinessType} onChange={(e) => setVendorBusinessType(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600">
                     <option value="Individual / Sole Proprietorship">Individual / Sole Proprietorship</option>
                     <option value="Partnership Firm">Partnership Firm</option>
                     <option value="LLP">LLP</option>
@@ -3592,53 +3190,14 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">🆔 Preferred Cashfree Vendor ID</label>
-                  <input
-                    type="text"
-                    disabled={isEasySplitVerified}
-                    placeholder={`e.g. RTS_SHOP_${shop.pairing_code || '001'}`}
-                    value={isEasySplitVerified ? cashfreeVendorId : preferredVendorId}
-                    onChange={(e) => setPreferredVendorId(sanitizeVendorIdInput(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none focus:border-teal-600 disabled:bg-slate-100 disabled:text-slate-600"
-                  />
-                  <span className="text-[10px] text-slate-500 block mt-0.5">
-                    Letters, numbers, and underscores only (no spaces).
-                  </span>
+                  <input type="text" disabled={isEasySplitVerified} value={isEasySplitVerified ? cashfreeVendorId : preferredVendorId} onChange={(e) => setPreferredVendorId(sanitizeVendorIdInput(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none disabled:bg-slate-100" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">⏱️ Preferred Settlement Cycle</label>
-                  <select
-                    value={preferredSettlementCycle}
-                    onChange={(e) => setPreferredSettlementCycle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:border-teal-600"
-                  >
-                    <option value="T+1">T+1 Business Day (Next Working Day)</option>
-                    <option value="T+2">T+2 Business Days (Standard Buffer)</option>
+                  <select value={preferredSettlementCycle} onChange={(e) => setPreferredSettlementCycle(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none">
+                    <option value="T+1">T+1 Business Day</option>
+                    <option value="T+2">T+2 Business Days</option>
                   </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">🪪 Business / Owner PAN (Optional)</label>
-                  <input
-                    type="text"
-                    maxLength={10}
-                    placeholder="e.g. ABCDE1234F"
-                    value={vendorPan}
-                    onChange={(e) => setVendorPan(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none focus:border-teal-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">🧾 GSTIN (Optional — if registered)</label>
-                  <input
-                    type="text"
-                    maxLength={15}
-                    placeholder="Leave blank if unregistered"
-                    value={vendorGstin}
-                    onChange={(e) => setVendorGstin(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono uppercase outline-none focus:border-teal-600"
-                  />
                 </div>
               </div>
 
@@ -3646,383 +3205,72 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-extrabold text-teal-950">💸 Settlement Payout Destination *</span>
                   <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setVendorSettlementMethod('bank')}
-                      className={`px-3 py-1 rounded-lg font-bold text-[11px] transition ${
-                        vendorSettlementMethod === 'bank'
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      🏦 Bank Account (NEFT/IMPS)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVendorSettlementMethod('upi')}
-                      className={`px-3 py-1 rounded-lg font-bold text-[11px] transition ${
-                        vendorSettlementMethod === 'upi'
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      📱 Verified UPI ID
-                    </button>
+                    <button type="button" onClick={() => setVendorSettlementMethod('bank')} className={`px-3 py-1 rounded-lg font-bold text-[11px] ${vendorSettlementMethod === 'bank' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'}`}>🏦 Bank</button>
+                    <button type="button" onClick={() => setVendorSettlementMethod('upi')} className={`px-3 py-1 rounded-lg font-bold text-[11px] ${vendorSettlementMethod === 'upi' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'}`}>📱 UPI</button>
                   </div>
                 </div>
-
-                {isEasySplitVerified && (
-                  <p className="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
-                    ℹ️ Need to switch your payout bank account later? Update the details below and submit—Super Admin will update Cashfree and re-verify your payout destination.
-                  </p>
-                )}
-
                 {vendorSettlementMethod === 'bank' ? (
-                  <div className="space-y-2.5">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Account Holder Name (As per Bank Passbook) *</label>
-                      <input
-                        type="text"
-                        placeholder="Exact bank account holder name"
-                        value={bankAccountName}
-                        onChange={(e) => setBankAccountName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold outline-none focus:border-teal-600"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Bank Account Number *</label>
-                        <input
-                          type="text"
-                          placeholder="Enter account number"
-                          value={bankAccountNumber}
-                          onChange={(e) => setBankAccountNumber(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono outline-none focus:border-teal-600"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">IFSC Code *</label>
-                        <input
-                          type="text"
-                          maxLength={11}
-                          placeholder="e.g. SBIN0001234"
-                          value={bankIfsc}
-                          onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono uppercase outline-none focus:border-teal-600"
-                        />
-                      </div>
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="text" placeholder="Account Holder Name" value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs outline-none" />
+                    <input type="text" placeholder="Account Number" value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs outline-none" />
+                    <input type="text" maxLength={11} placeholder="IFSC Code" value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase())} className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono uppercase text-xs outline-none" />
                   </div>
                 ) : (
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Verified Settlement UPI ID *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. yourshop@okaxis"
-                      value={upiId}
-                      onChange={(e) => setUpiId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold outline-none focus:border-teal-600"
-                    />
-                  </div>
+                  <input type="text" placeholder="Verified UPI ID" value={upiId} onChange={(e) => setUpiId(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold text-xs outline-none" />
                 )}
               </div>
 
-              <div className="p-3.5 bg-white border border-slate-200 rounded-2xl space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-bold text-slate-800 block">
-                      📎 Upload Supporting Documents (Optional)
-                    </span>
-                    <span className="text-[10px] text-slate-500">
-                      Cancelled cheque / passbook front page, PAN, or Shop License (PDF, JPG, PNG • Max 5 MB). Stored privately for verification only.
-                    </span>
-                  </div>
-
-                  <label className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-[11px] cursor-pointer inline-flex items-center gap-1.5 transition shrink-0">
-                    <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{uploadingVendorDocs ? 'Uploading...' : 'Choose File(s)'}</span>
-                    <input
-                      type="file"
-                      multiple
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      disabled={uploadingVendorDocs}
-                      onChange={handleUploadVendorDocs}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-
-                {vendorDocUrls.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {vendorDocUrls.map((docPath, idx) => {
-                      const fileName = docPath.split('/').pop() || `Document ${idx + 1}`;
-                      return (
-                        <span
-                          key={docPath}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-900"
-                        >
-                          <FileText className="w-3 h-3 text-emerald-600" />
-                          <span className="truncate max-w-[160px]">{fileName}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setVendorDocUrls((prev) => prev.filter((item) => item !== docPath))
-                            }
-                            className="text-rose-600 hover:text-rose-800 font-black"
-                            title="Remove attachment"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="p-3.5 bg-slate-900 text-slate-200 rounded-2xl space-y-2.5 border border-slate-700">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowPolicySummary(!showPolicySummary)}
-                    className="text-xs font-black text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1.5"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>RTS Print Online — Vendor Terms, Settlement &amp; Refund Policy Summary</span>
-                    {showPolicySummary ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-
-                  <Link
-                    to="/vendor-policy"
-                    target="_blank"
-                    className="text-[11px] font-bold text-cyan-300 hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>Open Full /vendor-policy</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </div>
-
+              <div className="p-3.5 bg-slate-900 text-slate-200 rounded-2xl space-y-2 border border-slate-700">
+                <button type="button" onClick={() => setShowPolicySummary(!showPolicySummary)} className="text-xs font-black text-emerald-300 inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Vendor Terms &amp; Refund Policy Summary</span>
+                  {showPolicySummary ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
                 {showPolicySummary && (
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 space-y-1.5 leading-relaxed">
-                    <p>
-                      <strong>1. Onboarding &amp; Accuracy:</strong> No own payment gateway needed. You are responsible for accurate bank/UPI details.
-                    </p>
-                    <p>
-                      <strong>2. Split Settlement (T+1 to T+2):</strong> Customer payments divide into Vendor Share and Platform Fee, settling in T+1 to T+2 business days after completion. Settlements may be deferred if printing is incomplete or under quality/dispute review.
-                    </p>
-                    <p>
-                      <strong>3. Customer Privacy:</strong> Downloaded customer files and misprints must be deleted/shredded after fulfillment and never stored or shared.
-                    </p>
-                    <p>
-                      <strong>4. Refunds &amp; Chargebacks:</strong> Cancellations before printing reverse the split to ₹0. Refunds/reprints caused by Vendor print errors or non-delivery are deducted from your unsettled split balance. Proof of print/pickup must be provided within 24 hours during disputes.
-                    </p>
-                    <p>
-                      <strong>5. Taxes:</strong> Each Vendor is independently responsible for declaring income and applicable GST/tax compliance.
-                    </p>
-                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Payouts settle in T+1 to T+2 business days per Cashfree &amp; Vendor Policy. Customer files must be deleted after fulfillment.
+                  </p>
                 )}
-
                 <label className="flex items-start gap-2.5 pt-1 cursor-pointer text-[11px] text-white font-semibold">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={vendorPolicyAccepted}
-                    onChange={(e) => setVendorPolicyAccepted(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-emerald-500 rounded shrink-0 cursor-pointer"
-                  />
-                  <span>
-                    I confirm that my bank/UPI details are accurate and I agree to the{' '}
-                    <Link
-                      to="/vendor-policy"
-                      target="_blank"
-                      className="text-emerald-300 underline font-bold"
-                    >
-                      RTS Print Online Vendor Terms, Settlement &amp; Refund Policy
-                    </Link>
-                    .
-                    {vendorPolicyAcceptedAt && (
-                      <span className="block text-[10px] text-emerald-400 font-mono mt-0.5">
-                        ✓ Accepted on {new Date(vendorPolicyAcceptedAt).toLocaleString('en-IN')}
-                      </span>
-                    )}
-                  </span>
+                  <input type="checkbox" required checked={vendorPolicyAccepted} onChange={(e) => setVendorPolicyAccepted(e.target.checked)} className="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+                  <span>I agree to the <Link to="/vendor-policy" target="_blank" className="text-emerald-300 underline font-bold">Vendor Terms, Settlement &amp; Refund Policy</Link>.</span>
                 </label>
               </div>
 
-              <button
-                type="submit"
-                disabled={submittingVendorApplication || !vendorPolicyAccepted}
-                className="w-full py-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:bg-slate-300 disabled:text-slate-500 text-white font-black rounded-xl transition flex items-center justify-center gap-2 shadow-md"
-              >
+              <button type="submit" disabled={submittingVendorApplication || !vendorPolicyAccepted} className="w-full py-3 bg-gradient-to-r from-teal-600 to-emerald-600 disabled:bg-slate-300 text-white font-black rounded-xl transition flex items-center justify-center gap-2 shadow-md">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>
-                  {submittingVendorApplication
-                    ? '⏳ Submitting Vendor Onboarding...'
-                    : splitVendorStatus === 'pending'
-                    ? '🔄 Update Easy Split Application Details'
-                    : isEasySplitVerified
-                    ? '💾 Save & Re-Verify Updated Bank / UPI Details'
-                    : '🚀 Submit Easy Split Onboarding for Verification'}
-                </span>
+                <span>{submittingVendorApplication ? '⏳ Submitting...' : '🚀 Submit Easy Split Onboarding'}</span>
               </button>
             </form>
           </div>
 
-          {/* Pricing Rules + ID Card 2-in-1 & Passport Photo Custom Rates */}
+          {/* DYNAMIC PAGE RATE & CUSTOM RATES */}
           <div className="bg-gradient-to-br from-white via-amber-50/40 to-emerald-50/40 rounded-3xl p-5 border-2 border-amber-200/80 shadow-md space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-amber-600" />
                 <span>💰 Dynamic Page Rate</span>
               </h2>
-              <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">⚡ Auto-saves when you change a rate</span>
+              <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">⚡ Auto-saves</span>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {pricing.map((rule) => (
-                <div
-                  key={rule.id}
-                  className={`p-3 rounded-2xl border shadow-sm space-y-1.5 ${
-                    rule.is_color
-                      ? 'bg-gradient-to-br from-pink-50/70 to-amber-50/70 border-pink-200'
-                      : 'bg-white border-slate-200'
-                  }`}
-                >
+                <div key={rule.id} className={`p-3 rounded-2xl border shadow-sm space-y-1.5 ${rule.is_color ? 'bg-gradient-to-br from-pink-50/70 to-amber-50/70 border-pink-200' : 'bg-white border-slate-200'}`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold text-slate-800 block">
-                      {rule.is_color ? '🌈' : '⬛'} {rule.paper_size} {rule.is_color ? 'Color' : 'B&W'}
-                    </span>
-                    {savedRuleId === rule.id && (
-                      <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
-                        ✓ Saved
-                      </span>
-                    )}
+                    <span className="text-[11px] font-extrabold text-slate-800">{rule.is_color ? '🌈' : '⬛'} {rule.paper_size} {rule.is_color ? 'Color' : 'B&W'}</span>
+                    {savedRuleId === rule.id && <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">✓ Saved</span>}
                   </div>
-                  <span className="text-[10px] text-slate-500 block font-medium">
-                    {rule.is_double_sided ? '🔄 Double-sided' : '📄 Single-sided'}
-                  </span>
+                  <span className="text-[10px] text-slate-500 block">{rule.is_double_sided ? '🔄 Double-sided' : '📄 Single-sided'}</span>
                   <div className="flex items-center gap-1 pt-1">
                     <span className="text-xs font-black text-emerald-700">₹</span>
-                    <input
-                      key={`${rule.id}-${rule.price_per_page}`}
-                      type="number"
-                      step="0.5"
-                      defaultValue={rule.price_per_page}
-                      onBlur={(e) => handleUpdatePrice(rule.id, parseFloat(e.target.value))}
-                      className="w-20 px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
+                    <input key={`${rule.id}-${rule.price_per_page}`} type="number" step="0.5" defaultValue={rule.price_per_page} onBlur={(e) => handleUpdatePrice(rule.id, parseFloat(e.target.value))} className="w-20 px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-black text-slate-900" />
                   </div>
                 </div>
               ))}
             </div>
-
-            <div className="pt-3 border-t border-amber-200/70 space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs font-black text-indigo-950 flex items-center gap-1.5">
-                  <Scissors className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>🪪 ID Card (2-in-1) & 📸 Passport Photo (8 Pics) Sheet Rates</span>
-                </span>
-                <span className="text-[10px] font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full border border-indigo-200">
-                  Per A4 Sheet Rate
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-gradient-to-r from-indigo-50 to-blue-50 p-3 rounded-2xl border border-indigo-200 flex items-center justify-between shadow-sm">
-                  <div>
-                    <span className="text-[11px] font-extrabold text-indigo-950 block">
-                      🪪 ID Print 2-in-1 (B&W)
-                    </span>
-                    <span className="text-[10px] text-indigo-700 block">
-                      Front + Back on 1 A4
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-black text-indigo-900">₹</span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      value={idCardBwPrice}
-                      onChange={(e) => setIdCardBwPrice(parseFloat(e.target.value) || 0)}
-                      onBlur={(e) => handleUpdateCustomServiceRate('id_card_bw_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 p-3 rounded-2xl border border-indigo-200 flex items-center justify-between shadow-sm">
-                  <div>
-                    <span className="text-[11px] font-extrabold text-indigo-950 block">
-                      🌈 ID Print 2-in-1 (Color)
-                    </span>
-                    <span className="text-[10px] text-indigo-700 block">
-                      Front + Back on 1 A4
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-black text-indigo-900">₹</span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      value={idCardColorPrice}
-                      onChange={(e) => setIdCardColorPrice(parseFloat(e.target.value) || 0)}
-                      onBlur={(e) => handleUpdateCustomServiceRate('id_card_color_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-r from-pink-50 to-rose-50 p-3 rounded-2xl border border-pink-200 flex items-center justify-between shadow-sm">
-                  <div>
-                    <span className="text-[11px] font-extrabold text-pink-950 block">
-                      📸 Passport 8 Pics (B&W)
-                    </span>
-                    <span className="text-[10px] text-pink-700 block">
-                      8 Photos on 1 A4 Sheet
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-black text-pink-900">₹</span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      value={passportBwPrice}
-                      onChange={(e) => setPassportBwPrice(parseFloat(e.target.value) || 0)}
-                      onBlur={(e) => handleUpdateCustomServiceRate('passport_bw_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-pink-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-pink-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-r from-pink-50 to-amber-50 p-3 rounded-2xl border border-pink-200 flex items-center justify-between shadow-sm">
-                  <div>
-                    <span className="text-[11px] font-extrabold text-pink-950 block">
-                      🌈 Passport 8 Pics (Color)
-                    </span>
-                    <span className="text-[10px] text-pink-700 block">
-                      8 Photos on 1 A4 Sheet
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-black text-pink-900">₹</span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      value={passportColorPrice}
-                      onChange={(e) => setPassportColorPrice(parseFloat(e.target.value) || 0)}
-                      onBlur={(e) => handleUpdateCustomServiceRate('passport_color_price', parseFloat(e.target.value))}
-                      className="w-16 px-2 py-1 bg-white border border-pink-300 rounded-lg text-xs font-black text-slate-900 outline-none focus:ring-2 focus:ring-pink-500"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* 1-MONTH TRANSACTION & VENDOR SETTLEMENT LEDGER */}
+          {/* 30-DAY LEDGER */}
           <div className="bg-white rounded-3xl p-5 border-2 border-teal-200/80 shadow-md space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
@@ -4030,515 +3278,115 @@ export default function AdminPage() {
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
                   <span>📊 Print Earnings &amp; Easy Split Settlement Ledger</span>
                 </h2>
-                <p className="text-[11px] text-slate-500">
-                  30-day accounting record • Consolidated email sent daily at 8:00 PM
-                </p>
               </div>
-
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handlePrintStatementReport}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-[11px] transition flex items-center gap-1"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>🖨️ Print / PDF</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={sendingStatementEmail}
-                  onClick={() => handleSendStatementEmail(false)}
-                  className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl text-[11px] transition flex items-center gap-1 shadow-sm"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>{sendingStatementEmail ? 'Emailing...' : '📧 Email'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShareStatementWhatsApp}
-                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-[11px] transition flex items-center gap-1 shadow-sm"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>💬 WhatsApp</span>
-                </button>
+                <button type="button" onClick={handlePrintStatementReport} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-[11px]">🖨️ Print / PDF</button>
+                <button type="button" disabled={sendingStatementEmail} onClick={() => handleSendStatementEmail(false)} className="px-3 py-1.5 bg-emerald-600 text-white font-bold rounded-xl text-[11px]">📧 Email</button>
+                <button type="button" onClick={handleShareStatementWhatsApp} className="px-3 py-1.5 bg-emerald-500 text-slate-950 font-black rounded-xl text-[11px]">💬 WhatsApp</button>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5 text-xs">
-                {[
-                  { id: 'today', label: '📅 Today' },
-                  { id: '7days', label: '📆 Last 7 Days' },
-                  { id: '30days', label: '🗓️ Last 30 Days' },
-                  { id: 'custom', label: '🔍 Custom' }
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setStatementRange(tab.id as any)}
-                    className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition ${
-                      statementRange === tab.id
-                        ? 'bg-slate-900 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-1 text-xs">
-                {[
-                  { id: 'ALL', label: 'All Channels' },
-                  { id: 'EASY_SPLIT', label: '⚡ Easy Split Only' },
-                  { id: 'DIRECT_SHOP', label: '🏦 Direct Shop Only' }
-                ].map((ch) => (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => setStatementChannelFilter(ch.id as any)}
-                    className={`px-2.5 py-1 rounded-lg font-bold text-[10px] transition ${
-                      statementChannelFilter === ch.id
-                        ? 'bg-teal-700 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {ch.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {statementRange === 'custom' && (
-              <div className="flex items-center gap-1.5 text-xs">
-                <input
-                  type="date"
-                  value={customStartDate}
-                  onChange={(e) => setCustomStartDate(e.target.value)}
-                  className="px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
-                />
-                <span className="text-slate-400">to</span>
-                <input
-                  type="date"
-                  value={customEndDate}
-                  onChange={(e) => setCustomEndDate(e.target.value)}
-                  className="px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
-                />
-              </div>
-            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <div className="bg-gradient-to-br from-emerald-50 to-green-100/70 border border-emerald-300 p-3 rounded-2xl shadow-sm">
+              <div className="bg-emerald-50 border border-emerald-300 p-3 rounded-2xl">
                 <span className="text-[10px] font-black uppercase text-emerald-800 block">💰 Gross Collection</span>
                 <span className="text-lg font-black font-mono text-emerald-950">₹{totalPeriodRevenue.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-emerald-700 block">{filteredTransactions.length} Orders</span>
               </div>
-
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 p-3 rounded-2xl shadow-sm">
+              <div className="bg-blue-50 border border-blue-200 p-3 rounded-2xl">
                 <span className="text-[10px] font-black uppercase text-blue-800 block">🏦 Direct Shop</span>
                 <span className="text-lg font-black font-mono text-slate-900">₹{directShopRevenue.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-blue-700 block">UPI QR / Cash / Own PG</span>
               </div>
-
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-3 rounded-2xl shadow-sm">
+              <div className="bg-amber-50 border border-amber-200 p-3 rounded-2xl">
                 <span className="text-[10px] font-black uppercase text-amber-800 block">🧾 Est. Platform Fee</span>
                 <span className="text-lg font-black font-mono text-amber-950">₹{splitBreakdown.estimatedPlatformFee.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-amber-700 block">
-                  {Number(shop.split_commission_percent || 0)}% + ₹{Number(shop.split_fixed_fee || 0)}
-                </span>
               </div>
-
-              <div className="bg-gradient-to-br from-teal-50 to-cyan-50 border border-teal-300 p-3 rounded-2xl shadow-sm">
+              <div className="bg-teal-50 border border-teal-300 p-3 rounded-2xl">
                 <span className="text-[10px] font-black uppercase text-teal-800 block">⚡ Est. Net Split Payout</span>
                 <span className="text-lg font-black font-mono text-teal-950">₹{splitBreakdown.estimatedNetPayout.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-teal-700 block">
-                  Gross: ₹{splitBreakdown.splitGross.toFixed(2)}
-                </span>
               </div>
-            </div>
-
-            <p className="text-[10px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 leading-relaxed">
-              ℹ️ Recorded amounts reflect logged orders over the last 30 days. Actual bank credit timing (typically T+1 to T+2 business days, or deferred holds during verification/disputes) follows Cashfree and banking rails under the{' '}
-              <Link to="/vendor-policy" target="_blank" className="underline font-bold text-teal-700">
-                Vendor Policy
-              </Link>
-              .
-            </p>
-
-            <div className="overflow-x-auto max-h-60 border border-slate-200 rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
-                  <tr>
-                    <th className="py-2 px-3">Date &amp; Time</th>
-                    <th className="py-2 px-3">Order #</th>
-                    <th className="py-2 px-3">Mode</th>
-                    <th className="py-2 px-3">Channel</th>
-                    <th className="py-2 px-3 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {filteredTransactions.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-6 text-center text-slate-400 text-xs">
-                        No transactions recorded in this date range.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredTransactions.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-slate-50/80">
-                        <td className="py-2 px-3 text-[11px] text-slate-500">
-                          {new Date(tx.created_at).toLocaleString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </td>
-                        <td className="py-2 px-3 font-mono font-bold text-slate-900">{tx.order_number}</td>
-                        <td className="py-2 px-3">
-                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[10px]">
-                            {tx.payment_mode}
-                          </span>
-                        </td>
-                        <td className="py-2 px-3">
-                          <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                            tx.collection_type === 'SPLIT_SETTLEMENT'
-                              ? 'bg-teal-100 text-teal-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}>
-                            {tx.collection_type === 'SPLIT_SETTLEMENT' ? 'Easy Split' : 'Direct Shop'}
-                          </span>
-                        </td>
-                        <td className="py-2 px-3 text-right font-mono font-black text-emerald-800">
-                          ₹{Number(tx.amount || 0).toFixed(2)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
             </div>
           </div>
         </div>
       </main>
 
-      {/* EXPIRED SHOP SUBSCRIPTION UPGRADE MODAL */}
+      {/* UPGRADE MODAL */}
       {showUpgradeModal && isSubscriptionExpired && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-emerald-200 my-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-emerald-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 block">
-                  ⛔ Subscription Expired • Kiosk Paused
-                </span>
-                <h3 className="text-base font-black text-slate-900">
-                  🚀 Upgrade / Renew {shop.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowUpgradeModal(false)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <h3 className="text-base font-black text-slate-900">🚀 Upgrade / Renew {shop.name}</h3>
+              <button type="button" onClick={() => setShowUpgradeModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-600"><X className="w-4 h-4" /></button>
             </div>
-
-            <div>
-              <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                📦 Select Subscription Plan:
-              </label>
-              <select
-                value={selectedUpgradePlanSlug}
-                onChange={(e) => setSelectedUpgradePlanSlug(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-500/50 bg-slate-50 font-extrabold text-xs text-slate-900 outline-none focus:border-emerald-600"
-              >
-                {upgradePlans.map((plan) => (
-                  <option key={plan.plan_slug} value={plan.plan_slug}>
-                    {plan.name} — ₹{plan.offer_price} / {plan.billing_period} ({plan.days} Days)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {activeUpgradePlanObj && (
-              <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white rounded-2xl p-4 space-y-3 border border-emerald-500/30">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 className="font-black text-base text-white">{activeUpgradePlanObj.name}</h4>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-2xl font-black font-mono text-emerald-400">
-                        ₹{activeUpgradePlanObj.offer_price}
-                      </span>
-                      {activeUpgradePlanObj.original_price > activeUpgradePlanObj.offer_price && (
-                        <span className="text-xs text-slate-400 line-through font-mono">
-                          ₹{activeUpgradePlanObj.original_price}
-                        </span>
-                      )}
-                      <span className="text-[11px] text-slate-300">
-                        / {activeUpgradePlanObj.billing_period} ({activeUpgradePlanObj.days} Days)
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-amber-400 text-slate-950">
-                    {activeUpgradePlanObj.badge_text}
-                  </span>
-                </div>
-
-                <ul className="space-y-1.5 text-xs text-slate-200 pt-2 border-t border-slate-800">
-                  {activeUpgradePlanObj.features.map((feat, idx) => (
-                    <li key={idx} className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowUpgradeModal(false)}
-                className="w-1/3 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold text-xs text-slate-600"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={upgradingSubscription}
-                onClick={handleProceedUpgradePayment}
-                className="w-2/3 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:bg-slate-300 text-white font-black rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>
-                  {upgradingSubscription
-                    ? '⏳ Opening Payment Gateway...'
-                    : `💳 Continue to Payment (₹${activeUpgradePlanObj?.offer_price || 199}) →`}
-                </span>
+            <select value={selectedUpgradePlanSlug} onChange={(e) => setSelectedUpgradePlanSlug(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-500/50 bg-slate-50 font-extrabold text-xs text-slate-900">
+              {upgradePlans.map((plan) => (
+                <option key={plan.plan_slug} value={plan.plan_slug}>
+                  {plan.name} — ₹{plan.offer_price} / {plan.billing_period} ({plan.days} Days)
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowUpgradeModal(false)} className="w-1/3 py-3 rounded-xl border border-slate-200 font-bold text-xs text-slate-600">Cancel</button>
+              <button type="button" disabled={upgradingSubscription} onClick={handleProceedUpgradePayment} className="w-2/3 py-3 bg-emerald-600 text-white font-black rounded-xl text-xs">
+                {upgradingSubscription ? '⏳ Opening...' : `💳 Pay ₹${activeUpgradePlanObj?.offer_price || 199} →`}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* FLOATING SHOP ADMIN HELP & LIVE SUPPORT WIDGET */}
+      {/* SUPPORT WIDGET */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
         {supportOpen && (
-          <div className="w-[360px] sm:w-[400px] max-w-[calc(100vw-24px)] bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mb-3 flex flex-col">
+          <div className="w-[360px] max-w-[calc(100vw-24px)] bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mb-3 flex flex-col">
             <div className="bg-gradient-to-r from-[#0b3b42] to-[#0b5c58] text-white px-4 py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-black text-emerald-300 text-base">
-                  ⚡
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-xs sm:text-sm text-white leading-tight">
-                    RTS Shop Admin Support
-                  </h4>
-                  <span className="text-[10px] text-emerald-300 font-semibold flex items-center gap-1 mt-0.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    {shop.name} (Code: {shop.pairing_code})
-                  </span>
-                </div>
-              </div>
-
+              <h4 className="font-extrabold text-xs sm:text-sm text-white">RTS Shop Admin Support</h4>
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setFaqLang(faqLang === 'en' ? 'ml' : 'en')}
-                  className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold text-emerald-200 flex items-center gap-1 border border-white/15"
-                >
+                <button type="button" onClick={() => setFaqLang(faqLang === 'en' ? 'ml' : 'en')} className="px-2 py-1 rounded-lg bg-white/15 text-[10px] font-bold text-emerald-200 flex items-center gap-1">
                   <Languages className="w-3 h-3" />
                   <span>{faqLang === 'en' ? 'മലയാളം' : 'EN'}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSupportOpen(false)}
-                  className="p-1 text-slate-300 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <button type="button" onClick={() => setSupportOpen(false)} className="p-1 text-slate-300 hover:text-white"><X className="w-4 h-4" /></button>
               </div>
             </div>
-
             <div className="grid grid-cols-2 bg-slate-100 p-1 border-b border-slate-200 text-xs font-extrabold">
-              <button
-                type="button"
-                onClick={() => setSupportTab('faq')}
-                className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-                  supportTab === 'faq'
-                    ? 'bg-white text-[#0b3b42] shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
+              <button type="button" onClick={() => setSupportTab('faq')} className={`py-2 rounded-xl flex items-center justify-center gap-1.5 ${supportTab === 'faq' ? 'bg-white text-[#0b3b42] shadow-sm' : 'text-slate-500'}`}>
                 <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
                 <span>📖 12 Help FAQs</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setSupportTab('livechat')}
-                className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-                  supportTab === 'livechat'
-                    ? 'bg-[#0b5c58] text-white shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
+              <button type="button" onClick={() => setSupportTab('livechat')} className={`py-2 rounded-xl flex items-center justify-center gap-1.5 ${supportTab === 'livechat' ? 'bg-[#0b5c58] text-white shadow-sm' : 'text-slate-500'}`}>
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>💬 Live Chat (Super Admin)</span>
+                <span>💬 Live Chat</span>
               </button>
             </div>
-
             {supportTab === 'faq' ? (
-              <div className="p-3.5 max-h-[380px] overflow-y-auto space-y-3 bg-slate-50 text-xs">
-                <div className="bg-white border-2 border-emerald-500/40 rounded-2xl p-3.5 shadow-sm space-y-1.5">
-                  <span className="text-[10px] font-black uppercase text-emerald-700 block">
-                    {faqLang === 'en' ? currentSelectedFaq.qEn : currentSelectedFaq.qMl}
-                  </span>
-                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                    {faqLang === 'en' ? currentSelectedFaq.aEn : currentSelectedFaq.aMl}
-                  </p>
+              <div className="p-3.5 max-h-[340px] overflow-y-auto space-y-2.5 bg-slate-50 text-xs">
+                <div className="bg-white border-2 border-emerald-500/40 rounded-2xl p-3 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-emerald-700 block">{faqLang === 'en' ? currentSelectedFaq.qEn : currentSelectedFaq.qMl}</span>
+                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{faqLang === 'en' ? currentSelectedFaq.aEn : currentSelectedFaq.aMl}</p>
                 </div>
-
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pt-1">
-                  {faqLang === 'en' ? 'Tap any question below:' : 'ചുവടെയുള്ള ഏത് ചോദ്യവും തിരഞ്ഞെടുക്കാം:'}
-                </p>
-
-                <div className="space-y-1.5">
-                  {SHOP_ADMIN_FAQS.map((item) => {
-                    const isSelected = item.id === selectedFaqId;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSelectedFaqId(item.id)}
-                        className={`w-full text-left px-3 py-2 rounded-xl font-bold text-[11px] transition border ${
-                          isSelected
-                            ? 'bg-[#0b5c58] text-white border-[#0b5c58]'
-                            : 'bg-white hover:bg-emerald-50 text-slate-800 border-slate-200'
-                        }`}
-                      >
-                        {faqLang === 'en' ? item.qEn : item.qMl}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500">Need direct assistance?</span>
-                  <button
-                    type="button"
-                    onClick={() => setSupportTab('livechat')}
-                    className="text-[11px] font-extrabold text-teal-700 hover:underline flex items-center gap-1"
-                  >
-                    <span>Chat Live with Super Admin →</span>
+                {SHOP_ADMIN_FAQS.map((item) => (
+                  <button key={item.id} type="button" onClick={() => setSelectedFaqId(item.id)} className={`w-full text-left px-3 py-2 rounded-xl font-bold text-[11px] border ${item.id === selectedFaqId ? 'bg-[#0b5c58] text-white border-[#0b5c58]' : 'bg-white text-slate-800 border-slate-200'}`}>
+                    {faqLang === 'en' ? item.qEn : item.qMl}
                   </button>
-                </div>
+                ))}
               </div>
             ) : (
-              <div className="flex flex-col">
-                <div className="p-3.5 max-h-64 overflow-y-auto space-y-2.5 bg-slate-50 text-xs">
-                  {!shopChatSessionId ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center space-y-2">
-                      <p className="font-bold text-slate-800">
-                        👋 {faqLang === 'en' ? 'Direct Super Admin Support' : 'സൂപ്പർ അഡ്മിൻ ലൈവ് ചാറ്റ്'}
-                      </p>
-                      <p className="text-[11px] text-slate-500 leading-relaxed">
-                        {faqLang === 'en'
-                          ? `Click below to start a live chat for ${shop.name} (Code: ${shop.pairing_code}). Super Admin will be notified immediately.`
-                          : `${shop.name} (Code: ${shop.pairing_code}) കടയുടെ പേരിൽ സൂപ്പർ അഡ്മിനുമായി തത്സമയം ചാറ്റ് ചെയ്യാൻ താഴെ ക്ലിക്ക് ചെയ്യുക.`}
-                      </p>
-                    </div>
-                  ) : (
-                    shopChatMessages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                      >
-                        <div
-                          className={`rounded-2xl px-3.5 py-2.5 max-w-[86%] leading-relaxed ${
-                            msg.sender === 'user'
-                              ? 'bg-[#0b5c58] text-white font-semibold'
-                              : msg.sender === 'admin'
-                              ? 'bg-emerald-50 border-2 border-emerald-400 text-slate-900 font-semibold shadow-sm'
-                              : 'bg-white border border-slate-200 text-slate-700 shadow-sm'
-                          }`}
-                        >
-                          {msg.sender === 'admin' && (
-                            <span className="text-[9px] font-black uppercase text-emerald-700 block mb-0.5">
-                              👨‍💻 RTS Super Admin Reply
-                            </span>
-                          )}
-                          <p className="whitespace-pre-line">{msg.text}</p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                  <div ref={shopChatEndRef} />
-                </div>
-
+              <div className="p-3.5 bg-slate-50 space-y-2 text-xs">
                 {!shopChatSessionId ? (
-                  <div className="p-3.5 bg-white border-t border-slate-200 space-y-2">
-                    <div className="text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-600 space-y-0.5">
-                      <div><strong>Shop:</strong> {shop.name} (Code: <code>{shop.pairing_code}</code>)</div>
-                      <div><strong>Phone:</strong> {shop.phone || 'N/A'} • <strong>Email:</strong> {shop.owner_email || 'N/A'}</div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={startingShopChat}
-                      onClick={handleStartShopLiveChat}
-                      className="w-full py-2.5 bg-[#0b4b54] hover:bg-[#093b42] text-white font-extrabold text-xs rounded-xl transition shadow flex items-center justify-center gap-1.5"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>
-                        {startingShopChat
-                          ? 'Connecting to Super Admin...'
-                          : 'Start Live Chat with Super Admin →'}
-                      </span>
-                    </button>
-                  </div>
+                  <button type="button" disabled={startingShopChat} onClick={handleStartShopLiveChat} className="w-full py-2.5 bg-[#0b4b54] text-white font-extrabold text-xs rounded-xl">
+                    {startingShopChat ? 'Connecting...' : 'Start Live Chat with Super Admin →'}
+                  </button>
                 ) : (
-                  <div className="bg-white border-t border-slate-200">
-                    <form
-                      onSubmit={handleSendShopLiveMessage}
-                      className="p-2.5 flex items-center gap-2"
-                    >
-                      <input
-                        type="text"
-                        placeholder="Type message to Super Admin..."
-                        value={shopChatInput}
-                        onChange={(e) => setShopChatInput(e.target.value)}
-                        className="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-full outline-none focus:border-teal-700 text-slate-800"
-                      />
-                      <button
-                        type="submit"
-                        disabled={sendingShopChat}
-                        className="px-4 py-2 bg-[#0b5c58] hover:bg-teal-700 text-white font-bold text-xs rounded-full transition shrink-0"
-                      >
-                        Send →
-                      </button>
-                    </form>
-                    <div className="px-3.5 pb-2 flex items-center justify-between text-[10px] text-slate-400">
-                      <span>Auto-refreshes after {chatTimeoutMinutes} min</span>
-                      <button
-                        type="button"
-                        onClick={resetShopChatToFresh}
-                        className="text-teal-700 hover:underline font-bold"
-                      >
-                        Reset Chat
-                      </button>
-                    </div>
-                  </div>
+                  <form onSubmit={handleSendShopLiveMessage} className="flex gap-2">
+                    <input type="text" placeholder="Type message..." value={shopChatInput} onChange={(e) => setShopChatInput(e.target.value)} className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-full" />
+                    <button type="submit" disabled={sendingShopChat} className="px-4 py-2 bg-[#0b5c58] text-white font-bold text-xs rounded-full">Send</button>
+                  </form>
                 )}
+                <div ref={shopChatEndRef} />
               </div>
             )}
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={() => setSupportOpen(!supportOpen)}
-          className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-xs shadow-xl flex items-center gap-2 border border-emerald-400/40"
-        >
+        <button type="button" onClick={() => setSupportOpen(!supportOpen)} className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-extrabold text-xs shadow-xl flex items-center gap-2">
           <MessageCircle className="w-4 h-4" />
           <span>💬 Shop Help & Super Admin Chat</span>
         </button>
@@ -4546,3 +3394,4 @@ export default function AdminPage() {
     </div>
   );
 }
+// ======================== END OF PART 2 OF 2 ========================

@@ -31,7 +31,6 @@ import {
   Languages,
   FileSpreadsheet,
   Building2,
-  Scissors,
   Layers,
   Camera,
   UserSquare,
@@ -40,7 +39,6 @@ import {
   ShieldCheck,
   Zap,
   Image as ImageIcon,
-  FileText,
   ChevronDown,
   ChevronUp,
   CheckCircle2,
@@ -366,6 +364,7 @@ export default function AdminPage() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [requestingUnlock, setRequestingUnlock] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlans, setUpgradePlans] = useState<UpgradePlanOption[]>([
@@ -517,6 +516,11 @@ export default function AdminPage() {
       // Ignore audio block
     }
   };
+
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const sessionKey = `rts_auth_${activeSlug}`;
@@ -846,7 +850,11 @@ export default function AdminPage() {
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'shops', filter: `id=eq.${shop.id}` },
-        () => loadShopData()
+        (payload: any) => {
+          if (payload?.new) {
+            setShop((prev) => (prev ? { ...prev, ...payload.new } : payload.new));
+          }
+        }
       )
       .subscribe();
 
@@ -939,36 +947,6 @@ export default function AdminPage() {
   useEffect(() => {
     shopChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [shopChatMessages, supportOpen, supportTab]);
-
-  const handleUploadVendorDocs = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!shop || !e.target.files || e.target.files.length === 0) return;
-    const files = Array.from(e.target.files);
-    setUploadingVendorDocs(true);
-
-    try {
-      const uploadedPaths: string[] = [...vendorDocUrls];
-      for (const file of files) {
-        if (file.size > 5 * 1024 * 1024) {
-          alert(`File "${file.name}" exceeds 5 MB limit and was skipped.`);
-          continue;
-        }
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `${shop.id}/${Date.now()}_${safeName}`;
-        const { error: upErr } = await supabase.storage
-          .from('vendor-kyc-docs')
-          .upload(storagePath, file, { upsert: true });
-
-        if (upErr) throw upErr;
-        uploadedPaths.push(storagePath);
-      }
-      setVendorDocUrls(uploadedPaths);
-    } catch (err: any) {
-      alert('Document upload failed: ' + (err?.message || 'Check storage bucket permissions.'));
-    } finally {
-      setUploadingVendorDocs(false);
-      e.target.value = '';
-    }
-  };
 
   const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1656,10 +1634,9 @@ export default function AdminPage() {
     try {
       const cleanAdminPin = adminPin.trim() || '123456';
       const trimmedSecret = gatewayKeySecret.trim();
+      const counterPinChanged = counterPin.trim() !== (shop.counter_pin || '1234');
 
-      // Only update gateway_key_secret on the server if a new secret was typed.
-      // Switching payment modes will keep saved Cashfree/Razorpay credentials locked and intact.
-      if (trimmedSecret !== '' || counterPin.trim() !== '') {
+      if (trimmedSecret !== '' || counterPinChanged) {
         await supabase.functions.invoke('shop-gateway-checkout', {
           body: {
             action: 'save_shop_secrets',
@@ -1906,19 +1883,6 @@ export default function AdminPage() {
       setSavedRuleId(ruleId);
       setTimeout(() => setSavedRuleId(null), 2000);
       loadShopData();
-    }
-  };
-
-  const handleUpdateCustomServiceRate = async (
-    field: 'id_card_bw_price' | 'id_card_color_price' | 'passport_bw_price' | 'passport_color_price',
-    newRate: number
-  ) => {
-    if (!shop || isNaN(newRate)) return;
-    try {
-      await supabase.from('shops').update({ [field]: newRate }).eq('id', shop.id);
-      loadShopData();
-    } catch {
-      // Ignore if optional column not created yet
     }
   };
 
@@ -2350,7 +2314,7 @@ export default function AdminPage() {
 
   const mergedPrinters = Array.from(new Set([...installedPrinters, ...COMMON_PRINTERS]));
   const lastSeenMs = shop.agent_last_seen ? new Date(shop.agent_last_seen).getTime() : 0;
-  const isAgentOnline = lastSeenMs > 0 && Date.now() - lastSeenMs < 90_000;
+  const isAgentOnline = lastSeenMs > 0 && nowTick - lastSeenMs < 180_000;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/40 to-cyan-50/40 text-slate-800 pb-24">
@@ -2478,21 +2442,15 @@ export default function AdminPage() {
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase shadow-sm ${
-                  isSubscriptionExpired
-                    ? 'bg-rose-500 text-white'
-                    : shop.subscription_status === 'active'
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-blue-500 text-white'
+                  isSubscriptionExpired ? 'bg-rose-500 text-white' :
+                  shop.subscription_status === 'active' ? 'bg-emerald-500 text-white' :
+                  'bg-blue-500 text-white'
                 }`}>
                   {isSubscriptionExpired ? '⛔ EXPIRED' : `✅ ${shop.subscription_status}`}
                 </span>
-                <span
-                  className={`text-[10px] font-black px-2.5 py-1 rounded-full border ${
-                    isAgentOnline
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                      : 'bg-slate-100 text-slate-600 border-slate-300'
-                  }`}
-                >
+                <span className={`text-[10px] font-black px-2.5 py-1 rounded-full border ${
+                  isAgentOnline ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 border-slate-300'
+                }`}>
                   {isAgentOnline ? '🟢 Agent Online' : '⚪ Agent Offline'}
                 </span>
               </div>
@@ -2603,7 +2561,7 @@ export default function AdminPage() {
             )}
           </div>
 
-          {/* KIOSK SERVICE FEATURE CONTROLS (SINGLE SOURCE OF TRUTH FOR DUPLEX) */}
+          {/* KIOSK SERVICE FEATURE CONTROLS */}
           <div className="bg-gradient-to-br from-white via-purple-50/50 to-pink-50/50 rounded-3xl p-5 border-2 border-purple-200 shadow-md space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black text-purple-950 flex items-center gap-1.5">
@@ -2850,7 +2808,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* OWN GATEWAY (CREDENTIALS LOCKED / PRESERVED ACROSS MODE SWITCHES) */}
+              {/* OWN GATEWAY */}
               {!isPlanSelfPgLocked && activePaymentChannel === 'own_gateway' && (
                 <div className="p-3.5 bg-gradient-to-br from-indigo-50 to-purple-50/70 border border-indigo-200 rounded-2xl space-y-2.5">
                   <span className="font-extrabold text-indigo-950 flex items-center gap-1.5 text-xs">
@@ -3244,7 +3202,7 @@ export default function AdminPage() {
             </form>
           </div>
 
-          {/* DYNAMIC PAGE RATE & CUSTOM RATES */}
+          {/* DYNAMIC PAGE RATE */}
           <div className="bg-gradient-to-br from-white via-amber-50/40 to-emerald-50/40 rounded-3xl p-5 border-2 border-amber-200/80 shadow-md space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -3370,16 +3328,33 @@ export default function AdminPage() {
                 ))}
               </div>
             ) : (
-              <div className="p-3.5 bg-slate-50 space-y-2 text-xs">
+              <div className="p-3.5 bg-slate-50 space-y-2.5 text-xs">
                 {!shopChatSessionId ? (
                   <button type="button" disabled={startingShopChat} onClick={handleStartShopLiveChat} className="w-full py-2.5 bg-[#0b4b54] text-white font-extrabold text-xs rounded-xl">
                     {startingShopChat ? 'Connecting...' : 'Start Live Chat with Super Admin →'}
                   </button>
                 ) : (
-                  <form onSubmit={handleSendShopLiveMessage} className="flex gap-2">
-                    <input type="text" placeholder="Type message..." value={shopChatInput} onChange={(e) => setShopChatInput(e.target.value)} className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-full" />
-                    <button type="submit" disabled={sendingShopChat} className="px-4 py-2 bg-[#0b5c58] text-white font-bold text-xs rounded-full">Send</button>
-                  </form>
+                  <>
+                    <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
+                      {shopChatMessages.map((m) => (
+                        <div
+                          key={m.id}
+                          className={`p-2.5 rounded-2xl text-[11px] leading-relaxed ${
+                            m.sender === 'user'
+                              ? 'bg-emerald-600 text-white ml-8'
+                              : 'bg-white border border-slate-200 text-slate-800 mr-8'
+                          }`}
+                        >
+                          <p>{m.text}</p>
+                          {m.time && <span className="text-[9px] opacity-75 block mt-1">{m.time}</span>}
+                        </div>
+                      ))}
+                    </div>
+                    <form onSubmit={handleSendShopLiveMessage} className="flex gap-2">
+                      <input type="text" placeholder="Type message..." value={shopChatInput} onChange={(e) => setShopChatInput(e.target.value)} className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-full" />
+                      <button type="submit" disabled={sendingShopChat} className="px-4 py-2 bg-[#0b5c58] text-white font-bold text-xs rounded-full">Send</button>
+                    </form>
+                  </>
                 )}
                 <div ref={shopChatEndRef} />
               </div>

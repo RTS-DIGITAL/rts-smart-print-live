@@ -1142,6 +1142,14 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
   const selectedPlanPricingPreview = getSelectedPlanAmountAndDays();
 
+  const stepTopColors = [
+    'border-t-[#0F6CBD]',
+    'border-t-[#0D9488]',
+    'border-t-[#D97706]',
+    'border-t-[#4F46E5]',
+    'border-t-[#107C10]',
+  ];
+
   return (
     <div
       className={`min-h-screen bg-[#F3F5F8] text-[#1B1F24] overflow-x-hidden pb-24 ${
@@ -1161,6 +1169,23 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         }
         .rts-ticker-track:hover {
           animation-play-state: paused;
+        }
+        .rts-hover-card {
+          transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+        }
+        .rts-hover-card:hover {
+          transform: translateY(-4px) rotate(-0.5deg);
+          box-shadow: 0 12px 24px -10px rgba(15, 108, 189, 0.22);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rts-ticker-track,
+          .rts-ticker-track:hover,
+          .rts-hover-card,
+          .rts-hover-card:hover {
+            animation: none;
+            transition: none;
+            transform: none;
+          }
         }
       `}</style>
 
@@ -1310,10 +1335,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         </div>
       </section>
 
-      {/* Highlights Band (aligned flex-column cards) */}
+      {/* Highlights Band (Top Stripes + Hover Lift) */}
       <section className="bg-white border-b border-[#E1E5EA]">
         <div className="max-w-6xl mx-auto px-4 py-8 grid md:grid-cols-3 gap-4">
-          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 flex flex-col justify-between gap-3">
+          <div className="rts-hover-card bg-[#F3F5F8] border border-[#E1E5EA] border-t-4 border-t-[#0F6CBD] rounded-xl p-5 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
                 <Lock className="w-4 h-4" />
@@ -1334,7 +1359,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </a>
           </div>
 
-          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 flex flex-col justify-between gap-3">
+          <div className="rts-hover-card bg-[#F3F5F8] border border-[#E1E5EA] border-t-4 border-t-[#0D9488] rounded-xl p-5 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="w-9 h-9 rounded-lg bg-[#E6F4EA] text-[#107C10] flex items-center justify-center">
                 <Zap className="w-4 h-4" />
@@ -1344,7 +1369,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </div>
           </div>
 
-          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 flex flex-col justify-between gap-3">
+          <div className="rts-hover-card bg-[#F3F5F8] border border-[#E1E5EA] border-t-4 border-t-[#4F46E5] rounded-xl p-5 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="w-9 h-9 rounded-lg bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center">
                 <MicrosoftStoreEmblem className="w-4 h-4" />
@@ -1379,18 +1404,18 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           </div>
 
           <div className="grid md:grid-cols-3 gap-4 text-sm">
-            <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
+            <div className="rts-hover-card border border-[#E1E5EA] border-t-4 border-t-[#0F6CBD] rounded-xl p-4 bg-[#F3F5F8]">
               <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 1</span>
               <p className="text-[#1B1F24] font-medium">{t.agentStep1Title}</p>
               <p className="text-xs text-[#5B6470] mt-1">{t.agentStep1Desc}</p>
             </div>
-            <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
-              <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 2</span>
+            <div className="rts-hover-card border border-[#E1E5EA] border-t-4 border-t-[#0D9488] rounded-xl p-4 bg-[#F3F5F8]">
+              <span className="text-xs font-semibold text-[#0D9488] block mb-1">Step 2</span>
               <p className="text-[#1B1F24] font-medium">{t.agentStep2Title}</p>
               <p className="text-xs text-[#5B6470] mt-1">{t.agentStep2Desc}</p>
             </div>
-            <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
-              <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 3</span>
+            <div className="rts-hover-card border border-[#E1E5EA] border-t-4 border-t-[#D97706] rounded-xl p-4 bg-[#F3F5F8]">
+              <span className="text-xs font-semibold text-[#D97706] block mb-1">Step 3</span>
               <p className="text-[#1B1F24] font-medium">{t.agentStep3Title}</p>
               <p className="text-xs text-[#5B6470] mt-1">{t.agentStep3Desc}</p>
             </div>
@@ -1412,21 +1437,21 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           </div>
 
           <div className="grid md:grid-cols-3 gap-4">
-            <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
+            <div className="rts-hover-card border border-[#E1E5EA] border-t-4 border-t-[#0F6CBD] rounded-xl p-4 bg-white space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
                 <HardDrive className="w-4 h-4 text-[#0F6CBD]" />
                 <span>{t.storageP1Title}</span>
               </div>
               <p className="text-xs text-[#5B6470]">{t.storageP1Desc}</p>
             </div>
-            <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
+            <div className="rts-hover-card border border-[#E1E5EA] border-t-4 border-t-[#107C10] rounded-xl p-4 bg-white space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
                 <Sliders className="w-4 h-4 text-[#107C10]" />
                 <span>{t.storageP2Title}</span>
               </div>
               <p className="text-xs text-[#5B6470]">{t.storageP2Desc}</p>
             </div>
-            <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
+            <div className="rts-hover-card border border-[#E1E5EA] border-t-4 border-t-[#4F46E5] rounded-xl p-4 bg-white space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
                 <Trash2 className="w-4 h-4 text-[#4F46E5]" />
                 <span>{t.storageP3Title}</span>
@@ -1490,8 +1515,11 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               { img: '/step3_pay_amount.png', step: '3', title: 'Pay with 0% commission', desc: 'Dynamic page rate with UPI or counter payment.' },
               { img: '/step4_order_received.png', step: '4', title: 'Live print queue', desc: 'Order appears immediately in Shop Admin.' },
               { img: '/step5_auto_print.png', step: '5', title: 'Spool to printer', desc: 'Auto-Pilot or Manual approval on Windows.' },
-            ].map((s) => (
-              <div key={s.step} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-2.5">
+            ].map((s, idx) => (
+              <div
+                key={s.step}
+                className={`rts-hover-card border border-[#E1E5EA] border-t-4 ${stepTopColors[idx % stepTopColors.length]} rounded-xl p-4 bg-[#F3F5F8] space-y-2.5`}
+              >
                 <div className="h-28 bg-white rounded-lg border border-[#E1E5EA] flex items-center justify-center p-2">
                   <img src={s.img} alt={s.title} className="max-h-full max-w-full object-contain" />
                 </div>
@@ -1543,8 +1571,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             return (
               <div
                 key={plan.id}
-                className={`bg-white rounded-xl p-6 shadow-sm flex flex-col justify-between ${
-                  isRecommended ? 'border-2 border-[#0F6CBD] border-t-4 border-t-[#0F6CBD]' : 'border border-[#E1E5EA]'
+                className={`rts-hover-card bg-white rounded-xl p-6 shadow-sm flex flex-col justify-between ${
+                  isRecommended
+                    ? 'border-2 border-[#0F6CBD] border-t-4 border-t-[#0F6CBD]'
+                    : 'border border-[#E1E5EA] border-t-4 border-t-[#0D9488]'
                 }`}
               >
                 <div>
@@ -1619,7 +1649,12 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
           <div className="space-y-3">
             {FAQ_ITEMS.map((item, idx) => (
-              <div key={idx} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-1">
+              <div
+                key={idx}
+                className={`rts-hover-card border border-[#E1E5EA] border-l-4 ${
+                  idx % 2 === 0 ? 'border-l-[#0F6CBD]' : 'border-l-[#0D9488]'
+                } rounded-xl p-4 bg-[#F3F5F8] space-y-1`}
+              >
                 <h3 className="font-semibold text-sm text-[#1B1F24]">{lang === 'en' ? item.qEn : item.qMl}</h3>
                 <p className="text-sm text-[#5B6470]">{lang === 'en' ? item.aEn : item.aMl}</p>
               </div>
@@ -1630,7 +1665,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
       {/* Registration Form */}
       <section id="inquiry-form-section" className="max-w-2xl mx-auto px-4 py-6">
-        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm">
+        <div className="bg-white border border-[#E1E5EA] border-t-4 border-t-[#0F6CBD] rounded-xl p-6 sm:p-8 shadow-sm">
           {submitted ? (
             <div className="text-center py-4 space-y-4">
               <div className="w-12 h-12 rounded-full bg-[#E8F5E9] text-[#107C10] flex items-center justify-center mx-auto">
@@ -1919,7 +1954,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                   </div>
                 ) : (
                   reviewsList.map((rev) => (
-                    <div key={rev.id} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-1">
+                    <div key={rev.id} className="rts-hover-card border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-1">
                       <div className="flex justify-between text-xs font-semibold text-[#1B1F24]">
                         <span>{rev.author_name}</span>
                         <span>{rev.rating}/5</span>

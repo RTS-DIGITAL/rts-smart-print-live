@@ -1158,7 +1158,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, "Noto Sans Malayalam", sans-serif' }}
     >
      <style>{`
-        @keyframes rtsTickerScroll {
+        @keyframes rtsMarqueeDesktop {
           0% { transform: translate3d(0, 0, 0); }
           100% { transform: translate3d(-50%, 0, 0); }
         }
@@ -1166,24 +1166,23 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           flex: 1 1 0%;
           min-width: 0;
           overflow: hidden;
-          mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
-          -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+          position: relative;
         }
         .rts-ticker-track {
           display: flex;
           width: max-content;
           will-change: transform;
-          animation: rtsTickerScroll 22s linear infinite;
+          animation: rtsMarqueeDesktop 18s linear infinite;
         }
         .rts-ticker-track:hover {
           animation-play-state: paused;
         }
         .rts-ticker-segment {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           flex-shrink: 0;
           white-space: nowrap;
-          padding-right: 4rem;
+          padding-right: 3rem;
         }
         .rts-hover-card {
           transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
@@ -1212,16 +1211,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             <div className="rts-ticker-viewport">
               {tickerScroll ? (
                 <div className="rts-ticker-track font-medium">
-                  <div className="rts-ticker-segment">
-                    <span>{superAdminAnnouncement}</span>
-                    <span className="mx-8 opacity-40">•</span>
-                    <span>{superAdminAnnouncement}</span>
-                  </div>
-                  <div className="rts-ticker-segment" aria-hidden="true">
-                    <span>{superAdminAnnouncement}</span>
-                    <span className="mx-8 opacity-40">•</span>
-                    <span>{superAdminAnnouncement}</span>
-                  </div>
+                  <div className="rts-ticker-segment">{superAdminAnnouncement}</div>
+                  <div className="rts-ticker-segment" aria-hidden="true">{superAdminAnnouncement}</div>
+                  <div className="rts-ticker-segment" aria-hidden="true">{superAdminAnnouncement}</div>
+                  <div className="rts-ticker-segment" aria-hidden="true">{superAdminAnnouncement}</div>
                 </div>
               ) : (
                 <p className="truncate font-medium">{superAdminAnnouncement}</p>
@@ -1231,7 +1224,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               type="button"
               onClick={() => setShowAnnouncement(false)}
               aria-label="Dismiss announcement"
-              className="p-1 rounded hover:bg-[#D5E7F8] text-[#0C4A85] shrink-0"
+              className="p-1 rounded hover:bg-[#D5E7F8] text-[#0C4A85] bg-[#E6F0FA] shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>

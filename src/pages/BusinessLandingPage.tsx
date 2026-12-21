@@ -1192,11 +1192,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           box-shadow: 0 12px 24px -10px rgba(15, 108, 189, 0.22);
         }
         @media (prefers-reduced-motion: reduce) {
-          .rts-ticker-track,
-          .rts-ticker-track:hover,
           .rts-hover-card,
           .rts-hover-card:hover {
-            animation: none;
             transition: none;
             transform: none;
           }

@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  ShieldCheck, 
-  Zap, 
-  CheckCircle2, 
-  Mail, 
-  Lock, 
-  Languages, 
-  Tag, 
-  Clock, 
-  Store, 
-  Cpu, 
-  Printer, 
-  CreditCard, 
+import {
+  ShieldCheck,
+  Zap,
+  CheckCircle2,
+  Mail,
+  Lock,
+  Languages,
+  Tag,
+  Clock,
+  Store,
+  Cpu,
+  Printer,
+  CreditCard,
   ArrowRight,
   HardDrive,
   Trash2,
@@ -29,7 +29,7 @@ import {
   Star,
   MessageSquare,
   ExternalLink,
-  HelpCircle
+  HelpCircle,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -83,19 +83,20 @@ interface ProvisionedShopResult {
   days: number;
 }
 
-const SITE_BASE_URL = "https://www.rtsprint.online";
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
-const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
-const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
-const MICROSOFT_STORE_REFERENCE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
+const SITE_BASE_URL = 'https://www.rtsprint.online';
+const GOOGLE_SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec';
+const RAZORPAY_JS_URL = 'https://checkout.razorpay.com/v1/checkout.js';
+const CASHFREE_JS_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+const MICROSOFT_STORE_REFERENCE_URL = 'https://apps.microsoft.com/detail/9P2C1QTM2853';
 const IS_STORE_CERTIFIED = true;
-const DEFAULT_VIDEO_EMBED_INPUT = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+const DEFAULT_VIDEO_EMBED_INPUT = `<iframe width="337" height="599" src="https://www.youtube.com/embed/kr7fXGDH_wk" title="RTS Smart Print Demo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 
-const SEO_PAGE_TITLE = "Online Print Order in Payyanur & Kannur | RTS Smart Print";
+const SEO_PAGE_TITLE = 'Online Print Order in Payyanur & Kannur | RTS Smart Print';
 const SEO_META_DESCRIPTION =
-  "Upload documents online, pay by UPI with 0% commission, and pick up prints at your local shop in Payyanur, Kannur.";
+  'Upload documents online, pay by UPI with 0% commission, and pick up prints at your local shop in Payyanur, Kannur.';
 
-const MicrosoftStoreEmblem: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+const MicrosoftStoreEmblem: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg className={`${className} shrink-0`} viewBox="0 0 21 21" fill="none" aria-hidden="true">
     <rect x="1" y="1" width="9" height="9" fill="#F25022" />
     <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
@@ -106,114 +107,92 @@ const MicrosoftStoreEmblem: React.FC<{ className?: string }> = ({ className = "w
 
 const FAQ_ITEMS = [
   {
-    qEn: "What is RTS Smart Print?",
-    aEn: "RTS Smart Print is a QR and cloud print-queue kiosk system from RTS Digital Seva (RTS Reliable Technology Services) for print shops and digital service centers. Customers scan a counter QR code, upload documents, select print options, and send jobs to the shop's counter queue.",
-    qMl: "എന്താണ് RTS Smart Print?",
-    aMl: "പ്രിന്റ് ഷോപ്പുകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കുമായി RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ച ക്ലൗഡ് പ്രിന്റ് ക്യൂ കിയോസ്ക് സംവിധാനമാണ് RTS Smart Print. കസ്റ്റമർ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ പ്രിന്റ് ജോബ് കടയുടെ ക്യൂവിലേക്ക് എത്തുന്നു."
+    qEn: 'What is RTS Smart Print?',
+    aEn: 'RTS Smart Print is a QR and cloud print-queue kiosk system from RTS Digital Seva (RTS Reliable Technology Services) for print shops and digital service centers. Customers scan a counter QR code, upload documents, select print options, and send jobs to the shop counter queue.',
+    qMl: 'എന്താണ് RTS Smart Print?',
+    aMl: 'പ്രിന്റ് ഷോപ്പുകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കുമായി RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ച ക്ലൗഡ് പ്രിന്റ് ക്യൂ കിയോസ്ക് സംവിധാനമാണ് RTS Smart Print.',
   },
   {
-    qEn: "How do I get documents printed online in Payyanur?",
-    aEn: "Scan the shop's counter QR code on your phone camera, upload your PDF or image, choose copies and print settings, and complete payment according to the shop's counter option. Your job is sent to the counter queue so you can collect your prints without pen-drive or WhatsApp delays.",
-    qMl: "ഫോൺ ക്യാമറ ഉപയോഗിച്ച് കടയിലെ QR കോഡ് സ്കാൻ ചെയ്ത് PDF അല്ലെങ്കിൽ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക. കോപ്പികളും പ്രിന്റ് സെറ്റിംഗുകളും തിരഞ്ഞെടുത്ത് കടയുടെ പേയ്‌മെന്റ് രീതി വഴി പണമടച്ചാൽ പെൻഡ്രൈവ്, വാട്സാപ്പ് കാലതാമസമില്ലാതെ പ്രിന്റ് ലഭിക്കും."
+    qEn: 'How do I get documents printed online in Payyanur?',
+    aEn: 'Scan the shop counter QR code on your phone camera, upload your PDF or image, choose copies and print settings, and complete payment according to the shop counter option.',
+    qMl: 'ഫോൺ ക്യാമറ ഉപയോഗിച്ച് കടയിലെ QR കോഡ് സ്കാൻ ചെയ്ത് PDF അല്ലെങ്കിൽ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക. കോപ്പികളും പ്രിന്റ് സെറ്റിംഗുകളും തിരഞ്ഞെടുത്ത് പണമടച്ചാൽ വേഗത്തിൽ പ്രിന്റ് ലഭിക്കും.',
   },
   {
-    qEn: "Is UPI payment safe for print orders?",
-    aEn: "Yes, customer payments are handled through the shop's configured payment option or counter collection with 0% platform commission from RTS Smart Print. Shopkeepers can also use Auto-Pilot or Manual approval modes to verify orders before printing.",
-    aEn: "അതെ, RTS Smart Print-ന് 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷനാണ്, കടയുടെ ക്രമീകരണമനുസരിച്ച് കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പേയ്‌മെന്റ് പൂർത്തിയാക്കാം. Auto-Pilot അല്ലെങ്കിൽ Manual Approval മോഡുകൾ വഴി കടയുടമയ്ക്ക് ഓർഡറുകൾ സുരക്ഷിതമായി കൈകാര്യം ചെയ്യാം."
+    qEn: 'Is UPI payment safe for print orders?',
+    aEn: 'Yes, customer payments are handled through the shop configured payment option or counter collection with 0% platform commission from RTS Smart Print.',
+    qMl: 'അതെ, RTS Smart Print-ന് 0% പ്ലാറ്റ്‌ഫോം കമ്മീഷനാണ്. കടയുടെ ക്രമീകരണമനുസരിച്ച് കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പേയ്‌മെന്റ് പൂർത്തിയാക്കാം.',
   },
   {
-    qEn: "How long are my files stored?",
-    aEn: "Uploaded files are deleted automatically on the shop's chosen schedule of 1, 4, 12, or 24 hours after upload. The RTS Print Agent Windows app also handles counter print jobs without keeping permanent customer files on the kiosk.",
-    aEn: "കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയക്രമം അനുസരിച്ച് (1, 4, 12, അല്ലെങ്കിൽ 24 മണിക്കൂർ) ഫയലുകൾ ഡാഷ്‌ബോർഡിൽ നിന്നും ഡാറ്റാബേസിൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും. വിൻഡോസിലെ RTS Print Agent വഴിയും ഫയലുകൾ സ്ഥിരമായി സൂക്ഷിക്കപ്പെടുന്നില്ല."
+    qEn: 'How long are my files stored?',
+    aEn: 'Uploaded files are managed on the shop retention schedule (1, 4, 12, or 24 hours). RTS Print Agent for Windows also handles counter print jobs without keeping permanent files on the kiosk.',
+    qMl: 'കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയക്രമം അനുസരിച്ച് (1, 4, 12, അല്ലെങ്കിൽ 24 മണിക്കൂർ) ഫയലുകൾ ഡാഷ്‌ബോർഡിൽ നിന്നും നീക്കം ചെയ്യപ്പെടും.',
   },
   {
-    qEn: "Which printers are supported?",
-    aEn: "RTS Print Agent for Windows works with standard local USB and Wi-Fi printers installed on the shop PC, such as HP, Canon, Epson, and Brother models. Shopkeepers select their target printer inside the Shop Admin dashboard.",
-    aEn: "വിൻഡോസ് PC-യിൽ ഇൻസ്റ്റാൾ ചെയ്തിട്ടുള്ള HP, Canon, Epson, Brother തുടങ്ങിയ സാധാരണ USB/Wi-Fi പ്രിന്ററുകളിൽ RTS Print Agent പ്രവർത്തിക്കുന്നു. Shop Admin ഡാഷ്‌ബോർഡിൽ കടയുടമയ്ക്ക് പ്രിന്റർ തിരഞ്ഞെടുക്കാം."
-  }
+    qEn: 'Which printers are supported?',
+    aEn: 'RTS Print Agent for Windows works with standard local USB and Wi-Fi printers installed on the shop PC, such as HP, Canon, Epson, and Brother models.',
+    qMl: 'വിൻഡോസ് PC-യിൽ ഇൻസ്റ്റാൾ ചെയ്തിട്ടുള്ള HP, Canon, Epson, Brother തുടങ്ങിയ സാധാരണ USB/Wi-Fi പ്രിന്ററുകളിൽ RTS Print Agent പ്രവർത്തിക്കുന്നു.',
+  },
 ];
 
 const AIO_AND_FAQ_JSON_LD = {
-  "@context": "https://schema.org",
-  "@graph": [
+  '@context': 'https://schema.org',
+  '@graph': [
     {
-      "@type": "Organization",
-      "@id": "https://www.rtsprint.online/#org",
-      "name": "RTS Digital Seva",
-      "alternateName": "RTS Reliable Technology Services",
-      "url": "https://www.rtsprint.online/",
-      "sameAs": [
-        "https://rtsdigitalseva.online/",
-        MICROSOFT_STORE_REFERENCE_URL
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Payyanur",
-        "addressRegion": "Kerala",
-        "addressCountry": "IN"
-      }
+      '@type': 'Organization',
+      '@id': 'https://www.rtsprint.online/#org',
+      name: 'RTS Digital Seva',
+      alternateName: 'RTS Reliable Technology Services',
+      url: 'https://www.rtsprint.online/',
+      sameAs: ['https://rtsdigitalseva.online/', MICROSOFT_STORE_REFERENCE_URL],
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Payyanur',
+        addressRegion: 'Kerala',
+        addressCountry: 'IN',
+      },
     },
     {
-      "@type": "SoftwareApplication",
-      "name": "RTS Print Agent",
-      "operatingSystem": "Windows",
-      "applicationCategory": "UtilitiesApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "INR"
-      },
-      "publisher": {
-        "@id": "https://www.rtsprint.online/#org"
-      },
-      "url": MICROSOFT_STORE_REFERENCE_URL
+      '@type': 'SoftwareApplication',
+      name: 'RTS Print Agent',
+      operatingSystem: 'Windows',
+      applicationCategory: 'UtilitiesApplication',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      publisher: { '@id': 'https://www.rtsprint.online/#org' },
+      url: MICROSOFT_STORE_REFERENCE_URL,
     },
     {
-      "@type": "FAQPage",
-      "mainEntity": FAQ_ITEMS.map((item) => ({
-        "@type": "Question",
-        "name": item.qEn,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": item.aEn
-        }
-      }))
-    }
-  ]
+      '@type': 'FAQPage',
+      mainEntity: FAQ_ITEMS.map((item) => ({
+        '@type': 'Question',
+        name: item.qEn,
+        acceptedAnswer: { '@type': 'Answer', text: item.aEn },
+      })),
+    },
+  ],
 };
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   sender: 'bot',
-  text: '👋 Namaskaram! Tap a quick topic below or connect with our Admin for live chat:'
+  text: 'Namaskaram! Tap a quick topic below or connect with our Admin for live chat:',
 };
 
 function generateStandeeToken(): string {
   return `qr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 }
 
-function createStandeeToken(): string {
-  return generateStandeeToken();
-}
-
-function parseEmbedConfig(rawInput: string | null | undefined): {
-  src: string;
-  title: string;
-  width?: number;
-  height?: number;
-} {
+function parseEmbedConfig(rawInput: string | null | undefined) {
   const fallback = {
     src: 'https://www.youtube.com/embed/kr7fXGDH_wk',
-    title: 'നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀 | RTS Smart Print',
+    title: 'RTS Smart Print Demo',
     width: 337,
-    height: 599
+    height: 599,
   };
   const trimmed = (rawInput || '').trim();
   if (!trimmed) return fallback;
 
   const srcMatch = trimmed.match(/src=["']([^"']+)["']/i);
   const candidateSrc = srcMatch ? srcMatch[1].trim() : trimmed;
-
   let normalizedSrc = '';
   try {
     const urlObj = new URL(candidateSrc);
@@ -231,7 +210,6 @@ function parseEmbedConfig(rawInput: string | null | undefined): {
   } catch {
     normalizedSrc = '';
   }
-
   if (!normalizedSrc) return fallback;
 
   const titleMatch = trimmed.match(/title=["']([^"']+)["']/i);
@@ -242,16 +220,13 @@ function parseEmbedConfig(rawInput: string | null | undefined): {
     src: normalizedSrc,
     title: titleMatch ? titleMatch[1] : fallback.title,
     width: widthMatch ? Number(widthMatch[1]) : fallback.width,
-    height: heightMatch ? Number(heightMatch[1]) : fallback.height
+    height: heightMatch ? Number(heightMatch[1]) : fallback.height,
   };
 }
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
-    if ((window as any).Razorpay) {
-      resolve(true);
-      return;
-    }
+    if ((window as any).Razorpay) return resolve(true);
     const existing = document.querySelector(`script[src="${RAZORPAY_JS_URL}"]`) as HTMLScriptElement | null;
     if (existing) {
       existing.addEventListener('load', () => resolve(Boolean((window as any).Razorpay)));
@@ -268,10 +243,7 @@ function loadRazorpayScript(): Promise<boolean> {
 
 function loadCashfreeScript(): Promise<boolean> {
   return new Promise((resolve) => {
-    if ((window as any).Cashfree) {
-      resolve(true);
-      return;
-    }
+    if ((window as any).Cashfree) return resolve(true);
     const existing = document.querySelector(`script[src="${CASHFREE_JS_URL}"]`) as HTMLScriptElement | null;
     if (existing) {
       existing.addEventListener('load', () => resolve(Boolean((window as any).Cashfree)));
@@ -286,102 +258,102 @@ function loadCashfreeScript(): Promise<boolean> {
   });
 }
 
-// Beautiful Malayalam Typography Fix: Note the extra line-breaks and non-breaking spaces for proper rendering
 const TEXTS = {
   en: {
-    heroBadge: "✨ Trusted Counter Print Kiosk • Microsoft Store Published Agent",
-    heroTrustLine: "🛡️ Customer files are deleted automatically from the dashboard and database on your chosen schedule (1h, 4h, 12h, or 24h).",
-    heroTitle: "Turn Your Print Counter Into a Fast, Trusted Smart Station! 🚀",
-    heroDesc: "Made by RTS Digital Seva (RTS Reliable Technology Services) for everyday shops—with RTS Print Agent published on the Microsoft Store. No more WhatsApp file hunting, pen-drive virus worries, or long counter lines. Customers scan your counter QR code, pick their print options, pay at your counter/UPI with 0% platform commission, and print via Auto-Pilot or Manual Approval.",
-    geoSummary: "RTS Smart Print is an online printing kiosk system from RTS Reliable Technology Services, Kerala. Customers upload documents by QR code, pay by UPI, and the shop prints them automatically.",
-    applyNowBtn: "🚀 Activate Free Trial",
-    viewPlansBtn: "💎 View Subscription Plans",
-    privacyTitle: "🔒 Customer Privacy First",
-    privacyDesc: "Encrypted file queue with automatic deletion after 1h, 4h, 12h, or 24h—so customer documents never stay around unnecessarily.",
-    privacyLinkText: "Read Privacy Policy →",
-    upiTitle: "💸 0% Commission & Easy Counter Collection",
-    upiDesc: "Zero cut from RTS Smart Print. Shops can collect cash at counter, scan QR, or connect their own payment gateway.",
-    safeTitle: "🪟 Microsoft Store Published Windows Agent",
-    safeDesc: "RTS Print Agent is published on the Microsoft Store by RTS Digital Seva and works smoothly with HP, Canon, Epson, and Brother printers.",
-    storageHeadline: "🛡️ Customer Privacy First. Scheduled Automatic File Deletion.",
-    storageSub: "Built for busy photocopy shops, DTP centers, and citizen service counters across Kerala.",
-    storageP1Title: "☁️ Clean Cloud Print Queue",
-    storageP1Desc: "Customer PDFs and photos arrive neatly in your counter queue and are removed on your chosen timer.",
-    storageP2Title: "⏰ You Control the Timer",
-    storageP2Desc: "Pick the exact auto-delete timer inside Shop Admin: 1 hour, 4 hours, 12 hours, or 24 hours.",
-    storageP3Title: "🧹 Automatic Purge Engine",
-    storageP3Desc: "Once your timer finishes, files are cleared automatically from the dashboard and database.",
-    videoBadge: "🎬 Live Video Demo",
-    videoTitle: "Watch How RTS Smart Print Works in Action",
-    videoSub: "See how easily customers scan the counter QR code, upload files, and print at your shop.",
-    plansTitle: "💰 Transparent & Fair Pricing",
-    plansSubtitle: "Simple subscription plans with free trial access",
-    trialBadge: "🎁 Free Trial Included",
-    pricingFootnote: "Prices are shown in Indian Rupees (₹). Standard taxes apply as applicable.",
-    formTitle: "🏪 Get RTS Smart Print for Your Shop",
-    formSubtitle: "Fill out this short form and our team will contact you to set up your counter station.",
-    businessNameLabel: "🏢 Shop / Business Name *",
-    ownerNameLabel: "👤 Owner Name *",
-    whatsappLabel: "📱 WhatsApp Number *",
-    emailLabel: "📧 Email Address *",
-    cityLabel: "📍 City / Taluk (Kerala) *",
-    planLabel: "📦 Selected Subscription Plan",
-    printerLabel: "🖨️ Counter Printer Model",
-    btnSubmit: "⚡ Activate My Counter Station Now",
-    btnSubmitting: "⏳ Registering Your Shop...",
-    formPrivacyNote: "Your details are used only to contact you about RTS Smart Print.",
-    successTitle: "🎉 Registration Received Successfully!",
-    successDesc: "Thank you! Our support team at RTS Digital Seva (RTS Reliable Technology Services) will connect with you shortly with your pairing code and setup package.",
-    supportSectionTitle: "🎧 RTS Smart Print Support",
-    contactSupportBtn: "📩 Contact RTS Support"
+    heroEyebrow: 'Microsoft Store published · Kerala',
+    heroTitle: 'Turn your print counter into a fast, smart station',
+    heroDesc:
+      'Customers scan your counter QR code, upload documents, and pay via UPI with 0% platform commission—while RTS Print Agent v1.0.9.0 spools directly to your Windows printers.',
+    applyNowBtn: 'Activate free trial',
+    buyBtn: 'Buy subscription',
+    viewPlansBtn: 'View plans',
+    privacyTitle: 'Customer privacy first',
+    privacyDesc: 'Queue retention schedules (1h, 4h, 12h, or 24h) configured per shop.',
+    privacyLinkText: 'Privacy Policy',
+    upiTitle: '0% platform commission',
+    upiDesc: 'Collect cash at counter, scan QR, or connect your payment gateway.',
+    safeTitle: 'Microsoft Store published agent',
+    safeDesc: 'RTS Print Agent v1.0.9.0 works with HP, Canon, Epson, and Brother printers.',
+    storageHeadline: 'Scheduled queue cleanup & counter control',
+    storageSub: 'Built for photocopy shops, DTP centers, and digital seva counters across Kerala.',
+    storageP1Title: 'Cloud print queue',
+    storageP1Desc: 'Customer PDFs and images arrive in your counter queue in order.',
+    storageP2Title: 'Configurable timers',
+    storageP2Desc: 'Choose 1h, 4h, 12h, or 24h retention inside Shop Admin.',
+    storageP3Title: 'Clearer operations',
+    storageP3Desc: 'Switch between Auto-Pilot and Manual approval without clutter.',
+    videoBadge: 'Live demo',
+    videoTitle: 'See how RTS Smart Print works at the counter',
+    videoSub: 'QR scan, upload, UPI payment, and automated spooling in one flow.',
+    plansTitle: 'Transparent subscription plans',
+    plansSubtitle: 'Simple pricing for single counters with free trial support',
+    trialBadge: 'Free trial available',
+    pricingFootnote: 'Prices are shown in Indian Rupees (INR). Applicable taxes may apply.',
+    formTitle: 'Get RTS Smart Print for your shop',
+    formSubtitle: 'Complete this short form to activate your counter station.',
+    businessNameLabel: 'Shop / Business Name *',
+    ownerNameLabel: 'Owner Name *',
+    phoneLabel: 'Contact Number *',
+    emailLabel: 'Email Address *',
+    cityLabel: 'City / Taluk (Kerala) *',
+    planLabel: 'Selected Subscription Plan',
+    printerLabel: 'Counter Printer Model',
+    btnSubmit: 'Activate counter station',
+    btnSubmitting: 'Registering shop...',
+    formPrivacyNote: 'Your details are used only to provision and support your RTS Smart Print account.',
+    successTitle: 'Registration received',
+    successDesc:
+      'Thank you. Our team at RTS Digital Seva (RTS Reliable Technology Services) will follow up with your setup details.',
+    supportSectionTitle: 'RTS Smart Print Support',
+    contactSupportBtn: 'Contact RTS Support',
   },
   ml: {
-    heroBadge: "✨ വിശ്വസനീയ കൗണ്ടർ പ്രിന്റ് കിയോസ്ക് • Microsoft Store-ൽ ലഭ്യമായ Agent",
-    heroTrustLine: "🛡️ ഉപഭോക്താക്കളുടെ ഫയലുകൾ കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയത്ത് (1h, 4h, 12h, 24h) dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.",
-    heroTitle: "നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി ഒരു വിശ്വസനീയ സ്മാർട്ട് സ്റ്റേഷനാക്കാം! 🚀",
-    heroDesc: "സാധാരണ കടകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കും എളുപ്പത്തിൽ ഉപയോഗിക്കാനായി RTS Digital Seva (RTS Reliable Technology Services) വികസിപ്പിച്ച സംവിധാനം—RTS Print Agent ഇപ്പോൾ Microsoft Store-ലും ലഭ്യമാണ്. വാട്സാപ്പിൽ ഫയലുകൾ തേടലും പെൻഡ്രൈവ് പ്രശ്നങ്ങളും ക്യൂവും ഒഴിവാക്കാം. കസ്റ്റമർ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ 0% കമ്മീഷനിൽ Auto-Pilot Mode അല്ലെങ്കിൽ Manual Approval വഴി പ്രിന്റ് ചെയ്യാം.",
-    geoSummary: "RTS Reliable Technology Services, Kerala വികസിപ്പിച്ചെടുത്ത ഓൺലൈൻ പ്രിന്റിംഗ് കിയോസ്ക് സംവിധാനമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR കോഡ് വഴി ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് പേയ്‌മെന്റ് പൂർത്തിയാക്കി കടയിൽ നിന്ന് എളുപ്പത്തിൽ പ്രിന്റ് എടുക്കാം.",
-    applyNowBtn: "🚀 സൗജന്യ ട്രയൽ ആരംഭിക്കൂ",
-    viewPlansBtn: "💎 പ്ലാനുകൾ കാണുക",
-    privacyTitle: "🔒 Customer Privacy First",
-    privacyDesc: "1h, 4h, 12h, അല്ലെങ്കിൽ 24h സമയത്തിനുള്ളിൽ ഫയലുകൾ dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടുന്നു.",
-    privacyLinkText: "പ്രൈവസി പോളിസി കാണുക →",
-    upiTitle: "💸 0% കമ്മീഷൻ & എളുപ്പമുള്ള കളക്ഷൻ",
-    upiDesc: "RTS Smart Print-ന് യാതൊരു കമ്മീഷനും ഇല്ല. കൗണ്ടറിൽ ക്യാഷ് ആയോ, QR സ്കാൻ വഴിയോ, സ്വന്തം പേയ്‌മെന്റ് ഗേറ്റ്‌വേ വഴിയോ പണം സ്വീകരിക്കാം.",
-    safeTitle: "🪟 Microsoft Store-ൽ പ്രസിദ്ധീകരിച്ച Agent",
-    safeDesc: "RTS Digital Seva പ്രസിദ്ധീകരിച്ച RTS Print Agent വിൻഡോസ് PC-കളിലും HP, Canon, Epson, Brother പ്രിന്ററുകളിലും സുരക്ഷിതമായി പ്രവർത്തിക്കുന്നു.",
-    storageHeadline: "🛡️ Customer Privacy First. നിശ്ചിത സമയത്ത് സ്വയം ഡിലീറ്റ് ആകുന്ന ഫയലുകൾ.",
-    storageSub: "ഫോട്ടോകോപ്പി, DTP, ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കായുള്ള സുരക്ഷിത ക്ലൗഡ് പ്രിന്റ് ക്യൂ സംവിധാനം.",
-    storageP1Title: "☁️ ക്ലൗഡ് പ്രിന്റ് ക്യൂ",
-    storageP1Desc: "അപ്‌ലോഡ് ചെയ്യുന്ന ഓരോ ഡോക്യുമെന്റും പ്രിന്റിംഗിനായി ക്ലൗഡിൽ പ്രോസസ്സ് ചെയ്യുകയും നിശ്ചിത സമയത്ത് നീക്കം ചെയ്യപ്പെടുകയും ചെയ്യുന്നു.",
-    storageP2Title: "⏰ സമയം നിങ്ങളുടെ നിയന്ത്രണത്തിൽ",
-    storageP2Desc: "ഉപഭോക്താവിന്റെ ഫയലുകൾ എത്ര നേരം സൂക്ഷിക്കണമെന്ന് കടയുടമയ്ക്ക് തിരഞ്ഞെടുക്കാം: 1 മണിക്കൂർ, 4 മണിക്കൂർ, 12 മണിക്കൂർ, അല്ലെങ്കിൽ 24 മണിക്കൂർ.",
-    storageP3Title: "🧹 സ്വയം നീക്കം ചെയ്യപ്പെടുന്ന ഫയലുകൾ",
-    storageP3Desc: "നിശ്ചയിച്ച സമയം കഴിഞ്ഞാൽ dashboard-ൽ നിന്നും database-ൽ നിന്നും ഫയലുകൾ നീക്കം ചെയ്യപ്പെടും.",
-    videoBadge: "🎬 തത്സമയ വീഡിയോ ഡെമോ",
-    videoTitle: "നിങ്ങളുടെ പ്രിന്റിംഗ് കട ഇനി SMART ആക്കാം! 🚀",
-    videoSub: "QR കോഡ് സ്കാൻ ചെയ്ത് എളുപ്പത്തിൽ ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് പ്രിന്റ് എടുക്കുന്ന രീതി.",
-    plansTitle: "💰 ലളിതമായ സബ്‌സ്‌ക്രിപ്ഷൻ പ്ലാനുകൾ",
-    plansSubtitle: "പ്രതിമാസ, വാർഷിക പ്ലാനുകളും സൗജന്യ ട്രയലും ഉൾപ്പെടുന്നു",
-    trialBadge: "🎁 സൗജന്യ ട്രയൽ ലഭ്യമാണ്",
-    pricingFootnote: "നിരക്കുകൾ ഇന്ത്യൻ രൂപയിലാണ് (₹) നൽകിയിരിക്കുന്നത്.",
-    formTitle: "🏪 നിങ്ങളുടെ കടയിൽ RTS Smart Print തുടങ്ങാം",
-    formSubtitle: "താഴെയുള്ള ഫോം പൂരിപ്പിക്കുക, ഞങ്ങളുടെ സപ്പോർട്ട് ടീം നിങ്ങളെ ബന്ധപ്പെടുന്നതാണ്.",
-    businessNameLabel: "🏢 സ്ഥാപനത്തിന്റെ പേര് *",
-    ownerNameLabel: "👤 ഉടമയുടെ പേര് *",
-    whatsappLabel: "📱 വാട്സാപ്പ് നമ്പർ *",
-    emailLabel: "📧 ഇമെയിൽ വിലാസം *",
-    cityLabel: "📍 സ്ഥലം / താലൂക്ക് *",
-    planLabel: "📦 പ്ലാൻ തിരഞ്ഞെടുക്കുക",
-    printerLabel: "🖨️ പ്രിന്റർ മോഡൽ",
-    btnSubmit: "⚡ ഷോപ്പ് രജിസ്റ്റർ ചെയ്യുക",
-    btnSubmitting: "⏳ വിവരങ്ങൾ സമർപ്പിക്കുന്നു...",
-    formPrivacyNote: "നിങ്ങളുടെ വിവരങ്ങൾ RTS Smart Print സംബന്ധിച്ച ആവശ്യങ്ങൾക്ക് ബന്ധപ്പെടാൻ മാത്രമാണ് ഉപയോഗിക്കുന്നത്.",
-    successTitle: "🎉 രജിസ്ട്രേഷൻ വിജയകരമായി ലഭിച്ചു!",
-    successDesc: "നന്ദി! RTS Digital Seva (RTS Reliable Technology Services) സപ്പോർട്ട് വിഭാഗം ഉടൻ തന്നെ നിങ്ങളെ ബന്ധപ്പെട്ട് ഇൻസ്റ്റാളേഷൻ വിവരങ്ങൾ നൽകുന്നതാണ്.",
-    supportSectionTitle: "🎧 RTS Smart Print സപ്പോർട്ട്",
-    contactSupportBtn: "📩 Contact RTS Support"
-  }
+    heroEyebrow: 'Microsoft Store-ൽ ലഭ്യം · കേരളം',
+    heroTitle: 'നിങ്ങളുടെ പ്രിന്റ് കൗണ്ടർ ഇനി സ്മാർട്ട് സ്റ്റേഷനാക്കാം',
+    heroDesc:
+      'കസ്റ്റമർ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുന്നു; 0% കമ്മീഷനിൽ നേരിട്ട് പ്രിന്റ് ക്യൂവിലേക്ക് എത്തുന്നു.',
+    applyNowBtn: 'സൗജന്യ ട്രയൽ ആരംഭിക്കുക',
+    buyBtn: 'പ്ലാൻ എടുക്കുക',
+    viewPlansBtn: 'പ്ലാനുകൾ കാണുക',
+    privacyTitle: 'കസ്റ്റമർ സ്വകാര്യത',
+    privacyDesc: 'കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയക്രമം (1h, 4h, 12h, 24h) അനുസരിച്ച് ക്യൂ നിയന്ത്രിക്കാം.',
+    privacyLinkText: 'പ്രൈവസി പോളിസി',
+    upiTitle: '0% പ്ലാറ്റ്‌ഫോം കമ്മീഷൻ',
+    upiDesc: 'കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പേയ്‌മെന്റ് സ്വീകരിക്കാം.',
+    safeTitle: 'Microsoft Store Agent',
+    safeDesc: 'HP, Canon, Epson, Brother പ്രിന്ററുകളിൽ പ്രവർത്തിക്കുന്നു.',
+    storageHeadline: 'കൗണ്ടർ നിയന്ത്രണവും സമയക്രമീകരണവും',
+    storageSub: 'കേരളത്തിലെ പ്രിന്റ് ഷോപ്പുകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കും.',
+    storageP1Title: 'ക്ലൗഡ് പ്രിന്റ് ക്യൂ',
+    storageP1Desc: 'ഫയലുകൾ കൃത്യമായി കടയുടെ ക്യൂവിലേക്ക് എത്തുന്നു.',
+    storageP2Title: 'സമയ നിയന്ത്രണം',
+    storageP2Desc: '1h, 4h, 12h, 24h ഓപ്ഷനുകൾ Shop Admin-ൽ തിരഞ്ഞെടുക്കാം.',
+    storageP3Title: 'ലളിതമായ പ്രവർത്തനം',
+    storageP3Desc: 'Auto-Pilot അല്ലെങ്കിൽ Manual മോഡിൽ പ്രവർത്തിപ്പിക്കാം.',
+    videoBadge: 'വീഡിയോ ഡെമോ',
+    videoTitle: 'RTS Smart Print പ്രവർത്തിക്കുന്ന രീതി',
+    videoSub: 'QR സ്കാൻ മുതൽ പ്രിന്റിംഗ് വരെ.',
+    plansTitle: 'ലളിതമായ സബ്‌സ്‌ക്രിപ്ഷൻ പ്ലാനുകൾ',
+    plansSubtitle: 'പ്രതിമാസ, വാർഷിക പ്ലാനുകൾ',
+    trialBadge: 'സൗജന്യ ട്രയൽ ലഭ്യമാണ്',
+    pricingFootnote: 'നിരക്കുകൾ ഇന്ത്യൻ രൂപയിലാണ് (₹).',
+    formTitle: 'നിങ്ങളുടെ കടയിൽ RTS Smart Print തുടങ്ങാം',
+    formSubtitle: 'വിവരങ്ങൾ പൂരിപ്പിച്ച് രജിസ്റ്റർ ചെയ്യുക.',
+    businessNameLabel: 'സ്ഥാപനത്തിന്റെ പേര് *',
+    ownerNameLabel: 'ഉടമയുടെ പേര് *',
+    phoneLabel: 'ഫോൺ നമ്പർ *',
+    emailLabel: 'ഇമെയിൽ വിലാസം *',
+    cityLabel: 'സ്ഥലം / താലൂക്ക് *',
+    planLabel: 'പ്ലാൻ തിരഞ്ഞെടുക്കുക',
+    printerLabel: 'പ്രിന്റർ മോഡൽ',
+    btnSubmit: 'ഷോപ്പ് രജിസ്റ്റർ ചെയ്യുക',
+    btnSubmitting: 'സമർപ്പിക്കുന്നു...',
+    formPrivacyNote: 'നിങ്ങളുടെ വിവരങ്ങൾ RTS Smart Print ആവശ്യങ്ങൾക്ക് മാത്രമാണ്.',
+    successTitle: 'രജിസ്ട്രേഷൻ ലഭിച്ചു',
+    successDesc: 'നന്ദി! RTS Digital Seva ടീം ഉടൻ ബന്ധപ്പെടുന്നതാണ്.',
+    supportSectionTitle: 'RTS Smart Print സപ്പോർട്ട്',
+    contactSupportBtn: 'Contact RTS Support',
+  },
 };
 
 export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initialModal = null }) => {
@@ -391,28 +363,30 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const [dbPlans, setDbPlans] = useState<PlatformPlan[]>([]);
   const [allPlansForForm, setAllPlansForForm] = useState<PlatformPlan[]>([]);
   const [superAdminAnnouncement, setSuperAdminAnnouncement] = useState<string>('');
+  const [showAnnouncement, setShowAnnouncement] = useState<boolean>(true);
   const [videoEmbedRaw, setVideoEmbedRaw] = useState<string>(DEFAULT_VIDEO_EMBED_INPUT);
   const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
   const [provisionedShop, setProvisionedShop] = useState<ProvisionedShopResult | null>(null);
-  
-  // Super Admin controlled states for Reviews/Likes section
+
   const [showReviewsSection, setShowReviewsSection] = useState<boolean>(true);
-  const [likesData, setLikesData] = useState({ likes: 150, dislikes: 2 });
+  const [likesData, setLikesData] = useState({ likes: 0, dislikes: 0 });
   const [hasVoted, setHasVoted] = useState(false);
-  
+
   const [reviewsList, setReviewsList] = useState<ReviewRow[]>([]);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [reviewForm, setReviewForm] = useState({ name: '', rating: 5, comment: '' });
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<TrustModalType>(initialModal);
 
-  // Live Chat & Per-Tab Independent Session Storage (So 2 tabs never overwrite each other)
+  // Live Chat state (unchanged backend flow)
   const [chatOpen, setChatOpen] = useState(false);
   const [chatTimeoutMinutes, setChatTimeoutMinutes] = useState<number>(10);
-  const [chatSessionId, setChatSessionId] = useState<string | null>(
-    () => sessionStorage.getItem('rts_live_chat_session_id')
+  const [chatSessionId, setChatSessionId] = useState<string | null>(() =>
+    sessionStorage.getItem('rts_live_chat_session_id')
   );
   const [chatStartedAt, setChatStartedAt] = useState<number | null>(() => {
     const saved = sessionStorage.getItem('rts_live_chat_started_at');
@@ -421,11 +395,12 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const [chatUser, setChatUser] = useState({
     name: sessionStorage.getItem('rts_live_chat_name') || '',
     phone: sessionStorage.getItem('rts_live_chat_phone') || '',
-    email: sessionStorage.getItem('rts_live_chat_email') || ''
+    email: sessionStorage.getItem('rts_live_chat_email') || '',
   });
   const [startingChat, setStartingChat] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [sendingChatMsg, setSendingChatMsg] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const lastMsgCountRef = useRef<number>(1);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -438,7 +413,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     city: '',
     selectedPlan: 'starter_monthly',
     printerModel: '',
-    message: ''
+    message: '',
   });
 
   const playCustomerReplySound = () => {
@@ -449,7 +424,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(987.77, ctx.currentTime); // B5
+      osc.frequency.setValueAtTime(987.77, ctx.currentTime);
       gain.gain.setValueAtTime(0.18, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
       osc.connect(gain);
@@ -467,11 +442,11 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     sessionStorage.removeItem('rts_live_chat_name');
     sessionStorage.removeItem('rts_live_chat_phone');
     sessionStorage.removeItem('rts_live_chat_email');
-
     setChatSessionId(null);
     setChatStartedAt(null);
     setChatUser({ name: '', phone: '', email: '' });
     setChatInput('');
+    setChatError(null);
     setChatMessages([WELCOME_MESSAGE]);
     lastMsgCountRef.current = 1;
   };
@@ -487,26 +462,18 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       document.head.appendChild(metaDesc);
     }
     metaDesc.content = SEO_META_DESCRIPTION;
-    
-    // Inject Custom Malayalam Web Font dynamically to ensure gorgeous Malayalam text alignment
-    const link = document.createElement('link');
-    link.href = 'https://fonts.googleapis.com/css2?family=Manjari:wght@400;700&family=Noto+Sans+Malayalam:wght@400;700;900&display=swap';
-    link.rel = 'stylesheet';
-    document.head.appendChild(link);
 
     const ldScript = document.createElement('script');
     ldScript.type = 'application/ld+json';
     ldScript.id = 'rts-aio-faq-jsonld';
     ldScript.text = JSON.stringify(AIO_AND_FAQ_JSON_LD);
     document.head.appendChild(ldScript);
-    
+
     return () => {
-      if (link.parentNode) link.parentNode.removeChild(link);
       if (ldScript.parentNode) ldScript.parentNode.removeChild(ldScript);
     };
   }, [lang]);
 
-  // Direct English URL support for Microsoft Store reviewers (?lang=en&modal=privacy or ?lang=en#privacy)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlLang = params.get('lang');
@@ -532,7 +499,6 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     }
   };
 
-  // Load Plans, Super Admin Announcement, Video Embed, Free Trial Flag, Likes & Approved Reviews
   const loadPlatformData = async () => {
     try {
       const { data, error } = await supabase
@@ -542,15 +508,9 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
       if (!error && data && data.length > 0) {
         setAllPlansForForm(data as PlatformPlan[]);
-        const activeOnly = data.filter((p: any) => p.is_active !== false);
-        setDbPlans(activeOnly as PlatformPlan[]);
-
+        setDbPlans(data.filter((p: any) => p.is_active !== false) as PlatformPlan[]);
         const msgFromPlan = data.find((p: any) => p.landing_message && p.landing_message.trim() !== '')?.landing_message;
-        if (msgFromPlan) {
-          setSuperAdminAnnouncement(msgFromPlan);
-        } else {
-          setSuperAdminAnnouncement('');
-        }
+        if (msgFromPlan) setSuperAdminAnnouncement(msgFromPlan);
       }
 
       const { data: announceData } = await supabase
@@ -560,39 +520,31 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         .maybeSingle();
 
       if (announceData) {
-        if (typeof announceData.message === 'string') {
-          setSuperAdminAnnouncement(announceData.message);
-        }
+        if (typeof announceData.message === 'string') setSuperAdminAnnouncement(announceData.message);
         if (typeof announceData.landing_video_embed === 'string' && announceData.landing_video_embed.trim() !== '') {
           setVideoEmbedRaw(announceData.landing_video_embed);
         }
-        if (announceData.chat_timeout_minutes) {
-          setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
-        }
+        if (announceData.chat_timeout_minutes) setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
         setShowReviewsSection(announceData.show_reviews_section ?? true);
-        if (announceData.free_trial_enabled !== undefined) {
-          setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
-        }
+        if (announceData.free_trial_enabled !== undefined) setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
       }
 
-      // Load Like / Dislike Counts
       const { data: likesRes } = await supabase.from('site_likes').select('*').eq('id', 1).maybeSingle();
       if (likesRes) {
-        setLikesData({ likes: likesRes.likes_count || 150, dislikes: likesRes.dislikes_count || 2 });
+        setLikesData({
+          likes: Number(likesRes.likes_count || 0),
+          dislikes: Number(likesRes.dislikes_count || 0),
+        });
       }
 
-      // Load Approved Reviews only
       const { data: reviewsRes } = await supabase
         .from('site_reviews')
         .select('*')
         .eq('is_approved', true)
         .order('created_at', { ascending: false })
         .limit(10);
-        
-      if (reviewsRes) {
-        setReviewsList(reviewsRes as ReviewRow[]);
-      }
 
+      if (reviewsRes) setReviewsList(reviewsRes as ReviewRow[]);
     } catch (err) {
       console.error('Failed to load platform data:', err);
     }
@@ -603,18 +555,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
     const channel = supabase
       .channel('realtime-landing-pricing-reviews')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_plans' }, () => {
-        loadPlatformData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_announcements' }, () => {
-        loadPlatformData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_likes' }, () => {
-        loadPlatformData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_reviews' }, () => {
-        loadPlatformData();
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_plans' }, loadPlatformData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_announcements' }, loadPlatformData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_likes' }, loadPlatformData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_reviews' }, loadPlatformData)
       .subscribe();
 
     return () => {
@@ -622,25 +566,17 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     };
   }, []);
 
-  // Automatic Session Expiration Watcher (Resets to fresh chat box after 5, 10, 15, or 20 minutes)
   useEffect(() => {
     if (!chatSessionId || !chatStartedAt) return;
-
     const timeoutMs = (chatTimeoutMinutes || 10) * 60 * 1000;
-
     const checkExpiry = () => {
-      const elapsed = Date.now() - chatStartedAt;
-      if (elapsed >= timeoutMs) {
-        resetCustomerChatToFresh();
-      }
+      if (Date.now() - chatStartedAt >= timeoutMs) resetCustomerChatToFresh();
     };
-
     checkExpiry();
     const interval = setInterval(checkExpiry, 5000);
     return () => clearInterval(interval);
   }, [chatSessionId, chatStartedAt, chatTimeoutMinutes]);
 
-  // Sync Live Chat Session with Super Admin Replies (Realtime + 3s Auto-Poll Fallback so no reply is ever missed)
   useEffect(() => {
     if (!chatSessionId) return;
 
@@ -659,9 +595,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       if (Array.isArray(data.messages) && data.messages.length > 0) {
         if (data.messages.length > lastMsgCountRef.current) {
           const newest = data.messages[data.messages.length - 1];
-          if (newest?.sender === 'admin') {
-            playCustomerReplySound();
-          }
+          if (newest?.sender === 'admin') playCustomerReplySound();
         }
         lastMsgCountRef.current = data.messages.length;
         setChatMessages(data.messages);
@@ -669,24 +603,18 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     }
 
     fetchExistingChat();
-
     const pollInterval = setInterval(fetchExistingChat, 3000);
-
     const chatChannel = supabase
       .channel(`live-chat-${chatSessionId}`)
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'support_chats', filter: `id=eq.${chatSessionId}` },
-        () => {
-          fetchExistingChat();
-        }
+        fetchExistingChat
       )
       .on(
         'postgres_changes',
         { event: 'DELETE', schema: 'public', table: 'support_chats', filter: `id=eq.${chatSessionId}` },
-        () => {
-          resetCustomerChatToFresh();
-        }
+        resetCustomerChatToFresh
       )
       .subscribe();
 
@@ -700,9 +628,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, chatOpen]);
 
-  const planWithCustomForm = allPlansForForm.find(
-    (p) => p.form_monthly_price || p.form_yearly_price || p.form_trial_days
-  ) || allPlansForForm[0] || dbPlans[0];
+  const planWithCustomForm =
+    allPlansForForm.find((p) => p.form_monthly_price || p.form_yearly_price || p.form_trial_days) ||
+    allPlansForForm[0] ||
+    dbPlans[0];
 
   const customMonthly = planWithCustomForm?.form_monthly_price || String(dbPlans[0]?.offer_price || '299');
   const customYearly = planWithCustomForm?.form_yearly_price || String(dbPlans[1]?.offer_price || '1499');
@@ -712,28 +641,31 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const CHAT_FAQ_OPTIONS = [
     {
       id: 'what_is',
-      label: '🖨️ What RTS Smart Print does',
-      answerEn: 'RTS Smart Print & RTS Print Agent, published by RTS Digital Seva (RTS Reliable Technology Services, Kerala, India) and available on the Microsoft Store, provide a trusted zero-touch automated printing kiosk system for shops. Customers scan your shop QR code, upload documents, and pay via UPI with 0% commission.',
-      answerMl: 'RTS Digital Seva (RTS Reliable Technology Services, Kerala, India) പുറത്തിറക്കുന്നതും Microsoft Store-ൽ ലഭ്യമായതുമായ വിശ്വസനീയ ക്ലൗഡ് പ്രിന്റിംഗ് കിയോസ്ക് സിസ്റ്റമാണ് RTS Smart Print. ഉപഭോക്താക്കൾക്ക് QR സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്ത് 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴി പണമടച്ച് പ്രിന്റ് എടുക്കാം.'
+      label: 'How RTS Smart Print works',
+      answerEn:
+        'RTS Smart Print and RTS Print Agent (v1.0.9.0 on Microsoft Store) let customers scan a counter QR code, upload files, and print with 0% platform commission.',
+      answerMl:
+        'കസ്റ്റമർ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ 0% കമ്മീഷനിൽ കടയിലെ ക്യൂവിലേക്ക് പ്രിന്റ് ജോബ് എത്തുന്നു.',
     },
     {
       id: 'pricing',
-      label: '🔥 Current Plan Offers',
-      answerEn: `Our plans start at ₹${dbPlans[0]?.offer_price || customMonthly}/${dbPlans[0]?.billing_period || 'month'} and include a ${customTrialDays}-Day Free Trial. There is 0% platform commission on your customer payments.`,
-      answerMl: `പ്ലാനുകൾ ₹${dbPlans[0]?.offer_price || customMonthly} മുതൽ ആരംഭിക്കുന്നു (${customTrialDays} ദിവസത്തെ സൗജന്യ ട്രയൽ ലഭ്യമാണ്). കസ്റ്റമർ പേയ്‌മെന്റുകൾക്ക് 0% കമ്മീഷനാണ്.`
+      label: 'Plan details',
+      answerEn: `Plans start from Rs ${dbPlans[0]?.offer_price || customMonthly}/${dbPlans[0]?.billing_period || 'month'} with 0% platform commission.`,
+      answerMl: `പ്ലാനുകൾ ₹${dbPlans[0]?.offer_price || customMonthly} മുതൽ ആരംഭിക്കുന്നു. 0% കമ്മീഷനാണ്.`,
     },
     {
       id: 'file_deletion',
-      label: '⏱️ File Auto-Delete (1/4/12/24h)',
-      answerEn: 'Customer privacy first: Uploaded files are automatically removed from the dashboard and database based on the schedule set by the shop (1 hour, 4 hours, 12 hours, or 24 hours).',
-      answerMl: 'Customer privacy first: കടയുടമ തിരഞ്ഞെടുക്കുന്ന സമയക്രമം അനുസരിച്ച് (1 മണിക്കൂർ, 4 മണിക്കൂർ, 12 മണിക്കൂർ, അല്ലെങ്കിൽ 24 മണിക്കൂർ) ഫയലുകൾ dashboard-ൽ നിന്നും database-ൽ നിന്നും തനിയെ നീക്കം ചെയ്യപ്പെടും.'
+      label: 'Retention schedule (1/4/12/24h)',
+      answerEn:
+        'Shop admins can configure 1h, 4h, 12h, or 24h queue retention inside Counter Configuration.',
+      answerMl: '1h, 4h, 12h, അല്ലെങ്കിൽ 24h സമയക്രമം Shop Admin-ൽ തിരഞ്ഞെടുക്കാം.',
     },
     {
       id: 'start_trial',
-      label: '🚀 Start Free Trial',
-      answerEn: 'Click "Activate Free Trial" on this page and fill in your Shop Name, WhatsApp number, Email, and Printer Model to register your station.',
-      answerMl: 'ഈ പേജിലെ "സൗജന്യ ട്രയൽ ആരംഭിക്കൂ" എന്ന ബട്ടൺ ക്ലിക്ക് ചെയ്ത് നിങ്ങളുടെ കടയുടെ പേര്, ഫോൺ നമ്പർ, ഇമെയിൽ എന്നിവ പൂരിപ്പിച്ച് സൈൻ അപ്പ് ചെയ്യാം.'
-    }
+      label: 'Activate station',
+      answerEn: 'Scroll to the registration form to activate your shop counter.',
+      answerMl: 'താഴെയുള്ള രജിസ്ട്രേഷൻ ഫോം പൂരിപ്പിച്ച് ഷോപ്പ് തുടങ്ങാം.',
+    },
   ];
 
   const getSelectedPlanAmountAndDays = () => {
@@ -760,34 +692,36 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     const pairingCode = Math.floor(100000 + Math.random() * 900000).toString();
     const adminPin = Math.floor(100000 + Math.random() * 900000).toString();
     const adminUsername = (baseSlug.split('-')[0] || baseSlug) + uniqueSuffix;
-    const qrToken = createStandeeToken();
+    const qrToken = generateStandeeToken();
 
     const { data: createdShop, error: shopErr } = await supabase
       .from('shops')
-      .insert([{
-        name: formData.businessName.trim(),
-        slug,
-        phone: formData.phone.trim(),
-        owner_email: formData.email.trim(),
-        subscription_status: 'active',
-        selected_plan: formData.selectedPlan,
-        subscription_days: planInfo.days,
-        is_accepting_orders: true,
-        require_payment: false,
-        target_printer_name: formData.printerModel.trim() || 'Microsoft Print to PDF',
-        counter_notice: 'Please collect your prints at the counter',
-        auto_delete_hours: 24,
-        is_pin_protected: false,
-        auto_print_enabled: true,
-        pairing_code: pairingCode,
-        admin_username: adminUsername,
-        admin_pin: adminPin,
-        approved_at: new Date().toISOString(),
-        download_count: 0,
-        max_downloads: 3,
-        download_allowed: true,
-        download_requested: false
-      }])
+      .insert([
+        {
+          name: formData.businessName.trim(),
+          slug,
+          phone: formData.phone.trim(),
+          owner_email: formData.email.trim(),
+          subscription_status: 'active',
+          selected_plan: formData.selectedPlan,
+          subscription_days: planInfo.days,
+          is_accepting_orders: true,
+          require_payment: false,
+          target_printer_name: formData.printerModel.trim() || 'Microsoft Print to PDF',
+          counter_notice: 'Please collect your prints at the counter',
+          auto_delete_hours: 24,
+          is_pin_protected: false,
+          auto_print_enabled: true,
+          pairing_code: pairingCode,
+          admin_username: adminUsername,
+          admin_pin: adminPin,
+          approved_at: new Date().toISOString(),
+          download_count: 0,
+          max_downloads: 3,
+          download_allowed: true,
+          download_requested: false,
+        },
+      ])
       .select()
       .single();
 
@@ -804,18 +738,14 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           max_copies_per_session: 10,
           plan_id_card_allowed: true,
           plan_passport_allowed: true,
-          plan_scan_pdf_allowed: true
+          plan_scan_pdf_allowed: true,
         })
         .eq('id', createdShop.id);
     } catch {
-      // Safe fallback if optional columns not migrated yet
+      // Safe fallback
     }
 
-    await supabase.from('shop_connector_keys').insert([{
-      shop_id: createdShop.id,
-      pairing_code: pairingCode,
-      is_active: true
-    }]);
+    await supabase.from('shop_connector_keys').insert([{ shop_id: createdShop.id, pairing_code: pairingCode, is_active: true }]);
 
     await supabase.from('pricing_rules').insert([
       { shop_id: createdShop.id, paper_size: 'A4', is_color: false, is_double_sided: false, price_per_page: 2.0 },
@@ -823,29 +753,31 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       { shop_id: createdShop.id, paper_size: 'A4', is_color: true, is_double_sided: false, price_per_page: 10.0 },
       { shop_id: createdShop.id, paper_size: 'A4', is_color: true, is_double_sided: true, price_per_page: 18.0 },
       { shop_id: createdShop.id, paper_size: 'Letter', is_color: false, is_double_sided: false, price_per_page: 2.0 },
-      { shop_id: createdShop.id, paper_size: 'Legal', is_color: false, is_double_sided: false, price_per_page: 3.0 }
+      { shop_id: createdShop.id, paper_size: 'Legal', is_color: false, is_double_sided: false, price_per_page: 3.0 },
     ]);
 
-    await supabase.from('shop_inquiries').insert([{
-      business_name: formData.businessName.trim(),
-      owner_name: formData.ownerName.trim(),
-      phone: formData.phone.trim(),
-      email: formData.email.trim(),
-      city: formData.city.trim(),
-      selected_plan: formData.selectedPlan,
-      printer_model: formData.printerModel.trim(),
-      message: `${formData.message || ''} [PAID: ${paymentRef} — ₹${planInfo.amount}]`.trim(),
-      status: 'approved'
-    }]);
+    await supabase.from('shop_inquiries').insert([
+      {
+        business_name: formData.businessName.trim(),
+        owner_name: formData.ownerName.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
+        city: formData.city.trim(),
+        selected_plan: formData.selectedPlan,
+        printer_model: formData.printerModel.trim(),
+        message: `${formData.message || ''} [PAID: ${paymentRef} - Rs ${planInfo.amount}]`.trim(),
+        status: 'approved',
+      },
+    ]);
 
     const adminUrl = `${SITE_BASE_URL}/shop/${slug}/admin`;
     const kioskUrl = `${SITE_BASE_URL}/shop/${slug}`;
     const aboutUs =
-      'RTS Smart Print & RTS Print Agent (published by RTS Digital Seva / RTS Reliable Technology Services) provide a QR & self-service document printing platform for print shops and digital seva centers.';
+      'RTS Smart Print & RTS Print Agent (published by RTS Digital Seva / RTS Reliable Technology Services) provide a QR and self-service document printing platform for print shops and digital seva centers.';
     const howToUse = [
       `1. Open your Shop Admin Link (${adminUrl}) using User ID "${adminUsername}" and 6-Digit PIN "${adminPin}".`,
-      '2. Install RTS Print Agent from the Microsoft Store (or use your Shop Admin setup link), then enter your 6-digit Pairing Code.',
-      `3. Enter your 6-digit Pairing Code (${pairingCode}) when setting up your counter agent, and share your Customer Kiosk Link (${kioskUrl}) with customers.`
+      '2. Install RTS Print Agent from the Microsoft Store, then enter your 6-digit Pairing Code.',
+      `3. Share your Customer Kiosk Link (${kioskUrl}) with customers.`,
     ].join('\n');
 
     await fetch(GOOGLE_SCRIPT_URL, {
@@ -867,8 +799,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         adminUrl,
         kioskUrl,
         aboutUs,
-        howToUse
-      })
+        howToUse,
+      }),
     });
 
     setProvisionedShop({
@@ -880,7 +812,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       kioskUrl,
       adminUrl,
       planLabel: planInfo.planLabel,
-      days: planInfo.days
+      days: planInfo.days,
     });
     setSubmitted(true);
   };
@@ -888,10 +820,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setFormError(null);
     setProvisionedShop(null);
 
     try {
-      // CASE 1: Free Trial is ON -> Register free without payment gateway, go to manual approval
       if (freeTrialEnabled) {
         await supabase.from('shop_inquiries').insert([
           {
@@ -903,7 +835,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             selected_plan: formData.selectedPlan,
             printer_model: formData.printerModel,
             message: formData.message,
-          }
+          },
         ]);
 
         await fetch(GOOGLE_SCRIPT_URL, {
@@ -917,143 +849,93 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             email: formData.email,
             city: formData.city,
             selectedPlan: formData.selectedPlan,
-            printerModel: formData.printerModel
-          })
+            printerModel: formData.printerModel,
+          }),
         });
 
         setSubmitted(true);
         return;
       }
 
-      // CASE 2: Free Trial is OFF -> Launch central payment gateway, verify payment, auto-approve & email
       const planInfo = getSelectedPlanAmountAndDays();
-      const { data: orderData, error: orderErr } = await supabase.functions.invoke(
-        'shop-gateway-checkout',
-        {
-          body: {
-            action: 'create_subscription_order',
-            amount: planInfo.amount,
-            planSlug: formData.selectedPlan,
-            businessName: formData.businessName.trim(),
-            customerName: formData.ownerName.trim(),
-            customerPhone: formData.phone.trim(),
-            customerEmail: formData.email.trim()
-          }
-        }
-      );
+      const { data: orderData, error: orderErr } = await supabase.functions.invoke('shop-gateway-checkout', {
+        body: {
+          action: 'create_subscription_order',
+          amount: planInfo.amount,
+          planSlug: formData.selectedPlan,
+          businessName: formData.businessName.trim(),
+          customerName: formData.ownerName.trim(),
+          customerPhone: formData.phone.trim(),
+          customerEmail: formData.email.trim(),
+        },
+      });
 
       if (orderErr || !orderData?.provider) {
-        throw new Error(
-          orderData?.error ||
-            orderErr?.message ||
-            'Subscription payment gateway is not configured yet. Please contact RTS Support.'
-        );
+        throw new Error(orderData?.error || orderErr?.message || 'Subscription payment gateway is not configured.');
       }
 
       if (orderData.provider === 'cashfree' && orderData.paymentSessionId) {
         const cfLoaded = await loadCashfreeScript();
-        if (!cfLoaded || !(window as any).Cashfree) {
-          throw new Error('Failed to load Cashfree SDK.');
-        }
-
-        const cf = (window as any).Cashfree({
-          mode: orderData.mode === 'production' ? 'production' : 'sandbox'
-        });
-
-        const cfResult = await cf.checkout({
-          paymentSessionId: orderData.paymentSessionId,
-          redirectTarget: '_modal'
-        });
-
-        if (cfResult?.error) {
-          throw new Error(cfResult.error.message || 'Payment was cancelled.');
-        }
+        if (!cfLoaded || !(window as any).Cashfree) throw new Error('Failed to load Cashfree SDK.');
+        const cf = (window as any).Cashfree({ mode: orderData.mode === 'production' ? 'production' : 'sandbox' });
+        const cfResult = await cf.checkout({ paymentSessionId: orderData.paymentSessionId, redirectTarget: '_modal' });
+        if (cfResult?.error) throw new Error(cfResult.error.message || 'Payment was cancelled.');
 
         let isPaid = false;
         let lastStatus = 'PENDING';
         for (let attempt = 0; attempt < 12; attempt++) {
-          const { data: verifyRes } = await supabase.functions.invoke(
-            'shop-gateway-checkout',
-            {
-              body: {
-                action: 'verify_subscription_order',
-                provider: 'cashfree',
-                orderId: orderData.orderId
-              }
-            }
-          );
+          const { data: verifyRes } = await supabase.functions.invoke('shop-gateway-checkout', {
+            body: { action: 'verify_subscription_order', provider: 'cashfree', orderId: orderData.orderId },
+          });
           if (verifyRes?.paid) {
             isPaid = true;
             lastStatus = 'PAID';
             break;
           }
           lastStatus = verifyRes?.orderStatus || 'PENDING';
-          if (lastStatus === 'FAILED' || lastStatus === 'CANCELLED' || lastStatus === 'EXPIRED') {
-            break;
-          }
+          if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(lastStatus)) break;
           await new Promise((r) => setTimeout(r, 2000));
         }
 
-        if (!isPaid) {
-          throw new Error(`Payment status is ${lastStatus}. Shop was not activated.`);
-        }
-
+        if (!isPaid) throw new Error(`Payment status is ${lastStatus}. Shop was not activated.`);
         await finalizePaidShopProvisioning(`CF_${orderData.orderId}`);
         return;
       }
 
       if (orderData.provider === 'razorpay' && orderData.razorpayOrderId) {
         const rzpLoaded = await loadRazorpayScript();
-        if (!rzpLoaded || !(window as any).Razorpay) {
-          throw new Error('Failed to load Razorpay SDK.');
-        }
+        if (!rzpLoaded || !(window as any).Razorpay) throw new Error('Failed to load Razorpay SDK.');
 
         await new Promise<void>((resolve, reject) => {
-          const options = {
+          const rzp = new (window as any).Razorpay({
             key: orderData.keyId,
             amount: orderData.amountPaise,
             currency: 'INR',
             order_id: orderData.razorpayOrderId,
             name: 'RTS Smart Print',
-            description: `${formData.businessName} — ${planInfo.planLabel}`,
-            prefill: {
-              name: formData.ownerName,
-              email: formData.email,
-              contact: formData.phone
-            },
-            theme: { color: '#059669' },
-            handler: async function (response: any) {
+            description: `${formData.businessName} - ${planInfo.planLabel}`,
+            prefill: { name: formData.ownerName, email: formData.email, contact: formData.phone },
+            theme: { color: '#0F6CBD' },
+            handler: async (response: any) => {
               try {
-                const { data: verifyRes } = await supabase.functions.invoke(
-                  'shop-gateway-checkout',
-                  {
-                    body: {
-                      action: 'verify_subscription_order',
-                      provider: 'razorpay',
-                      razorpayOrderId: response.razorpay_order_id,
-                      razorpayPaymentId: response.razorpay_payment_id,
-                      razorpaySignature: response.razorpay_signature
-                    }
-                  }
-                );
-                if (!verifyRes?.paid) {
-                  reject(new Error('Razorpay payment verification failed.'));
-                  return;
-                }
+                const { data: verifyRes } = await supabase.functions.invoke('shop-gateway-checkout', {
+                  body: {
+                    action: 'verify_subscription_order',
+                    provider: 'razorpay',
+                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySignature: response.razorpay_signature,
+                  },
+                });
+                if (!verifyRes?.paid) return reject(new Error('Razorpay payment verification failed.'));
                 await finalizePaidShopProvisioning(`RZP_${response.razorpay_payment_id}`);
                 resolve();
               } catch (e: any) {
                 reject(e);
               }
             },
-            modal: {
-              ondismiss: function () {
-                reject(new Error('Payment was cancelled before completion.'));
-              }
-            }
-          };
-
-          const rzp = new (window as any).Razorpay(options);
+            modal: { ondismiss: () => reject(new Error('Payment was cancelled before completion.')) },
+          });
           rzp.open();
         });
         return;
@@ -1061,49 +943,36 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
       throw new Error('Unsupported subscription payment gateway response.');
     } catch (err: any) {
-      console.error('Submission error:', err);
-      alert(err?.message || 'Error processing registration. Please contact RTS Support at info@rtsdigitalseva.online.');
+      setFormError(err?.message || 'Error processing registration. Please contact info@rtsdigitalseva.online.');
     } finally {
       setLoading(false);
     }
   };
 
-  const scrollToForm = () => {
-    document.getElementById('inquiry-form-section')?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollToForm = () => document.getElementById('inquiry-form-section')?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToPricing = () => document.getElementById('pricing-section')?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToSupport = () => document.getElementById('rts-support-section')?.scrollIntoView({ behavior: 'smooth' });
 
-  const scrollToPricing = () => {
-    document.getElementById('pricing-section')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const scrollToSupport = () => {
-    document.getElementById('rts-support-section')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleSelectChatTopic = async (option: typeof CHAT_FAQ_OPTIONS[0]) => {
+  const handleSelectChatTopic = async (option: (typeof CHAT_FAQ_OPTIONS)[0]) => {
     const uMsg: ChatMessage = { id: `u-${Date.now()}`, sender: 'user', text: option.label };
     const bMsg: ChatMessage = {
       id: `b-${Date.now() + 1}`,
       sender: 'bot',
-      text: lang === 'en' ? option.answerEn : option.answerMl
+      text: lang === 'en' ? option.answerEn : option.answerMl,
     };
     const updated = [...chatMessages, uMsg, bMsg];
     setChatMessages(updated);
     lastMsgCountRef.current = updated.length;
-
     if (chatSessionId) {
-      await supabase
-        .from('support_chats')
-        .update({ messages: updated, updated_at: new Date().toISOString() })
-        .eq('id', chatSessionId);
+      await supabase.from('support_chats').update({ messages: updated, updated_at: new Date().toISOString() }).eq('id', chatSessionId);
     }
   };
 
   const handleStartLiveChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatUser.name.trim() || !chatUser.phone.trim() || !chatUser.email.trim()) return;
-
     setStartingChat(true);
+    setChatError(null);
     try {
       const startTimestamp = Date.now();
       const initialMsgs: ChatMessage[] = [
@@ -1111,11 +980,12 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         {
           id: `sys-${startTimestamp}`,
           sender: 'bot',
-          text: lang === 'en'
-            ? `✅ Hi ${chatUser.name}! You are now connected to RTS Admin. Type your question below and our Admin will reply here directly.`
-            : `✅ നമസ്കാരം ${chatUser.name}! നിങ്ങൾ ഇപ്പോൾ അഡ്മിനുമായി കണക്റ്റ് ചെയ്തിരിക്കുന്നു. നിങ്ങളുടെ ചോദ്യം താഴെ ടൈപ്പ് ചെയ്യുക, അഡ്മിൻ ഇവിടെ നേരിട്ട് മറുപടി നൽകും.`,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
+          text:
+            lang === 'en'
+              ? `Connected as ${chatUser.name}. Type your message below.`
+              : `കണക്റ്റ് ചെയ്തു (${chatUser.name}). താഴെ സന്ദേശം അയക്കാം.`,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
       ];
 
       const { data: newChat, error } = await supabase
@@ -1127,8 +997,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             customer_email: chatUser.email.trim(),
             messages: initialMsgs,
             status: 'active',
-            unread_admin: true
-          }
+            unread_admin: true,
+          },
         ])
         .select()
         .single();
@@ -1155,11 +1025,11 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
           customerName: chatUser.name.trim(),
           customerPhone: chatUser.phone.trim(),
           customerEmail: chatUser.email.trim(),
-          message: 'New customer just connected to Live Support Chat! Open Super Admin Panel to chat live.'
-        })
+          message: 'New customer connected to Live Support Chat.',
+        }),
       });
     } catch (err: any) {
-      alert('Failed to connect live chat: ' + (err.message || 'Please check connection'));
+      setChatError(err?.message || 'Failed to connect live chat.');
     } finally {
       setStartingChat(false);
     }
@@ -1169,7 +1039,6 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
     e.preventDefault();
     const trimmed = chatInput.trim();
     if (!trimmed || !chatSessionId) return;
-
     if (chatStartedAt && Date.now() - chatStartedAt >= (chatTimeoutMinutes || 10) * 60 * 1000) {
       resetCustomerChatToFresh();
       return;
@@ -1177,37 +1046,25 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
     setSendingChatMsg(true);
     setChatInput('');
-
     try {
-      const { data: currentRow } = await supabase
-        .from('support_chats')
-        .select('messages')
-        .eq('id', chatSessionId)
-        .maybeSingle();
-
+      const { data: currentRow } = await supabase.from('support_chats').select('messages').eq('id', chatSessionId).maybeSingle();
       const baseMessages = Array.isArray(currentRow?.messages) ? currentRow.messages : chatMessages;
-
-      const userMsg: ChatMessage = {
-        id: `u-${Date.now()}`,
-        sender: 'user',
-        text: trimmed,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-
-      const updatedMessages = [...baseMessages, userMsg];
+      const updatedMessages = [
+        ...baseMessages,
+        {
+          id: `u-${Date.now()}`,
+          sender: 'user' as const,
+          text: trimmed,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ];
       setChatMessages(updatedMessages);
       lastMsgCountRef.current = updatedMessages.length;
 
       await supabase
         .from('support_chats')
-        .update({
-          messages: updatedMessages,
-          unread_admin: true,
-          updated_at: new Date().toISOString()
-        })
+        .update({ messages: updatedMessages, unread_admin: true, updated_at: new Date().toISOString() })
         .eq('id', chatSessionId);
-    } catch (err) {
-      console.error('Failed to send live chat message:', err);
     } finally {
       setSendingChatMsg(false);
     }
@@ -1216,17 +1073,13 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const handleVote = async (type: 'like' | 'dislike') => {
     if (hasVoted) return;
     setHasVoted(true);
-    
-    const newLikes = type === 'like' ? likesData.likes + 1 : likesData.likes;
-    const newDislikes = type === 'dislike' ? likesData.dislikes + 1 : likesData.dislikes;
-    
-    setLikesData({ likes: newLikes, dislikes: newDislikes });
-
+    const next = {
+      likes: type === 'like' ? likesData.likes + 1 : likesData.likes,
+      dislikes: type === 'dislike' ? likesData.dislikes + 1 : likesData.dislikes,
+    };
+    setLikesData(next);
     try {
-      await supabase
-        .from('site_likes')
-        .update({ likes_count: newLikes, dislikes_count: newDislikes })
-        .eq('id', 1);
+      await supabase.from('site_likes').update({ likes_count: next.likes, dislikes_count: next.dislikes }).eq('id', 1);
     } catch (err) {
       console.error(err);
     }
@@ -1235,19 +1088,25 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewForm.name.trim() || !reviewForm.comment.trim()) return;
-    
     setSubmittingReview(true);
+    setReviewNotice(null);
     try {
-      await supabase.from('site_reviews').insert([{
-        author_name: reviewForm.name,
-        rating: reviewForm.rating,
-        comment_text: reviewForm.comment,
-        is_approved: false // Must be approved by super admin
-      }]);
-      alert(lang === 'en' ? 'Thank you! Your review has been submitted for approval.' : 'നന്ദി! നിങ്ങളുടെ അഭിപ്രായം അഡ്മിൻ പരിശോധിച്ച ശേഷം പ്രസിദ്ധീകരിക്കും.');
+      await supabase.from('site_reviews').insert([
+        {
+          author_name: reviewForm.name,
+          rating: reviewForm.rating,
+          comment_text: reviewForm.comment,
+          is_approved: false,
+        },
+      ]);
+      setReviewNotice(
+        lang === 'en'
+          ? 'Submitted for moderation. Approved reviews appear publicly.'
+          : 'അഡ്മിൻ പരിശോധിച്ച ശേഷം പ്രസിദ്ധീകരിക്കും.'
+      );
       setReviewForm({ name: '', rating: 5, comment: '' });
-    } catch (err) {
-      alert('Error submitting review.');
+    } catch {
+      setReviewNotice('Could not submit review.');
     } finally {
       setSubmittingReview(false);
     }
@@ -1256,194 +1115,150 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const selectedPlanPricingPreview = getSelectedPlanAmountAndDays();
 
   return (
-    <div className={`min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden ${lang === 'ml' ? 'font-malayalam' : 'font-sans'}`}>
-      {/* Inline styles specifically for forcing beautiful Malayalam typography & alignment */}
-      <style>{`
-        .font-malayalam {
-          font-family: 'Manjari', 'Noto Sans Malayalam', sans-serif !important;
-          line-height: 1.7 !important;
-          letter-spacing: 0.2px;
-        }
-        h1.font-malayalam, h2.font-malayalam, h3.font-malayalam {
-          line-height: 1.4 !important;
-          letter-spacing: -0.5px;
-        }
-      `}</style>
-
-      {/* Header */}
-      <header className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950/70 backdrop-blur-md border-b border-emerald-500/20 py-3 px-3 sm:px-6 flex justify-between items-center sticky top-0 z-40 shadow-xl">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-400 rounded-xl flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/30 shrink-0">
-            ⚡
-          </div>
-          <div>
-            <span className="font-extrabold text-white text-sm sm:text-base leading-tight flex items-center gap-1.5 flex-wrap">
-              <span>RTS Smart Print</span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-sans">
-                0% COMM
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-sans">
-                <MicrosoftStoreEmblem className="w-3 h-3" />
-                <span>Microsoft Store Agent</span>
-              </span>
-            </span>
-            <p className="text-[9px] sm:text-[10px] text-emerald-400 font-mono font-bold uppercase tracking-wider">
-              RTS Digital Seva • RTS Reliable Technology Services
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'en' ? 'ml' : 'en')}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-cyan-500/30 bg-cyan-950/40 hover:bg-cyan-900/50 text-[11px] sm:text-xs font-bold text-cyan-200 transition shadow"
-          >
-            <Languages className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span className="font-sans">{lang === 'en' ? 'മലയാളം' : 'English'}</span>
-          </button>
-          
-          <button
-            type="button"
-            onClick={scrollToForm}
-            className="text-[11px] sm:text-xs font-black px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center gap-1"
-          >
-            <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? '💳 Buy Subscription' : '💳 പ്ലാൻ എടുക്കുക')}</span>
-            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-          </button>
-        </div>
-      </header>
-
-      {/* SUPER ADMIN DYNAMIC OFFERS & UPDATES MESSAGE BOX */}
-      {superAdminAnnouncement && (
-        <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-4">
-          <div className="bg-gradient-to-r from-amber-950/90 via-emerald-950/90 to-teal-950/90 border-2 border-amber-400/60 rounded-2xl p-3.5 sm:p-4 shadow-xl shadow-amber-950/30 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
-                <Bell className="w-4 h-4 animate-bounce" />
-              </div>
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block font-sans">
-                  {lang === 'en' ? '🔥 Special Offer & Update' : '🔥 പ്രത്യേക അറിയിപ്പും ഓഫറുകളും'}
-                </span>
-                <p className={`text-xs sm:text-sm font-bold text-white mt-0.5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-                  {superAdminAnnouncement}
-                </p>
-              </div>
+    <div
+      className={`min-h-screen bg-[#F3F5F8] text-[#1B1F24] overflow-x-hidden pb-24 ${
+        lang === 'ml' ? 'font-malayalam' : 'font-sans'
+      }`}
+      style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, "Noto Sans Malayalam", sans-serif' }}
+    >
+      {/* Slim Top Offer Strip */}
+      {superAdminAnnouncement && showAnnouncement && (
+        <div className="bg-[#E6F0FA] border-b border-[#C5DDF5] text-[#0C4A85] px-4 py-2 text-xs">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Bell className="w-3.5 h-3.5 text-[#0F6CBD] shrink-0" />
+              <p className="truncate font-medium">{superAdminAnnouncement}</p>
             </div>
             <button
               type="button"
-              onClick={scrollToForm}
-              className="hidden sm:inline-flex items-center gap-1 px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] rounded-xl transition shadow shrink-0 font-sans"
+              onClick={() => setShowAnnouncement(false)}
+              aria-label="Dismiss announcement"
+              className="p-1 rounded hover:bg-[#D5E7F8] text-[#0C4A85] shrink-0"
             >
-              <span>Claim Now</span>
-              <ArrowRight className="w-3 h-3" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-10 pb-10 sm:pt-16 sm:pb-14 px-3 sm:px-4">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900/45 via-indigo-950/25 to-slate-950 -z-10" />
-        
-        <div className="max-w-4xl mx-auto text-center space-y-5">
-          <div className="inline-flex flex-col items-center gap-2 max-w-xl mx-auto">
-            <span className={`px-3.5 py-1.5 bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-sky-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] sm:text-[11px] font-black rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              {t.heroBadge}
-            </span>
-            <p className={`text-[11px] sm:text-xs font-medium text-slate-300 leading-relaxed px-2 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-              {t.heroTrustLine}{' '}
-              <a
-                href="/?lang=en&modal=privacy#privacy"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setLang('en');
-                  setActiveModal('privacy');
-                }}
-                className="text-cyan-400 hover:text-cyan-300 hover:underline font-bold"
-              >
-                {t.privacyLinkText}
-              </a>
-            </p>
-          </div>
+      {/* Fluent Sticky Header */}
+      <header className="bg-white border-b border-[#E1E5EA] py-3 px-4 sm:px-6 sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <a href="#top" className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/rts-logo.png"
+              alt="RTS Smart Print logo"
+              className="w-8 h-8 rounded-lg object-contain border border-[#E1E5EA] bg-white shrink-0"
+            />
+            <div className="min-w-0">
+              <span className="font-semibold text-sm sm:text-base text-[#1B1F24] block truncate">
+                RTS Smart Print
+              </span>
+              <span className="text-[11px] text-[#5B6470] hidden sm:block truncate">
+                RTS Digital Seva · Microsoft Store v1.0.9.0
+              </span>
+            </div>
+          </a>
 
-          {/* Primary Page H1 with Malayalam line-height support */}
-          <h1 className={`text-2xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-white via-emerald-100 to-cyan-200 bg-clip-text text-transparent tracking-tight px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-[1.2]'}`}>
-            {t.heroTitle}
-          </h1>
+          <nav className="hidden md:flex items-center gap-6 text-sm text-[#5B6470]">
+            <a href="#how-it-works" className="hover:text-[#0F6CBD]">How it works</a>
+            <a href="#windows-agent-section" className="hover:text-[#0F6CBD]">Windows Agent</a>
+            <a href="#pricing-section" className="hover:text-[#0F6CBD]">Pricing</a>
+            <a href="#faq-section" className="hover:text-[#0F6CBD]">FAQ</a>
+          </nav>
 
-          {/* GEO Self-Contained Entity Definition */}
-          <div className="max-w-2xl mx-auto bg-emerald-950/40 border border-emerald-500/25 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-emerald-100 font-medium">
-            {t.geoSummary}
-          </div>
-
-          <p className={`text-slate-300 text-xs sm:text-base max-w-2xl mx-auto px-2 ${lang === 'ml' ? 'font-malayalam' : 'leading-relaxed'}`}>
-            {t.heroDesc}
-          </p>
-
-          {/* Genuine Trust & Credibility Strip */}
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold font-sans pt-1">
-            <span className="px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/35 text-emerald-300 shadow">
-              🏆 Payyanur &amp; Kannur Counter Ready
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/35 text-sky-300 shadow">
-              <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
-              <span>RTS Print Agent • Microsoft Store</span>
-            </span>
-            <span className="px-3 py-1.5 rounded-full bg-amber-950/80 border border-amber-400/35 text-amber-300 shadow">
-              ✅ Published by RTS Digital Seva
-            </span>
-          </div>
-
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'en' ? 'ml' : 'en')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E1E5EA] bg-white hover:bg-[#F3F5F8] text-xs font-medium text-[#1B1F24]"
+            >
+              <Languages className="w-3.5 h-3.5 text-[#0F6CBD]" />
+              <span>{lang === 'en' ? 'മലയാളം' : 'English'}</span>
+            </button>
             <button
               type="button"
               onClick={scrollToForm}
-              className="px-6 py-3.5 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs sm:text-sm rounded-2xl shadow-xl shadow-emerald-600/30 transition inline-flex items-center gap-2"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white text-xs font-semibold"
             >
-              <span>{freeTrialEnabled ? t.applyNowBtn : (lang === 'en' ? '💳 Buy Subscription' : '💳 പ്ലാൻ എടുക്കുക')}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>{freeTrialEnabled ? t.applyNowBtn : t.buyBtn}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={scrollToPricing}
-              className="px-5 py-3.5 bg-gradient-to-r from-indigo-950/90 to-slate-900 hover:from-indigo-900/90 hover:to-slate-800 text-indigo-200 font-bold text-xs sm:text-sm rounded-2xl border border-indigo-500/30 shadow-lg transition"
-            >
-              {t.viewPlansBtn}
-            </button>
-            <div className="px-5 py-3.5 bg-slate-900 text-sky-200 font-bold text-xs sm:text-sm rounded-2xl border border-sky-500/35 shadow-lg inline-flex items-center gap-2 select-none">
-              <MicrosoftStoreEmblem className="w-4 h-4" />
-              <span>Microsoft Store Published Agent</span>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section id="top" className="max-w-6xl mx-auto px-4 pt-10 pb-8">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-10 shadow-sm grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0F6CBD] bg-[#E6F0FA] px-3 py-1 rounded-full">
+              <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
+              <span>{t.heroEyebrow}</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-semibold text-[#1B1F24] tracking-tight leading-tight">
+              {t.heroTitle}
+            </h1>
+
+            <p className="text-sm sm:text-base text-[#5B6470] leading-relaxed">
+              {t.heroDesc}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={scrollToForm}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white text-sm font-semibold"
+              >
+                <span>{freeTrialEnabled ? t.applyNowBtn : t.buyBtn}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={scrollToPricing}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#E1E5EA] bg-white hover:bg-[#F3F5F8] text-[#1B1F24] text-sm font-semibold"
+              >
+                {t.viewPlansBtn}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#E1E5EA] text-xs tabular-nums">
+              <div>
+                <p className="text-lg font-semibold text-[#1B1F24]">0%</p>
+                <p className="text-[#5B6470]">Platform commission</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-[#107C10]">v1.0.9.0</p>
+                <p className="text-[#5B6470]">Store agent live</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-[#1B1F24]">1h–24h</p>
+                <p className="text-[#5B6470]">Queue retention</p>
+              </div>
             </div>
           </div>
 
-          <div className="pt-6 grid grid-cols-3 gap-2 sm:gap-4 max-w-xl mx-auto border-t border-slate-800/80">
-            <div className="bg-emerald-950/30 border border-emerald-500/20 rounded-2xl py-2.5 px-2">
-              <p className="text-lg sm:text-2xl font-black text-emerald-400 font-mono">0% 🎉</p>
-              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Commission</p>
-            </div>
-            <div className="bg-cyan-950/30 border border-cyan-500/20 rounded-2xl py-2.5 px-2">
-              <p className="text-lg sm:text-2xl font-black text-cyan-300 font-mono">100% ⚡</p>
-              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Direct Settlement</p>
-            </div>
-            <div className="bg-amber-950/30 border border-amber-500/20 rounded-2xl py-2.5 px-2">
-              <p className="text-lg sm:text-2xl font-black text-amber-300 font-mono">1h–24h 🧹</p>
-              <p className="text-[10px] sm:text-xs text-slate-300 font-medium font-sans">Auto-Deletion</p>
+          <div className="lg:col-span-6">
+            <div className="border border-[#E1E5EA] rounded-xl overflow-hidden bg-[#F3F5F8]">
+              <img
+                src="/agent-v109-monitor.png"
+                alt="RTS Smart Print Agent v1.0.9.0 Live Counter Monitor"
+                className="w-full h-auto object-cover block"
+              />
             </div>
           </div>
         </div>
       </section>
 
       {/* Highlights */}
-      <section className="max-w-5xl mx-auto px-3 sm:px-4 py-6 grid md:grid-cols-3 gap-4 sm:gap-6">
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/50 border border-emerald-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-emerald-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="w-11 h-11 bg-emerald-500/15 text-emerald-400 rounded-xl flex items-center justify-center border border-emerald-400/30">
-            <Lock className="w-5 h-5" />
+      <section className="max-w-6xl mx-auto px-4 py-4 grid md:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-5 shadow-sm space-y-2">
+          <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
+            <Lock className="w-4 h-4" />
           </div>
-          <h3 className="font-bold text-white text-base">{t.privacyTitle}</h3>
-          <p className="text-xs text-slate-300">{t.privacyDesc}</p>
+          <h2 className="font-semibold text-base text-[#1B1F24]">{t.privacyTitle}</h2>
+          <p className="text-sm text-[#5B6470]">{t.privacyDesc}</p>
           <a
             href="/?lang=en&modal=privacy#privacy"
             onClick={(e) => {
@@ -1451,530 +1266,338 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               setLang('en');
               setActiveModal('privacy');
             }}
-            className="text-[11px] font-bold text-emerald-400 hover:underline inline-block pt-1"
+            className="text-xs font-semibold text-[#0F6CBD] hover:underline inline-block"
           >
             {t.privacyLinkText}
           </a>
         </div>
 
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 border border-cyan-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-cyan-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="w-11 h-11 bg-cyan-500/15 text-cyan-300 rounded-xl flex items-center justify-center border border-cyan-400/30">
-            <Zap className="w-5 h-5" />
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-5 shadow-sm space-y-2">
+          <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
+            <Zap className="w-4 h-4" />
           </div>
-          <h3 className="font-bold text-white text-base">{t.upiTitle}</h3>
-          <p className="text-xs text-slate-300">{t.upiDesc}</p>
+          <h2 className="font-semibold text-base text-[#1B1F24]">{t.upiTitle}</h2>
+          <p className="text-sm text-[#5B6470]">{t.upiDesc}</p>
         </div>
 
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/50 border border-indigo-500/30 p-5 sm:p-6 rounded-3xl space-y-2.5 shadow-lg hover:border-indigo-400/60 transition ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="w-11 h-11 bg-indigo-500/15 text-indigo-300 rounded-xl flex items-center justify-center border border-indigo-400/30">
-            <MicrosoftStoreEmblem className="w-5 h-5" />
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-5 shadow-sm space-y-2">
+          <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
+            <MicrosoftStoreEmblem className="w-4 h-4" />
           </div>
-          <h3 className="font-bold text-white text-base">{t.safeTitle}</h3>
-          <p className="text-xs text-slate-300">{t.safeDesc}</p>
+          <h2 className="font-semibold text-base text-[#1B1F24]">{t.safeTitle}</h2>
+          <p className="text-sm text-[#5B6470]">{t.safeDesc}</p>
         </div>
       </section>
 
-      {/* RTS Print Agent (Windows Desktop App) & Microsoft Store Emblem Section */}
-      <section id="windows-agent-section" className="max-w-5xl mx-auto px-3 sm:px-4 py-6">
-        <div className={`bg-gradient-to-br from-slate-900 via-blue-950/35 to-indigo-950/50 border-2 border-blue-500/35 p-6 sm:p-8 rounded-3xl shadow-2xl space-y-5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      {/* Windows Agent Section */}
+      <section id="windows-agent-section" className="max-w-6xl mx-auto px-4 py-4">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E1E5EA] pb-5">
             <div className="space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 inline-flex items-center gap-1.5 font-sans">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F6CBD]">
                 <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
-                <span>Microsoft Store Published • RTS Print Agent</span>
-              </span>
-              <h3 className="text-lg sm:text-2xl font-black text-white">
-                🖨️ RTS Print Agent for Windows PCs
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300">
-                Published by <strong>RTS Digital Seva</strong> on the Microsoft Store—connecting your shop counter directly to local USB &amp; Wi-Fi printers (HP, Canon, Epson, Brother) with zero manual file hunting.
+                <span>Microsoft Store Published · 9P2C1QTM2853</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-semibold text-[#1B1F24]">
+                RTS Print Agent for Windows PCs
+              </h2>
+              <p className="text-sm text-[#5B6470]">
+                Published by RTS Digital Seva for local USB and Wi-Fi printers (HP, Canon, Epson, Brother).
               </p>
             </div>
-
-            <div className="px-4 py-3 rounded-2xl bg-slate-950 text-white border border-sky-400/40 shadow-lg flex items-center gap-3 shrink-0 font-sans select-none">
-              <MicrosoftStoreEmblem className="w-5 h-5" />
-              <div className="text-left leading-tight">
-                <span className="text-[9px] uppercase tracking-wider text-sky-300 block font-semibold">
-                  {IS_STORE_CERTIFIED ? 'Verified Windows App' : 'Windows Desktop Agent'}
-                </span>
-                <span className="text-sm font-black text-white">Microsoft Store</span>
-              </div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E1E5EA] bg-[#F3F5F8] text-xs font-semibold text-[#107C10] shrink-0">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{IS_STORE_CERTIFIED ? 'Verified v1.0.9.0' : 'Windows Agent'}</span>
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4 text-xs">
-            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
-              <span className="font-black text-emerald-400 block font-sans">Step 1 • Activate &amp; Access</span>
-              <p className="text-slate-300 leading-relaxed">
-                Register your shop on <strong>rtsprint.online</strong> to receive your Shop Admin dashboard, credentials, and setup instructions.
-              </p>
+          <div className="grid md:grid-cols-3 gap-4 text-sm">
+            <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
+              <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 1</span>
+              <p className="text-[#1B1F24] font-medium">Activate your shop</p>
+              <p className="text-xs text-[#5B6470] mt-1">Register to receive Shop Admin credentials and pairing code.</p>
             </div>
-            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
-              <span className="font-black text-cyan-300 block font-sans">Step 2 • Pair Your Counter</span>
-              <p className="text-slate-300 leading-relaxed">
-                Open <strong>RTS Print Agent</strong> on Windows and enter your shop&apos;s 6-digit Pairing Code from Counter Configuration.
-              </p>
+            <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
+              <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 2</span>
+              <p className="text-[#1B1F24] font-medium">Pair counter agent</p>
+              <p className="text-xs text-[#5B6470] mt-1">Enter your 6-digit pairing code inside RTS Print Agent.</p>
             </div>
-            <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-1">
-              <span className="font-black text-amber-300 block font-sans">Step 3 • Print Automatically</span>
-              <p className="text-slate-300 leading-relaxed">
-                Choose your local printer (HP, Canon, Epson, or Brother) and run in <strong>Auto-Pilot</strong> or <strong>Manual Mode</strong>.
-              </p>
+            <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
+              <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 3</span>
+              <p className="text-[#1B1F24] font-medium">Print automatically</p>
+              <p className="text-xs text-[#5B6470] mt-1">Use Auto-Pilot or Manual approval with duplex support.</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Customer Privacy & File-Deletion Section */}
-      <section className="max-w-5xl mx-auto px-3 sm:px-4 py-6">
-        <div className={`bg-gradient-to-br from-slate-900 via-indigo-950/30 to-emerald-950/50 border border-emerald-500/35 p-6 sm:p-10 rounded-3xl shadow-2xl space-y-6 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-5">
+      {/* Queue Controls */}
+      <section className="max-w-6xl mx-auto px-4 py-4">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex items-center justify-between gap-4 border-b border-[#E1E5EA] pb-4">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-block mb-2 font-sans">
-                🛡️ Customer Privacy First
-              </span>
-              <h3 className="text-lg sm:text-2xl font-black text-white">{t.storageHeadline}</h3>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">{t.storageSub}</p>
+              <h2 className="text-xl font-semibold text-[#1B1F24]">{t.storageHeadline}</h2>
+              <p className="text-sm text-[#5B6470] mt-1">{t.storageSub}</p>
             </div>
-            <div className="w-12 h-12 bg-emerald-500/15 text-emerald-400 rounded-2xl flex items-center justify-center shrink-0 border border-emerald-500/30">
-              <ServerOff className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center shrink-0">
+              <ServerOff className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4 sm:gap-5">
-            <div className="bg-slate-950/85 p-5 rounded-2xl border border-emerald-500/20 space-y-2 shadow">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-                <HardDrive className="w-4 h-4 shrink-0" />
-                <h4>{t.storageP1Title}</h4>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
+                <HardDrive className="w-4 h-4 text-[#0F6CBD]" />
+                <span>{t.storageP1Title}</span>
               </div>
-              <p className="text-xs text-slate-300">{t.storageP1Desc}</p>
+              <p className="text-xs text-[#5B6470]">{t.storageP1Desc}</p>
             </div>
-
-            <div className="bg-slate-950/85 p-5 rounded-2xl border border-cyan-500/20 space-y-2 shadow">
-              <div className="flex items-center gap-2 text-cyan-300 font-bold text-sm">
-                <Sliders className="w-4 h-4 shrink-0" />
-                <h4>{t.storageP2Title}</h4>
+            <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
+                <Sliders className="w-4 h-4 text-[#0F6CBD]" />
+                <span>{t.storageP2Title}</span>
               </div>
-              <p className="text-xs text-slate-300">{t.storageP2Desc}</p>
-              <div className="flex gap-1.5 pt-1">
-                {['1h', '4h', '12h', '24h'].map((time) => (
-                  <span key={time} className="text-[10px] font-mono font-bold bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded text-cyan-200">
-                    {time}
-                  </span>
-                ))}
-              </div>
+              <p className="text-xs text-[#5B6470]">{t.storageP2Desc}</p>
             </div>
-
-            <div className="bg-slate-950/85 p-5 rounded-2xl border border-amber-500/20 space-y-2 shadow">
-              <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
-                <Trash2 className="w-4 h-4 shrink-0" />
-                <h4>{t.storageP3Title}</h4>
+            <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
+                <Trash2 className="w-4 h-4 text-[#0F6CBD]" />
+                <span>{t.storageP3Title}</span>
               </div>
-              <p className="text-xs text-slate-300">{t.storageP3Desc}</p>
-              <a
-                href="/?lang=en&modal=privacy#privacy"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setLang('en');
-                  setActiveModal('privacy');
-                }}
-                className="text-[11px] font-bold text-emerald-400 hover:underline inline-block pt-1 font-sans"
-              >
-                {t.privacyLinkText}
-              </a>
+              <p className="text-xs text-[#5B6470]">{t.storageP3Desc}</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Video Demo + 5-Step Process */}
-      <section className="max-w-5xl mx-auto px-3 sm:px-4 py-6 space-y-6">
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-indigo-500/30 p-6 sm:p-8 rounded-3xl shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="grid md:grid-cols-12 gap-6 items-center">
-            <div className="md:col-span-7 space-y-4 text-center md:text-left">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-sans">
-                <PlayCircle className="w-3.5 h-3.5" />
-                {t.videoBadge}
+      {/* Demo Video + How It Works */}
+      <section id="how-it-works" className="max-w-6xl mx-auto px-4 py-4 space-y-6">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm grid md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-7 space-y-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F6CBD] bg-[#E6F0FA] px-3 py-1 rounded-full">
+              <PlayCircle className="w-3.5 h-3.5" />
+              <span>{t.videoBadge}</span>
+            </span>
+            <h2 className="text-2xl font-semibold text-[#1B1F24]">{t.videoTitle}</h2>
+            <p className="text-sm text-[#5B6470]">{t.videoSub}</p>
+            <div className="flex flex-wrap gap-2 pt-2 text-xs text-[#5B6470]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3F5F8] border border-[#E1E5EA]">
+                <QrCode className="w-3.5 h-3.5 text-[#0F6CBD]" /> QR Standee
               </span>
-              <h3 className="text-2xl sm:text-3xl font-black text-white">
-                {t.videoTitle}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300">
-                {t.videoSub}
-              </p>
-              <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5 text-xs text-slate-200 font-sans">
-                <span className="bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
-                  <QrCode className="w-3.5 h-3.5 text-emerald-400" /> 🪧 Print Standee
-                </span>
-                <span className="bg-cyan-950/60 border border-cyan-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
-                  <CreditCard className="w-3.5 h-3.5 text-cyan-300" /> 💳 Easy Counter / Gateway
-                </span>
-                <span className="bg-amber-950/60 border border-amber-500/30 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-semibold">
-                  <Printer className="w-3.5 h-3.5 text-amber-300" /> 🤖 Auto-Pilot Mode
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3F5F8] border border-[#E1E5EA]">
+                <CreditCard className="w-3.5 h-3.5 text-[#0F6CBD]" /> UPI / Counter
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3F5F8] border border-[#E1E5EA]">
+                <Printer className="w-3.5 h-3.5 text-[#0F6CBD]" /> Auto-Pilot
+              </span>
             </div>
+          </div>
 
-            <div className="md:col-span-5 flex justify-center">
-              <div className="w-full max-w-[337px] aspect-[337/599] rounded-3xl overflow-hidden border-2 border-emerald-400/50 shadow-2xl shadow-emerald-950/50 bg-slate-950">
-                <iframe
-                  width={videoEmbed.width}
-                  height={videoEmbed.height}
-                  className="w-full h-full"
-                  src={videoEmbed.src}
-                  title={videoEmbed.title}
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                ></iframe>
-              </div>
+          <div className="md:col-span-5 flex justify-center">
+            <div className="w-full max-w-[337px] aspect-[337/599] rounded-xl overflow-hidden border border-[#E1E5EA] bg-[#1B1F24]">
+              <iframe
+                width={videoEmbed.width}
+                height={videoEmbed.height}
+                className="w-full h-full"
+                src={videoEmbed.src}
+                title={videoEmbed.title}
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
             </div>
           </div>
         </div>
 
-        {/* 1. 5-Step Process */}
-        <div className={`bg-slate-900/95 border border-slate-800 p-5 sm:p-8 rounded-3xl space-y-6 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="border-b border-slate-800 pb-4">
-            <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider font-sans">✨ Step-By-Step Workflow</span>
-            <h3 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 mt-0.5">
-              <Cpu className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 shrink-0" />
-              <span>{lang === 'en' ? "1. How RTS Smart Print Works at Your Shop" : "1. RTS Smart Print എങ്ങനെ പ്രവർത്തിക്കുന്നു?"}</span>
-            </h3>
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm space-y-5">
+          <div className="flex items-center gap-2 border-b border-[#E1E5EA] pb-3">
+            <Cpu className="w-5 h-5 text-[#0F6CBD]" />
+            <h2 className="text-xl font-semibold text-[#1B1F24]">How RTS Smart Print works</h2>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="bg-gradient-to-b from-slate-950 to-emerald-950/20 p-4 sm:p-5 rounded-2xl border border-emerald-500/25 hover:border-emerald-400/50 transition">
-              <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
-                <img src="/step1_scan_qr_code.png" alt="Step 1" className="max-h-full max-w-full object-contain rounded-lg" />
-              </div>
-              <span className="text-xs font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "🪧 Step 1 • Print Standee" : "🪧 ഘട്ടം 1 • Print Standee"}
-              </span>
-              <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Customer Scans Counter QR" : "QR Code സ്കാൻ ചെയ്യുക"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                {lang === 'en' 
-                  ? "Customer scans your Print Standee QR code using their phone camera to open your shop's upload page."
-                  : "കടയിൽ സ്ഥാപിക്കുന്ന Print Standee-ലെ QR Code ഉപഭോക്താവ് ഫോൺ ക്യാമറ ഉപയോഗിച്ച് സ്കാൻ ചെയ്യുന്നു."}
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-b from-slate-950 to-cyan-950/20 p-4 sm:p-5 rounded-2xl border border-cyan-500/25 hover:border-cyan-400/50 transition">
-              <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
-                <img src="/step2_upload_file.png" alt="Step 2" className="max-h-full max-w-full object-contain rounded-lg" />
-              </div>
-              <span className="text-xs font-black uppercase bg-cyan-500/20 text-cyan-200 border border-cyan-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "📤 Step 2 • Upload" : "📤 ഘട്ടം 2 • ഫയൽ അപ്‌ലോഡ്"}
-              </span>
-              <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Upload & Select Options" : "ഫയൽ അപ്‌ലോഡ് ചെയ്യുക"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                {lang === 'en' 
-                  ? "Upload PDF or image files and choose copies, Black & White or Color, and page settings."
-                  : "PDF അല്ലെങ്കിൽ ചിത്രങ്ങൾ അപ്‌ലോഡ് ചെയ്യാം. കോപ്പികളുടെ എണ്ണം, കളർ അല്ലെങ്കിൽ ബ്ലാക്ക് ആൻഡ് വൈറ്റ് എന്നിവ തിരഞ്ഞെടുക്കാം."}
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-b from-slate-950 to-amber-950/20 p-4 sm:p-5 rounded-2xl border border-amber-500/25 hover:border-amber-400/50 transition">
-              <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
-                <img src="/step3_pay_amount.png" alt="Step 3" className="max-h-full max-w-full object-contain rounded-lg" />
-              </div>
-              <span className="text-xs font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "💳 Step 3 • Dynamic Page Rate" : "💳 ഘട്ടം 3 • Dynamic Page Rate"}
-              </span>
-              <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Direct UPI or Cash Choice" : "തുകയും പേയ്‌മെന്റും"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                {lang === 'en' 
-                  ? "Amount is calculated via your Dynamic Page Rate. Customer pays via Direct UPI (0% commission) or cash at counter."
-                  : "നിരക്കുകൾ അനുസരിച്ച് തുക കാണിക്കുന്നു. 0% കമ്മീഷനിൽ നേരിട്ട് UPI വഴിയോ കൗണ്ടറിൽ പണമായോ നൽകാം."}
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-b from-slate-950 to-indigo-950/20 p-4 sm:p-5 rounded-2xl border border-indigo-500/25 hover:border-indigo-400/50 transition">
-              <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
-                <img src="/step4_order_received.png" alt="Step 4" className="max-h-full max-w-full object-contain rounded-lg" />
-              </div>
-              <span className="text-xs font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "📥 Step 4 • Live Print Queue" : "📥 ഘട്ടം 4 • Live Print Queue"}
-              </span>
-              <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Order Lands in Live Print Queue" : "ഓർഡർ കമ്പ്യൂട്ടറിൽ എത്തുന്നു"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                {lang === 'en' 
-                  ? "Incoming order appears immediately in your Shop Admin Live Print Queue and RTS Print Agent for Windows."
-                  : "ഓർഡർ നിങ്ങളുടെ കമ്പ്യൂട്ടറിലെ Live Print Queue-ലും RTS Print Agent-ലും തൽക്ഷണം ലഭിക്കുന്നു."}
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-b from-slate-950 to-teal-950/20 p-4 sm:p-5 rounded-2xl border border-teal-500/25 hover:border-teal-400/50 transition sm:col-span-2 lg:col-span-1">
-              <div className="w-full h-32 bg-slate-900 rounded-xl mb-3 overflow-hidden border border-slate-800 flex items-center justify-center p-2">
-                <img src="/step5_auto_print.png" alt="Step 5" className="max-h-full max-w-full object-contain rounded-lg" />
-              </div>
-              <span className="text-xs font-black uppercase bg-teal-500/20 text-teal-300 border border-teal-500/30 px-2.5 py-0.5 rounded-md inline-block font-sans">
-                {lang === 'en' ? "🖨️ Step 5 • Auto-Pilot / Manual Mode" : "🖨️ ഘട്ടം 5 • Auto-Pilot / Manual Mode"}
-              </span>
-              <h4 className="font-extrabold text-base text-white mt-2">
-                {lang === 'en' ? "Auto-Pilot or Manual Mode Print" : "Auto-Pilot / Manual പ്രിന്റിംഗ്"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                {lang === 'en' 
-                  ? "Auto-Pilot Mode prints automatically after payment is confirmed. Manual Mode prints after the shop approves each order."
-                  : "Auto-Pilot Mode-ൽ പേയ്‌മെന്റ് കൺഫേം ആയ ഉടൻ പ്രിന്റ് ആകുന്നു. Manual Mode-ൽ കടയുടമ അപ്രൂവ് ചെയ്ത ശേഷം പ്രിന്റ് ചെയ്യുന്നു."}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. Shop Facilities */}
-        <div className={`bg-slate-900/95 border border-slate-800 p-5 sm:p-8 rounded-3xl space-y-4 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <h3 className="text-lg sm:text-2xl font-black text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-            <Store className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 shrink-0" />
-            <span>{lang === 'en' ? "2. Confirmed Dashboard & Counter Features" : "2. കടയുടമയ്ക്ക് ലഭിക്കുന്ന പ്രധാന സൗകര്യങ്ങൾ"}</span>
-          </h3>
-          <ul className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-200">
-            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-emerald-950/20 p-3.5 rounded-xl border border-emerald-500/20">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> 
-              <span>🪧 <strong>Print Standee:</strong> Counter QR code standee with optional access PIN.</span>
-            </li>
-            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-cyan-950/20 p-3.5 rounded-xl border border-cyan-500/20">
-              <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" /> 
-              <span>⚙️ <strong>Counter Configuration:</strong> Manage shop name, printer selection, payment mode, and PIN.</span>
-            </li>
-            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-amber-950/20 p-3.5 rounded-xl border border-amber-500/20">
-              <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" /> 
-              <span>₹ <strong>Dynamic Page Rate:</strong> Configure per-page rates for B&W and Color printing.</span>
-            </li>
-            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-indigo-950/20 p-3.5 rounded-xl border border-indigo-500/20">
-              <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0 mt-0.5" /> 
-              <span>📋 <strong>Live Print Queue:</strong> Real-time incoming order management with 0% commission.</span>
-            </li>
-            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-teal-950/20 p-3.5 rounded-xl border border-teal-500/20">
-              <CheckCircle2 className="w-4 h-4 text-teal-300 shrink-0 mt-0.5" /> 
-              <span>🤖 <strong>Auto-Pilot Mode & Manual Mode:</strong> Automatic printing after payment or manual counter release.</span>
-            </li>
-            <li className="flex items-start gap-2.5 bg-gradient-to-r from-slate-950 to-rose-950/20 p-3.5 rounded-xl border border-rose-500/20">
-              <CheckCircle2 className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" /> 
-              <span>🧹 <strong>Scheduled File Deletion:</strong> Automatic removal from dashboard and database (1h, 4h, 12h, 24h).</span>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* DYNAMIC SUBSCRIPTION PRICING CARDS */}
-      <section className="max-w-4xl mx-auto px-3 sm:px-4 py-8" id="pricing-section">
-        <div className={`text-center mb-8 space-y-1.5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <span className="text-[11px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3.5 py-1 rounded-full inline-flex items-center gap-1 font-sans shadow">
-            <Tag className="w-3 h-3" /> {freeTrialEnabled ? t.trialBadge : '💎 Direct Subscription Plans'}
-          </span>
-          <h3 className="text-2xl sm:text-3xl font-black text-white">{t.plansTitle}</h3>
-          <p className="text-xs sm:text-sm text-slate-300">{t.plansSubtitle}</p>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          {dbPlans.length > 0 ? (
-            dbPlans.map((plan, index) => {
-              const isHighlighted = index === 0;
-              const isComingSoon = plan.badge_text?.toLowerCase().includes('coming soon');
-
-              return (
-                <div 
-                  key={plan.id}
-                  className={`bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-7 shadow-2xl relative flex flex-col justify-between transition ${
-                    isHighlighted
-                      ? 'border-2 border-emerald-400 shadow-emerald-950/40'
-                      : 'border-2 border-amber-400/40 shadow-amber-950/20'
-                  }`}
-                >
-                  <span className={`absolute top-4 right-4 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow ${
-                    isHighlighted
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-amber-400 text-slate-950'
-                  }`}>
-                    {plan.badge_text || (isHighlighted ? '🔥 Popular Choice' : '⭐ Best Value')}
-                  </span>
-
-                  <div>
-                    <h4 className="font-extrabold text-xl text-white pr-28">🏪 {plan.name}</h4>
-                    <div className="mt-3 mb-4">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-4xl font-black text-emerald-400 font-mono">₹{plan.offer_price}</span>
-                        {plan.original_price > plan.offer_price && (
-                          <span className="text-sm text-slate-500 line-through font-mono">
-                            ₹{plan.original_price}
-                          </span>
-                        )}
-                        <span className="text-xs text-slate-300 capitalize">/{plan.billing_period}</span>
-                      </div>
-
-                      {freeTrialEnabled && plan.trial_days > 0 && (
-                        <p className="text-xs text-amber-300 font-bold mt-1.5 flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
-                          🎁 {plan.trial_days}-Day Free Trial Included
-                        </p>
-                      )}
-                    </div>
-
-                    <ul className="space-y-2.5 text-xs text-slate-200">
-                      {plan.features && Array.isArray(plan.features) && plan.features.length > 0 ? (
-                        plan.features.map((feat, idx) => (
-                          <li key={idx} className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                            <span>{feat}</span>
-                          </li>
-                        ))
-                      ) : (
-                        <>
-                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Counter Configuration & Print Standee</li>
-                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Live Print Queue & Dynamic Page Rate</li>
-                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Auto-Pilot Mode & Manual Mode</li>
-                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 0% Commission Counter & Gateway Support</li>
-                          <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Scheduled File Deletion (1h, 4h, 12h, 24h)</li>
-                        </>
-                      )}
-                    </ul>
-                  </div>
-
-                  {isComingSoon ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="mt-6 w-full py-3 bg-slate-800 text-slate-500 rounded-xl text-xs font-bold cursor-not-allowed border border-slate-700"
-                    >
-                      ⏳ Coming Soon
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetSlug = plan.billing_period?.toLowerCase().includes('year')
-                          ? 'starter_yearly'
-                          : 'starter_monthly';
-                        setFormData(prev => ({ ...prev, selectedPlan: targetSlug }));
-                        scrollToForm();
-                      }}
-                      className="mt-6 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl text-xs font-black transition shadow-lg shadow-emerald-500/20"
-                    >
-                      🚀 Select {plan.name}
-                    </button>
-                  )}
+            {[
+              { img: '/step1_scan_qr_code.png', step: '1', title: 'Scan counter QR', desc: 'Open the upload page on your phone camera.' },
+              { img: '/step2_upload_file.png', step: '2', title: 'Upload & configure', desc: 'Select PDF/image, copies, color, and duplex.' },
+              { img: '/step3_pay_amount.png', step: '3', title: 'Pay with 0% commission', desc: 'Dynamic page rate with UPI or counter payment.' },
+              { img: '/step4_order_received.png', step: '4', title: 'Live print queue', desc: 'Order appears immediately in Shop Admin.' },
+              { img: '/step5_auto_print.png', step: '5', title: 'Spool to printer', desc: 'Auto-Pilot or Manual approval on Windows.' },
+            ].map((s) => (
+              <div key={s.step} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-2.5">
+                <div className="h-28 bg-white rounded-lg border border-[#E1E5EA] flex items-center justify-center p-2">
+                  <img src={s.img} alt={s.title} className="max-h-full max-w-full object-contain" />
                 </div>
-              );
-            })
-          ) : (
-            <div className="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-emerald-400 rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col justify-between relative">
-              <span className="absolute top-4 right-4 bg-emerald-500 text-slate-950 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase">
-                🔥 Popular Choice
-              </span>
-              <div>
-                <h4 className="font-extrabold text-xl text-white">🏪 Starter Station</h4>
-                <div className="mt-3 mb-4">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-emerald-400 font-mono">₹{customMonthly}</span>
-                    <span className="text-xs text-slate-300">/Monthly</span>
-                  </div>
-                  {freeTrialEnabled && (
-                    <p className="text-xs text-amber-300 font-bold mt-1.5 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      🎁 {customTrialDays}-Day Free Trial Included
-                    </p>
-                  )}
-                </div>
-                <ul className="space-y-2.5 text-xs text-slate-200">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Counter Configuration & Print Standee</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Live Print Queue & Dynamic Page Rate</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Auto-Pilot Mode & Manual Mode</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 0% Commission Counter & Gateway Support</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Scheduled File Deletion (1h, 4h, 12h, 24h)</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormData(prev => ({ ...prev, selectedPlan: 'starter_monthly' }));
-                  scrollToForm();
-                }}
-                className="mt-6 w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl text-xs font-black transition shadow-lg"
-              >
-                🚀 Select Starter Station
-              </button>
-            </div>
-          )}
-        </div>
-
-        <p className="text-center text-xs text-slate-400 mt-5 font-sans">{t.pricingFootnote}</p>
-      </section>
-
-      {/* AEO VISIBLE FAQ SECTION (MATCHES FAQPage JSON-LD) */}
-      <section id="faq-section" className="max-w-4xl mx-auto px-3 sm:px-4 py-8">
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/30 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5 ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <div className="border-b border-slate-800 pb-4">
-            <span className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 inline-block mb-2 font-sans">
-              💡 Quick Answers • Payyanur &amp; Kannur
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-emerald-400 shrink-0" />
-              <span>{lang === 'en' ? 'Frequently Asked Questions' : 'പൊതുവായ ചോദ്യങ്ങളും ഉത്തരങ്ങളും'}</span>
-            </h3>
-          </div>
-
-          <div className="space-y-3">
-            {FAQ_ITEMS.map((item, idx) => (
-              <div key={idx} className="bg-slate-950/85 border border-slate-800 rounded-2xl p-4 space-y-1.5">
-                <h4 className="font-extrabold text-sm text-emerald-300">
-                  {lang === 'en' ? item.qEn : item.qMl}
-                </h4>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {lang === 'en' ? item.aEn : item.aMl}
-                </p>
+                <div className="text-xs font-semibold text-[#0F6CBD]">Step {s.step}</div>
+                <h3 className="font-semibold text-sm text-[#1B1F24]">{s.title}</h3>
+                <p className="text-xs text-[#5B6470]">{s.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Sign-Up Form */}
-      <section id="inquiry-form-section" className="max-w-xl mx-auto px-3 sm:px-4 py-8">
-        <div className={`bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/30 border-2 border-emerald-500/30 p-5 sm:p-8 rounded-3xl shadow-2xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          {submitted ? (
-            <div className="text-center py-6 space-y-4 font-sans">
-              <div className="w-14 h-14 bg-emerald-500/15 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-400/30">
-                <CheckCircle2 className="w-8 h-8" />
+      {/* Pricing Section */}
+      <section id="pricing-section" className="max-w-5xl mx-auto px-4 py-6">
+        <div className="text-center mb-6 space-y-1">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6CBD] bg-[#E6F0FA] px-3 py-1 rounded-full">
+            <Tag className="w-3.5 h-3.5" />
+            <span>{freeTrialEnabled ? t.trialBadge : 'Subscription plans'}</span>
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-semibold text-[#1B1F24]">{t.plansTitle}</h2>
+          <p className="text-sm text-[#5B6470]">{t.plansSubtitle}</p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-5">
+          {(dbPlans.length > 0
+            ? dbPlans
+            : [
+                {
+                  id: 'fallback-monthly',
+                  plan_slug: 'starter_monthly',
+                  name: 'Starter Station',
+                  original_price: Number(customMonthly) || 299,
+                  offer_price: Number(customMonthly) || 299,
+                  billing_period: 'month',
+                  trial_days: Number(customTrialDays) || 7,
+                  badge_text: 'Recommended',
+                  features: [
+                    'Counter Configuration & QR Standee',
+                    'Live Print Queue & Dynamic Page Rate',
+                    'Auto-Pilot & Manual Approval',
+                    '0% platform commission',
+                  ],
+                  is_active: true,
+                },
+              ]
+          ).map((plan, index) => {
+            const isRecommended = index === 0;
+            const isComingSoon = plan.badge_text?.toLowerCase().includes('coming soon');
+            return (
+              <div
+                key={plan.id}
+                className={`bg-white rounded-xl p-6 shadow-sm flex flex-col justify-between ${
+                  isRecommended ? 'border-2 border-[#0F6CBD]' : 'border border-[#E1E5EA]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-semibold text-lg text-[#1B1F24]">{plan.name}</h3>
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E6F0FA] text-[#0F6CBD]">
+                      {plan.badge_text || (isRecommended ? 'Recommended' : 'Standard')}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 mb-4 tabular-nums">
+                    <span className="text-3xl font-semibold text-[#1B1F24]">₹{plan.offer_price}</span>
+                    {plan.original_price > plan.offer_price && (
+                      <span className="text-sm text-[#5B6470] line-through ml-2">₹{plan.original_price}</span>
+                    )}
+                    <span className="text-xs text-[#5B6470] ml-1">/{plan.billing_period}</span>
+                    {freeTrialEnabled && plan.trial_days > 0 && (
+                      <p className="text-xs font-medium text-[#107C10] mt-1 flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{plan.trial_days}-day free trial included</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <ul className="space-y-2 text-sm text-[#5B6470]">
+                    {(plan.features?.length ? plan.features : ['Counter QR Standee', 'Live Print Queue', '0% commission']).map(
+                      (feat, idx) => (
+                        <li key={idx} className="flex items-center gap-2">
+                          <Check className="w-4 h-4 text-[#107C10] shrink-0" />
+                          <span>{feat}</span>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isComingSoon}
+                  onClick={() => {
+                    const targetSlug = plan.billing_period?.toLowerCase().includes('year')
+                      ? 'starter_yearly'
+                      : 'starter_monthly';
+                    setFormData((prev) => ({ ...prev, selectedPlan: targetSlug }));
+                    scrollToForm();
+                  }}
+                  className={`mt-6 w-full py-2.5 rounded-lg text-sm font-semibold ${
+                    isComingSoon
+                      ? 'bg-[#F3F5F8] text-[#5B6470] cursor-not-allowed'
+                      : 'bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white'
+                  }`}
+                >
+                  {isComingSoon ? 'Coming soon' : `Select ${plan.name}`}
+                </button>
               </div>
-              <h4 className="text-xl font-black text-white">
-                {provisionedShop ? '🎉 Payment Verified & Shop Approved Automatically!' : t.successTitle}
-              </h4>
-              <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
+            );
+          })}
+        </div>
+
+        <p className="text-center text-xs text-[#5B6470] mt-4">{t.pricingFootnote}</p>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq-section" className="max-w-5xl mx-auto px-4 py-6">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+          <div className="flex items-center gap-2 border-b border-[#E1E5EA] pb-3">
+            <HelpCircle className="w-5 h-5 text-[#0F6CBD]" />
+            <h2 className="text-xl font-semibold text-[#1B1F24]">
+              {lang === 'en' ? 'Frequently asked questions' : 'പൊതുവായ ചോദ്യങ്ങൾ'}
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {FAQ_ITEMS.map((item, idx) => (
+              <div key={idx} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-1">
+                <h3 className="font-semibold text-sm text-[#1B1F24]">{lang === 'en' ? item.qEn : item.qMl}</h3>
+                <p className="text-sm text-[#5B6470]">{lang === 'en' ? item.aEn : item.aMl}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Registration Form */}
+      <section id="inquiry-form-section" className="max-w-2xl mx-auto px-4 py-6">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm">
+          {submitted ? (
+            <div className="text-center py-4 space-y-4">
+              <div className="w-12 h-12 rounded-full bg-[#E8F5E9] text-[#107C10] flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <h2 className="text-xl font-semibold text-[#1B1F24]">
+                {provisionedShop ? 'Payment verified and shop activated' : t.successTitle}
+              </h2>
+              <p className="text-sm text-[#5B6470]">
                 {provisionedShop
-                  ? `Your shop "${provisionedShop.name}" (${provisionedShop.planLabel} • ${provisionedShop.days} days) is now ACTIVE and confirmation details have been sent to ${formData.email}.`
+                  ? `${provisionedShop.name} (${provisionedShop.planLabel}) is active. Details were sent to ${formData.email}.`
                   : t.successDesc}
               </p>
 
               {provisionedShop && (
-                <div className="bg-slate-950 border border-emerald-500/40 rounded-2xl p-4 text-left space-y-2 text-xs max-w-md mx-auto">
+                <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-4 text-left space-y-2 text-xs tabular-nums">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">User ID:</span>
-                    <span className="font-mono font-bold text-emerald-400">{provisionedShop.adminUsername}</span>
+                    <span className="text-[#5B6470]">User ID</span>
+                    <span className="font-semibold text-[#1B1F24]">{provisionedShop.adminUsername}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">6-Digit Admin PIN:</span>
-                    <span className="font-mono font-bold text-amber-400">{provisionedShop.adminPin}</span>
+                    <span className="text-[#5B6470]">6-Digit Admin PIN</span>
+                    <span className="font-semibold text-[#1B1F24]">{provisionedShop.adminPin}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">6-Digit Pairing Code:</span>
-                    <span className="font-mono font-bold text-white">{provisionedShop.pairingCode}</span>
+                    <span className="text-[#5B6470]">6-Digit Pairing Code</span>
+                    <span className="font-semibold text-[#1B1F24]">{provisionedShop.pairingCode}</span>
                   </div>
-                  <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-2 justify-center">
+                  <div className="pt-2 flex flex-wrap gap-2">
                     <a
                       href={provisionedShop.adminUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg bg-[#0F6CBD] text-white font-semibold inline-flex items-center gap-1"
                     >
                       <span>Open Shop Admin</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -1983,9 +1606,9 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                       href={provisionedShop.kioskUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs inline-flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg border border-[#E1E5EA] bg-white text-[#1B1F24] font-semibold inline-flex items-center gap-1"
                     >
-                      <span>Open Customer Kiosk</span>
+                      <span>Open Kiosk</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -1997,129 +1620,141 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 onClick={() => {
                   setSubmitted(false);
                   setProvisionedShop(null);
+                  setFormError(null);
                 }}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition"
+                className="px-4 py-2 rounded-lg border border-[#E1E5EA] text-xs font-semibold text-[#1B1F24]"
               >
-                Register Another Shop
+                Register another shop
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="text-center mb-4">
-                <h3 className="text-xl font-black text-white">{t.formTitle}</h3>
-                <p className="text-xs text-slate-300 mt-0.5">{t.formSubtitle}</p>
+              <div>
+                <h2 className="text-xl font-semibold text-[#1B1F24]">{t.formTitle}</h2>
+                <p className="text-sm text-[#5B6470] mt-0.5">{t.formSubtitle}</p>
               </div>
 
-              {freeTrialEnabled ? (
-                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-teal-950/80 border border-emerald-400/40 text-xs text-emerald-100 flex items-center gap-2.5 shadow">
-                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+              <div className="p-3 rounded-lg bg-[#F3F5F8] border border-[#E1E5EA] text-xs text-[#1B1F24] flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  {freeTrialEnabled ? (
+                    <Sparkles className="w-4 h-4 text-[#107C10] shrink-0" />
+                  ) : (
+                    <CreditCard className="w-4 h-4 text-[#0F6CBD] shrink-0" />
+                  )}
                   <span>
-                    {lang === 'en'
-                      ? `🎉 Free Trial is currently running (${customTrialDays}-Day Free Trial) — you can register free with no payment required now. Approval is processed by Super Admin.`
-                      : `🎉 സൗജന്യ ട്രയൽ നിലവിലുണ്ട് (${customTrialDays} ദിവസത്തെ സൗജന്യ ട്രയൽ) — ഇപ്പോൾ പേയ്‌മെന്റ് ഇല്ലാതെ സൗജന്യമായി രജിസ്റ്റർ ചെയ്യാം. Super Admin പരിശോധിച്ച ശേഷം അപ്രൂവ് ചെയ്യുന്നതാണ്.`}
+                    {freeTrialEnabled
+                      ? `${customTrialDays}-day free trial enabled for initial onboarding.`
+                      : 'Direct checkout enabled; shops activate after payment verification.'}
                   </span>
-                </div>
-              ) : (
-                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-indigo-950/80 to-purple-950/80 border border-indigo-400/40 text-xs text-indigo-100 flex items-center justify-between gap-2 shadow">
-                  <span className="flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-amber-300 shrink-0" />
-                    <span>
-                      {lang === 'en'
-                        ? 'Direct Payment Checkout: Shop is approved automatically right after payment succeeds.'
-                        : 'പേയ്‌മെന്റ് പൂർത്തിയായാലുടൻ ഷോപ്പ് തനിയെ അപ്രൂവ് ആകുന്നതാണ്.'}
-                    </span>
-                  </span>
-                  <span className="font-mono font-black text-emerald-300 shrink-0">
-                    ₹{selectedPlanPricingPreview.amount}
-                  </span>
+                </span>
+                {!freeTrialEnabled && <span className="font-semibold tabular-nums">₹{selectedPlanPricingPreview.amount}</span>}
+              </div>
+
+              {formError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {formError}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-200 mb-1">{t.businessNameLabel}</label>
+                <label htmlFor="businessName" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                  {t.businessNameLabel}
+                </label>
                 <input
+                  id="businessName"
                   type="text"
                   required
-                  placeholder="e.g. Friends Xerox & Digital Center"
                   value={formData.businessName}
                   onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm outline-none focus:border-[#0F6CBD]"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.ownerNameLabel}</label>
+                  <label htmlFor="ownerName" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                    {t.ownerNameLabel}
+                  </label>
                   <input
+                    id="ownerName"
                     type="text"
                     required
-                    placeholder="Your Name"
                     value={formData.ownerName}
                     onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm outline-none focus:border-[#0F6CBD]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.whatsappLabel}</label>
+                  <label htmlFor="phone" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                    {t.phoneLabel}
+                  </label>
                   <input
+                    id="phone"
                     type="tel"
                     required
-                    placeholder="10-digit mobile"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm tabular-nums outline-none focus:border-[#0F6CBD]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.emailLabel}</label>
+                  <label htmlFor="email" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                    {t.emailLabel}
+                  </label>
                   <input
+                    id="email"
                     type="email"
                     required
-                    placeholder="email@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm outline-none focus:border-[#0F6CBD]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.cityLabel}</label>
+                  <label htmlFor="city" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                    {t.cityLabel}
+                  </label>
                   <input
+                    id="city"
                     type="text"
                     required
-                    placeholder="City / Town in Kerala"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-emerald-400 outline-none font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm outline-none focus:border-[#0F6CBD]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.planLabel}</label>
+                  <label htmlFor="selectedPlan" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                    {t.planLabel}
+                  </label>
                   <select
+                    id="selectedPlan"
                     value={formData.selectedPlan}
                     onChange={(e) => setFormData({ ...formData, selectedPlan: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs outline-none focus:border-emerald-400 font-bold font-sans"
+                    className="w-full px-3 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm outline-none focus:border-[#0F6CBD]"
                   >
                     <option value="starter_monthly">Monthly Plan (₹{customMonthly}/mo)</option>
                     <option value="starter_yearly">Yearly Plan (₹{customYearly}/yr)</option>
-                    {freeTrialEnabled && (
-                      <option value="trial_7">{customTrialDays}-Day Free Trial (₹0)</option>
-                    )}
+                    {freeTrialEnabled && <option value="trial_7">{customTrialDays}-Day Free Trial (₹0)</option>}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">{t.printerLabel}</label>
+                  <label htmlFor="printerModel" className="block text-xs font-semibold text-[#1B1F24] mb-1">
+                    {t.printerLabel}
+                  </label>
                   <input
+                    id="printerModel"
                     type="text"
-                    placeholder="e.g. HP, Canon, Epson, Brother"
+                    placeholder="HP, Canon, Epson, Brother"
                     value={formData.printerModel}
                     onChange={(e) => setFormData({ ...formData, printerModel: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs outline-none focus:border-emerald-400 font-sans"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E1E5EA] bg-white text-sm outline-none focus:border-[#0F6CBD]"
                   />
                 </div>
               </div>
@@ -2127,156 +1762,102 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black rounded-xl shadow-xl shadow-emerald-600/25 transition flex items-center justify-center gap-2 mt-3 text-xs uppercase tracking-wider font-sans"
+                className="w-full py-3 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white font-semibold text-sm transition"
               >
                 {loading
                   ? t.btnSubmitting
                   : freeTrialEnabled
                   ? t.btnSubmit
-                  : (lang === 'en' ? `💳 Pay ₹${selectedPlanPricingPreview.amount} & Activate Shop` : `💳 ₹${selectedPlanPricingPreview.amount} അടച്ച് ഷോപ്പ് തുടങ്ങുക`)}
+                  : `Pay ₹${selectedPlanPricingPreview.amount} & activate shop`}
               </button>
 
-              <div className="text-[11px] text-center text-slate-400 space-y-1 pt-1 font-sans">
-                <p>
-                  {t.formPrivacyNote}{' '}
-                  <a
-                    href="/?lang=en&modal=privacy#privacy"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setLang('en');
-                      setActiveModal('privacy');
-                    }}
-                    className="text-emerald-400 hover:underline font-semibold"
-                  >
-                    Privacy Policy
-                  </a>
-                </p>
-                <p className="text-slate-500">
-                  RTS Smart Print &amp; RTS Print Agent — Developed &amp; Published by RTS Digital Seva (RTS Reliable Technology Services), Kerala, India (info@rtsdigitalseva.online).
-                </p>
-              </div>
+              <p className="text-xs text-[#5B6470] text-center">{t.formPrivacyNote}</p>
             </form>
           )}
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* NEW: ADMIN-CONTROLLED CUSTOMER REVIEWS & LIKES/RATINGS SECTION            */}
-      {/* ========================================================================= */}
+      {/* Reviews Section (no seeded fake counts) */}
       {showReviewsSection && (
-        <section id="reviews-section" className="max-w-4xl mx-auto px-3 sm:px-4 py-8">
-          <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/25 border border-amber-500/25 rounded-3xl p-6 sm:p-8 shadow-xl">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+        <section id="reviews-section" className="max-w-5xl mx-auto px-4 py-6">
+          <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E1E5EA] pb-4">
               <div>
-                <h3 className="text-xl font-black text-white flex items-center gap-2">
-                  <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
-                  <span>⭐ What Our Print Shop Partners Say</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Verified reviews from digital service centers across Kerala
-                </p>
+                <h2 className="text-lg font-semibold text-[#1B1F24] flex items-center gap-2">
+                  <Star className="w-4 h-4 text-[#0F6CBD]" />
+                  <span>Partner feedback</span>
+                </h2>
+                <p className="text-xs text-[#5B6470]">Moderated reviews from participating counters.</p>
               </div>
-              <div className="flex items-center gap-3 bg-slate-950 px-4 py-2 rounded-2xl border border-slate-800 shrink-0">
-                <button 
-                  type="button"
-                  onClick={() => handleVote('like')}
-                  disabled={hasVoted}
-                  className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 disabled:opacity-50 transition"
-                >
-                  <ThumbsUp className="w-4 h-4" />
-                  <span className="text-xs font-black">{likesData.likes}</span>
+              <div className="flex items-center gap-3 bg-[#F3F5F8] px-3.5 py-2 rounded-lg border border-[#E1E5EA] tabular-nums text-xs">
+                <button type="button" onClick={() => handleVote('like')} disabled={hasVoted} className="inline-flex items-center gap-1 text-[#107C10] disabled:opacity-50">
+                  <ThumbsUp className="w-3.5 h-3.5" />
+                  <span>{likesData.likes}</span>
                 </button>
-                <span className="text-slate-700">|</span>
-                <button 
-                  type="button"
-                  onClick={() => handleVote('dislike')}
-                  disabled={hasVoted}
-                  className="flex items-center gap-1.5 text-rose-400 hover:text-rose-300 disabled:opacity-50 transition"
-                >
-                  <ThumbsDown className="w-4 h-4" />
-                  <span className="text-xs font-black">{likesData.dislikes}</span>
+                <span className="text-[#CBD5E1]">|</span>
+                <button type="button" onClick={() => handleVote('dislike')} disabled={hasVoted} className="inline-flex items-center gap-1 text-[#5B6470] disabled:opacity-50">
+                  <ThumbsDown className="w-3.5 h-3.5" />
+                  <span>{likesData.dislikes}</span>
                 </button>
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6 pt-5">
-              {/* Write a Review Form */}
-              <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3 h-fit">
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-emerald-400" />
-                  <span>✍️ Share Your Experience</span>
-                </h4>
-                <form onSubmit={handleSubmitReview} className="space-y-3 text-xs">
-                  <div>
-                    <input 
-                      type="text" 
-                      placeholder="Your Shop / Business Name"
-                      required
-                      value={reviewForm.name}
-                      onChange={(e) => setReviewForm({...reviewForm, name: e.target.value})}
-                      className="w-full bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-white outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <select 
-                      value={reviewForm.rating}
-                      onChange={(e) => setReviewForm({...reviewForm, rating: Number(e.target.value)})}
-                      className="w-full bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-white outline-none font-bold text-amber-400 focus:border-emerald-500"
-                    >
-                      <option value={5}>⭐⭐⭐⭐⭐ (5/5) Excellent</option>
-                      <option value={4}>⭐⭐⭐⭐ (4/5) Very Good</option>
-                      <option value={3}>⭐⭐⭐ (3/5) Average</option>
-                      <option value={2}>⭐⭐ (2/5) Poor</option>
-                      <option value={1}>⭐ (1/5) Terrible</option>
-                    </select>
-                  </div>
-                  <div>
-                    <textarea 
-                      placeholder="Write your review here..."
-                      required
-                      rows={3}
-                      value={reviewForm.comment}
-                      onChange={(e) => setReviewForm({...reviewForm, comment: e.target.value})}
-                      className="w-full bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-white outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={submittingReview}
-                    className="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl transition shadow"
-                  >
-                    {submittingReview ? '⏳ Submitting...' : '🌟 Submit Review'}
-                  </button>
-                  <p className="text-[10px] text-slate-500 text-center">
-                    Note: Your review will be visible publicly once approved by our admin team.
-                  </p>
-                </form>
-              </div>
+            <div className="grid md:grid-cols-2 gap-6">
+              <form onSubmit={handleSubmitReview} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-3 text-xs">
+                <div className="font-semibold text-sm text-[#1B1F24] flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4 text-[#0F6CBD]" />
+                  <span>Submit feedback</span>
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Shop or business name"
+                  value={reviewForm.name}
+                  onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E1E5EA] bg-white outline-none focus:border-[#0F6CBD]"
+                />
+                <select
+                  value={reviewForm.rating}
+                  onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E1E5EA] bg-white outline-none focus:border-[#0F6CBD]"
+                >
+                  <option value={5}>5 / 5</option>
+                  <option value={4}>4 / 5</option>
+                  <option value={3}>3 / 5</option>
+                  <option value={2}>2 / 5</option>
+                  <option value={1}>1 / 5</option>
+                </select>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Share your experience"
+                  value={reviewForm.comment}
+                  onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E1E5EA] bg-white outline-none focus:border-[#0F6CBD]"
+                />
+                {reviewNotice && <p className="text-[#0F6CBD] font-medium">{reviewNotice}</p>}
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="w-full py-2 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white font-semibold"
+                >
+                  {submittingReview ? 'Submitting...' : 'Submit review'}
+                </button>
+              </form>
 
-              {/* Display Approved Reviews Only */}
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
+              <div className="space-y-3 max-h-[300px] overflow-y-auto">
                 {reviewsList.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-slate-500 text-xs py-10 border border-slate-800 border-dashed rounded-2xl bg-slate-950/50">
-                    <Star className="w-6 h-6 mb-2 opacity-50" />
-                    No reviews published yet.
+                  <div className="h-full min-h-[180px] border border-dashed border-[#CBD5E1] rounded-xl flex items-center justify-center text-xs text-[#5B6470]">
+                    No published reviews yet.
                   </div>
                 ) : (
                   reviewsList.map((rev) => (
-                    <div key={rev.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-1.5">
-                      <div className="flex justify-between items-start">
-                        <span className="font-extrabold text-white text-xs">🏪 {rev.author_name}</span>
-                        <div className="flex gap-0.5 text-amber-400">
-                          {Array.from({ length: rev.rating }).map((_, i) => (
-                            <Star key={i} className="w-3 h-3 fill-amber-400" />
-                          ))}
-                        </div>
+                    <div key={rev.id} className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8] space-y-1">
+                      <div className="flex justify-between text-xs font-semibold text-[#1B1F24]">
+                        <span>{rev.author_name}</span>
+                        <span>{rev.rating}/5</span>
                       </div>
-                      <p className="text-[11px] text-slate-300 leading-relaxed italic">
-                        "{rev.comment_text}"
-                      </p>
-                      <span className="text-[9px] text-slate-500 block pt-1 font-mono">
-                        {new Date(rev.created_at).toLocaleDateString()}
-                      </span>
+                      <p className="text-xs text-[#5B6470]">{rev.comment_text}</p>
                     </div>
                   ))
                 )}
@@ -2286,311 +1867,141 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         </section>
       )}
 
-      {/* Support Section */}
-      <section id="rts-support-section" className="max-w-4xl mx-auto px-3 sm:px-4 py-8">
-        <div className={`bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950/35 border border-teal-500/30 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl ${lang === 'ml' ? 'font-malayalam' : ''}`}>
-          <h3 className="text-lg sm:text-xl font-black text-white">{t.supportSectionTitle}</h3>
-          <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto">
-            🇮🇳 <strong>RTS Smart Print &amp; RTS Print Agent — Published by RTS Digital Seva (RTS Reliable Technology Services)</strong> • Location: Kerala, India
+      {/* Support & Footer (no phone numbers, no WhatsApp, verifiable badges only) */}
+      <section id="rts-support-section" className="max-w-5xl mx-auto px-4 py-6">
+        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 text-center space-y-3 shadow-sm">
+          <h2 className="text-lg font-semibold text-[#1B1F24]">{t.supportSectionTitle}</h2>
+          <p className="text-sm text-[#5B6470]">
+            RTS Digital Seva (RTS Reliable Technology Services) · Kerala, India
           </p>
-          <p className="text-xs text-slate-400 font-sans">
-            Official Support Email:{' '}
-            <a href="mailto:info@rtsdigitalseva.online" className="text-emerald-400 font-bold hover:underline">
-              info@rtsdigitalseva.online
-            </a>
-          </p>
-          <div className="pt-1 flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-3 pt-1">
             <a
               href="mailto:info@rtsdigitalseva.online?subject=RTS%20Smart%20Print%20Support"
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs transition inline-flex items-center gap-2 shadow-lg font-sans"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white text-xs font-semibold"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>{t.contactSupportBtn}</span>
             </a>
-            <a
-              href="/?lang=en&modal=about#about"
-              onClick={(e) => {
-                e.preventDefault();
-                setLang('en');
-                setActiveModal('about');
-              }}
-              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition font-sans"
+            <button
+              type="button"
+              onClick={() => setActiveModal('about')}
+              className="px-4 py-2 rounded-lg border border-[#E1E5EA] bg-white text-xs font-semibold text-[#1B1F24]"
             >
-              ℹ️ About Us
-            </a>
+              About Us
+            </button>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-10 px-4 text-center text-xs text-slate-400 space-y-3 pb-24 font-sans">
-        
-        {/* TRUST & VERIFICATION BADGES */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300">
-            <Lock className="w-3.5 h-3.5" /> 🔒 SSL Secured Connection
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-950/50 border border-cyan-500/30 rounded-lg text-[10px] font-bold text-cyan-300">
-            <ShieldCheck className="w-3.5 h-3.5" /> 🛡️ 256-Bit Data Encryption
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-950/50 border border-indigo-500/30 rounded-lg text-[10px] font-bold text-indigo-300">
-            <CheckCircle2 className="w-3.5 h-3.5" /> ✅ Verified MSME Kerala Business
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-950/50 border border-sky-400/30 rounded-lg text-[10px] font-bold text-sky-300">
+      <footer className="border-t border-[#E1E5EA] bg-white py-8 px-4 text-center text-xs text-[#5B6470] space-y-3">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F5F8] border border-[#E1E5EA] font-medium text-[#1B1F24]">
             <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
-            <span>Microsoft Store Published Agent</span>
+            <span>Microsoft Store published</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F5F8] border border-[#E1E5EA] font-medium text-[#1B1F24]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0F6CBD]" />
+            <span>RTS Digital Seva</span>
           </span>
         </div>
 
-        <p className="font-bold text-slate-200">
-          © 2026 RTS Smart Print — Developed &amp; Published by RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.
-        </p>
-        <p className="text-[11px] sm:text-xs text-slate-400">
-          Our citizen service portal:{' '}
-          <a
-            href="https://rtsdigitalseva.online/"
-            target="_blank"
-            rel="noreferrer"
-            className="text-emerald-400 font-semibold hover:underline"
-          >
-            RTS Digital Seva
-          </a>{' '}
-          <span className="text-slate-500">
-            (an online citizen services portal in Kerala, operated by RTS Digital Seva / RTS Reliable Technology Services)
-          </span>{' '}
-          | Contact:{' '}
-          <a href="mailto:info@rtsdigitalseva.online" className="text-emerald-400 hover:underline">
-            info@rtsdigitalseva.online
-          </a>
+        <p className="font-medium text-[#1B1F24]">
+          © 2026 RTS Smart Print · RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.
         </p>
 
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={scrollToSupport}
-            className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-800 rounded-xl text-[11px] font-bold transition"
-          >
-            💬 Contact RTS Support
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-2 text-[11px] font-semibold text-slate-400">
-          <a
-            href="/?lang=en&modal=privacy#privacy"
-            onClick={(e) => {
-              e.preventDefault();
-              setLang('en');
-              setActiveModal('privacy');
-            }}
-            className="hover:text-emerald-400"
-          >
-            Privacy Policy
-          </a>
-          <span className="text-slate-700">|</span>
-          <a
-            href="/?lang=en&modal=terms#terms"
-            onClick={(e) => {
-              e.preventDefault();
-              setLang('en');
-              setActiveModal('terms');
-            }}
-            className="hover:text-emerald-400"
-          >
-            Terms and Conditions
-          </a>
-          <span className="text-slate-700">|</span>
-          <a
-            href="/?lang=en&modal=refund#refund"
-            onClick={(e) => {
-              e.preventDefault();
-              setLang('en');
-              setActiveModal('refund');
-            }}
-            className="hover:text-emerald-400"
-          >
-            Refund Policy
-          </a>
-          <span className="text-slate-700">|</span>
-          <a
-            href="/?lang=en&modal=about#about"
-            onClick={(e) => {
-              e.preventDefault();
-              setLang('en');
-              setActiveModal('about');
-            }}
-            className="hover:text-emerald-400"
-          >
-            About Us
-          </a>
-          <span className="text-slate-700">|</span>
-          <a
-            href="/?lang=en&modal=contact#contact"
-            onClick={(e) => {
-              e.preventDefault();
-              setLang('en');
-              setActiveModal('contact');
-            }}
-            className="hover:text-emerald-400"
-          >
-            Contact
-          </a>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button type="button" onClick={() => setActiveModal('privacy')} className="hover:text-[#0F6CBD]">Privacy Policy</button>
+          <span>·</span>
+          <button type="button" onClick={() => setActiveModal('terms')} className="hover:text-[#0F6CBD]">Terms</button>
+          <span>·</span>
+          <button type="button" onClick={() => setActiveModal('refund')} className="hover:text-[#0F6CBD]">Refund Policy</button>
+          <span>·</span>
+          <button type="button" onClick={() => setActiveModal('about')} className="hover:text-[#0F6CBD]">About</button>
+          <span>·</span>
+          <button type="button" onClick={() => setActiveModal('contact')} className="hover:text-[#0F6CBD]">Contact</button>
+          <span>·</span>
+          <button type="button" onClick={scrollToSupport} className="hover:text-[#0F6CBD]">Support</button>
         </div>
       </footer>
 
-      {/* Legal & Trust Modals */}
+      {/* Legal Modals */}
       {activeModal && (
-        <div
-          id={activeModal}
-          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        >
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl text-xs text-slate-300 font-sans">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-black text-white uppercase">
-                {activeModal === 'privacy' && '🔒 Privacy Policy — RTS Smart Print & RTS Print Agent'}
-                {activeModal === 'terms' && '📜 Terms and Conditions'}
-                {activeModal === 'refund' && '💸 Refund Policy'}
-                {activeModal === 'about' && 'ℹ️ About Us'}
-                {activeModal === 'contact' && '📩 Contact RTS Support'}
-              </h3>
-              <button
-                type="button"
-                onClick={handleCloseModal}
-                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
-              >
-                <X className="w-4 h-4" />
+        <div id={activeModal} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E1E5EA] rounded-xl max-w-lg w-full p-6 max-h-[85vh] overflow-y-auto space-y-4 shadow-xl text-sm text-[#5B6470]">
+            <div className="flex items-center justify-between border-b border-[#E1E5EA] pb-3">
+              <h3 className="font-semibold text-[#1B1F24] capitalize">{activeModal}</h3>
+              <button type="button" onClick={handleCloseModal} className="p-1 rounded-lg hover:bg-[#F3F5F8]">
+                <X className="w-4 h-4 text-[#1B1F24]" />
               </button>
             </div>
-
             {activeModal === 'about' && (
-              <div className="space-y-3 leading-relaxed">
-                <p><strong>Publisher / Company:</strong> RTS Digital Seva (RTS Reliable Technology Services)</p>
-                <p><strong>Location:</strong> Cheruthazham, Kannur, Kerala, India</p>
-                <p>
-                  <strong>What RTS Smart Print &amp; RTS Print Agent Do:</strong> RTS Smart Print (web kiosk and shop counter console) and RTS Print Agent (Windows desktop print spooler published on the Microsoft Store), operated by RTS Digital Seva (RTS Reliable Technology Services), enable print shops and service centers to receive QR-submitted documents, collect counter or gateway payments with 0% platform commission, and print automatically via Auto-Pilot Mode or after approval in Manual Mode.
-                </p>
-                <p>
-                  <strong>Related Service:</strong> RTS Digital Seva (https://rtsdigitalseva.online/) is an online citizen services portal in Kerala, also operated by RTS Digital Seva (RTS Reliable Technology Services).
-                </p>
-                <p className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">
-                  RTS Smart Print is not connected to any business in the UK that uses rtsprint.co.uk.
-                </p>
-                <p>
-                  <strong>Contact Email:</strong>{' '}
-                  <a href="mailto:info@rtsdigitalseva.online" className="text-emerald-400 font-bold underline">
-                    info@rtsdigitalseva.online
-                  </a>
-                </p>
-              </div>
+              <p>
+                RTS Smart Print and RTS Print Agent (9P2C1QTM2853) are operated by RTS Digital Seva (RTS Reliable Technology Services), Kerala, India. Not affiliated with any UK business using rtsprint.co.uk.
+              </p>
             )}
-
             {activeModal === 'privacy' && (
-              <div className="space-y-3 leading-relaxed">
-                <p><strong>Publisher:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.</p>
-                <p>
-                  <strong>RTS Print Agent (Windows Desktop App) &amp; Web Kiosk Data Access:</strong> When a shop pairs <strong>RTS Print Agent</strong> using its 6-digit Pairing Code, the Windows desktop app accesses authenticated print job metadata, local printer names installed on the Windows PC, and temporary document files from that shop&apos;s print queue solely to spool and print customer orders on the selected local printer.
-                </p>
-                <p><strong>Customer Privacy First:</strong> Uploaded print files are used solely to fulfill the customer&apos;s print job at the selected counter and are not sold or shared with third-party data brokers.</p>
-                <p><strong>Automatic File Deletion:</strong> Files are deleted automatically from the dashboard, storage, and database after the retention timer selected by the shop: <strong>1 hour, 4 hours, 12 hours, or 24 hours</strong>.</p>
-                <p><strong>Sign-Up Data:</strong> Shop registration form details are used only to provision and support your RTS Smart Print account.</p>
-                <p><strong>Contact:</strong> info@rtsdigitalseva.online</p>
-              </div>
+              <p>
+                Uploaded print files are processed to fulfill counter orders according to the shop retention schedule (1h, 4h, 12h, or 24h). Contact info@rtsdigitalseva.online for inquiries.
+              </p>
             )}
-
             {activeModal === 'terms' && (
-              <div className="space-y-3 leading-relaxed">
-                <p><strong>Publisher &amp; Operator:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India.</p>
-                <p><strong>Licence &amp; Pricing:</strong> Subscribing shops receive access to the Counter Configuration dashboard, QR Print Standee, and RTS Print Agent for Windows. Subscription plans are billed in Indian Rupees (₹).</p>
-                <p><strong>Payment &amp; Settlement:</strong> RTS Smart Print charges 0% platform commission; shops collect payments at their counter or via their configured gateway.</p>
-              </div>
+              <p>
+                Subscriptions are billed in INR with 0% platform commission on customer counter transactions.
+              </p>
             )}
-
             {activeModal === 'refund' && (
-              <div className="space-y-3 leading-relaxed">
-                <p><strong>Free Trial:</strong> Every new shop receives a Free Trial to test printer compatibility before billing.</p>
-                <p><strong>Support &amp; Refunds:</strong> For subscription billing assistance, contact info@rtsdigitalseva.online.</p>
-              </div>
+              <p>
+                Free trial availability is controlled per onboarding cycle. Contact info@rtsdigitalseva.online for billing support.
+              </p>
             )}
-
             {activeModal === 'contact' && (
-              <div className="space-y-3 leading-relaxed">
-                <p><strong>Publisher:</strong> RTS Digital Seva (RTS Reliable Technology Services), Kerala, India</p>
-                <p><strong>Email:</strong> <a href="mailto:info@rtsdigitalseva.online" className="text-emerald-400 underline">info@rtsdigitalseva.online</a></p>
-              </div>
+              <p>
+                Support email: <a href="mailto:info@rtsdigitalseva.online" className="text-[#0F6CBD] underline">info@rtsdigitalseva.online</a>
+              </p>
             )}
           </div>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* FLOATING LIVE SUPPORT CHAT WIDGET (With Per-Tab Session & Customer Name)  */}
-      {/* ========================================================================= */}
+      {/* Floating Live Support Chat */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
         {chatOpen && (
-          <div className="w-[350px] sm:w-[375px] max-w-[calc(100vw-24px)] bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden mb-3 flex flex-col font-sans">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-[#0b3b42] to-[#0b5c58] text-white px-4 py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-black text-emerald-300 text-base">
-                  ⚡
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-xs sm:text-sm text-white leading-tight">
-                    RTS Smart Print Live Support
-                  </h4>
-                  <span className="text-[10px] text-emerald-300 font-semibold flex items-center gap-1 mt-0.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    {chatSessionId && chatUser.name
-                      ? `Connected as ${chatUser.name} • Live`
-                      : 'Connected to Admin • Instant Reply'}
-                  </span>
-                </div>
+          <div className="w-[340px] sm:w-[370px] max-w-[calc(100vw-24px)] bg-white text-[#1B1F24] rounded-xl shadow-xl border border-[#E1E5EA] overflow-hidden mb-2.5 flex flex-col">
+            <div className="bg-[#0F6CBD] text-white px-4 py-3 flex items-center justify-between">
+              <div>
+                <h4 className="font-semibold text-sm">RTS Smart Print Support</h4>
+                <p className="text-[11px] text-blue-100">
+                  {chatSessionId && chatUser.name ? `Connected as ${chatUser.name}` : 'Live admin chat'}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setChatOpen(false)}
-                className="p-1 text-slate-300 hover:text-white"
-              >
+              <button type="button" onClick={() => setChatOpen(false)} className="p-1 hover:bg-white/10 rounded">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Messages & Quick FAQ Pills Area */}
-            <div className="p-3.5 max-h-64 overflow-y-auto space-y-2.5 bg-slate-50 text-xs">
+            <div className="p-3 max-h-60 overflow-y-auto space-y-2 bg-[#F3F5F8] text-xs">
               {chatMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
+                <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`rounded-2xl px-3.5 py-2.5 max-w-[86%] leading-relaxed ${
+                    className={`rounded-xl px-3 py-2 max-w-[85%] ${
                       msg.sender === 'user'
-                        ? 'bg-[#0b5c58] text-white font-semibold'
+                        ? 'bg-[#0F6CBD] text-white'
                         : msg.sender === 'admin'
-                        ? 'bg-emerald-50 border-2 border-emerald-400 text-slate-900 font-semibold shadow-sm'
-                        : 'bg-white border border-slate-200 text-slate-700 shadow-sm'
+                        ? 'bg-[#E8F5E9] border border-[#A5D6A7] text-[#1B1F24]'
+                        : 'bg-white border border-[#E1E5EA] text-[#1B1F24]'
                     }`}
                   >
-                    {msg.sender === 'admin' && (
-                      <span className="text-[9px] font-black uppercase text-emerald-700 block mb-0.5">
-                        👨‍💻 RTS Admin Reply
-                      </span>
-                    )}
-                    <p className="whitespace-pre-line">{msg.text}</p>
+                    {msg.text}
                   </div>
                 </div>
               ))}
-
-              <div className="pt-1 flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5 pt-1">
                 {CHAT_FAQ_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => handleSelectChatTopic(opt)}
-                    className={`px-3 py-1.5 rounded-full font-bold text-[11px] transition border ${
-                      opt.id === 'pricing'
-                        ? 'bg-amber-100/90 hover:bg-amber-200 text-amber-900 border-amber-300'
-                        : 'bg-slate-200/80 hover:bg-emerald-100 text-slate-800 border-slate-300/60'
-                    }`}
+                    className="px-2.5 py-1 rounded-full bg-white border border-[#E1E5EA] hover:border-[#0F6CBD] text-[11px] text-[#1B1F24]"
                   >
                     {opt.label}
                   </button>
@@ -2599,81 +2010,62 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               <div ref={chatEndRef} />
             </div>
 
-            {/* Pre-Chat Details Form (Name, Phone, Email) OR Unlocked Live Message Box */}
-            {!chatSessionId ? (
-              <form
-                onSubmit={handleStartLiveChat}
-                className="p-3.5 bg-white border-t border-slate-200 space-y-2.5"
-              >
-                <p className="text-[11px] font-extrabold text-[#0b3b42] flex items-center gap-1.5">
-                  <span>💬 Enter your details to chat live with Admin:</span>
-                </p>
+            {chatError && <p className="px-3 pt-2 text-[11px] text-red-600">{chatError}</p>}
 
+            {!chatSessionId ? (
+              <form onSubmit={handleStartLiveChat} className="p-3 bg-white border-t border-[#E1E5EA] space-y-2 text-xs">
                 <input
                   type="text"
                   required
-                  placeholder="Your Full Name *"
+                  placeholder="Your name *"
                   value={chatUser.name}
                   onChange={(e) => setChatUser({ ...chatUser, name: e.target.value })}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-teal-700 text-slate-800"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E1E5EA] outline-none focus:border-[#0F6CBD]"
                 />
-
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="tel"
                     required
-                    placeholder="Phone Number *"
+                    placeholder="Phone *"
                     value={chatUser.phone}
                     onChange={(e) => setChatUser({ ...chatUser, phone: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-teal-700 text-slate-800"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E1E5EA] outline-none focus:border-[#0F6CBD]"
                   />
                   <input
                     type="email"
                     required
-                    placeholder="Your Email *"
+                    placeholder="Email *"
                     value={chatUser.email}
                     onChange={(e) => setChatUser({ ...chatUser, email: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-teal-700 text-slate-800"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E1E5EA] outline-none focus:border-[#0F6CBD]"
                   />
                 </div>
-
                 <button
                   type="submit"
                   disabled={startingChat}
-                  className="w-full py-2.5 bg-[#0b4b54] hover:bg-[#093b42] text-white font-extrabold text-xs rounded-xl transition shadow flex items-center justify-center gap-1.5"
+                  className="w-full py-2 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white font-semibold"
                 >
-                  <span>{startingChat ? 'Connecting to Admin...' : 'Start Live Chat with Admin →'}</span>
+                  {startingChat ? 'Connecting...' : 'Start live chat'}
                 </button>
               </form>
             ) : (
-              <div className="bg-white border-t border-slate-200">
-                <form
-                  onSubmit={handleSendCustomChat}
-                  className="p-2.5 flex items-center gap-2"
-                >
+              <div className="bg-white border-t border-[#E1E5EA]">
+                <form onSubmit={handleSendCustomChat} className="p-2 flex gap-2">
                   <input
                     type="text"
-                    placeholder="Type your message to Admin (e.g. is this offer available)..."
+                    placeholder="Type a message..."
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    className="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-full outline-none focus:border-teal-700 text-slate-800"
+                    className="flex-1 px-3 py-1.5 rounded-full border border-[#E1E5EA] text-xs outline-none focus:border-[#0F6CBD]"
                   />
-                  <button
-                    type="submit"
-                    disabled={sendingChatMsg}
-                    className="px-4 py-2 bg-[#0b5c58] hover:bg-teal-700 text-white font-bold text-xs rounded-full transition flex items-center gap-1 shrink-0"
-                  >
-                    <span>Send →</span>
+                  <button type="submit" disabled={sendingChatMsg} className="px-3.5 py-1.5 rounded-full bg-[#0F6CBD] text-white text-xs font-semibold">
+                    Send
                   </button>
                 </form>
-                <div className="px-3.5 pb-2 flex items-center justify-between text-[10px] text-slate-400">
-                  <span>Session auto-refreshes after {chatTimeoutMinutes} min</span>
-                  <button
-                    type="button"
-                    onClick={resetCustomerChatToFresh}
-                    className="text-teal-700 hover:underline font-bold"
-                  >
-                    Start New Chat
+                <div className="px-3 pb-2 flex justify-between text-[10px] text-[#5B6470]">
+                  <span>Auto-refreshes after {chatTimeoutMinutes} min</span>
+                  <button type="button" onClick={resetCustomerChatToFresh} className="text-[#0F6CBD] hover:underline">
+                    New chat
                   </button>
                 </div>
               </div>
@@ -2684,10 +2076,10 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         <button
           type="button"
           onClick={() => setChatOpen(!chatOpen)}
-          className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-extrabold text-xs shadow-xl shadow-emerald-950/50 flex items-center gap-2 border border-emerald-400/40"
+          className="px-4 py-2.5 rounded-full bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white font-semibold text-xs shadow-lg flex items-center gap-2"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>💬 Help &amp; Offers Chat</span>
+          <span>Help &amp; Offers Chat</span>
         </button>
       </div>
     </div>

@@ -8,7 +8,6 @@ import {
   Languages,
   Tag,
   Clock,
-  Store,
   Cpu,
   Printer,
   CreditCard,
@@ -274,6 +273,15 @@ const TEXTS = {
     upiDesc: 'Collect cash at counter, scan QR, or connect your payment gateway.',
     safeTitle: 'Microsoft Store published agent',
     safeDesc: 'RTS Print Agent v1.0.9.0 works with HP, Canon, Epson, and Brother printers.',
+    agentTitle: 'RTS Print Agent for Windows PCs',
+    agentDesc: 'Published by RTS Digital Seva for local USB and Wi-Fi printers (HP, Canon, Epson, Brother).',
+    agentBadge: 'Verified v1.0.9.0',
+    agentStep1Title: 'Activate your shop',
+    agentStep1Desc: 'Register to receive Shop Admin credentials and pairing code.',
+    agentStep2Title: 'Pair counter agent',
+    agentStep2Desc: 'Enter your 6-digit pairing code inside RTS Print Agent.',
+    agentStep3Title: 'Print automatically',
+    agentStep3Desc: 'Use Auto-Pilot or Manual approval with duplex support.',
     storageHeadline: 'Scheduled queue cleanup & counter control',
     storageSub: 'Built for photocopy shops, DTP centers, and digital seva counters across Kerala.',
     storageP1Title: 'Cloud print queue',
@@ -322,6 +330,15 @@ const TEXTS = {
     upiDesc: 'കൗണ്ടറിലോ ഗേറ്റ്‌വേ വഴിയോ പേയ്‌മെന്റ് സ്വീകരിക്കാം.',
     safeTitle: 'Microsoft Store Agent',
     safeDesc: 'HP, Canon, Epson, Brother പ്രിന്ററുകളിൽ പ്രവർത്തിക്കുന്നു.',
+    agentTitle: 'Windows PC-കൾക്കായുള്ള RTS Print Agent',
+    agentDesc: 'HP, Canon, Epson, Brother പ്രിന്ററുകളിൽ പ്രവർത്തിക്കുന്ന RTS Digital Seva-യുടെ ഔദ്യോഗിക Agent.',
+    agentBadge: 'Verified v1.0.9.0',
+    agentStep1Title: 'ഷോപ്പ് ആക്ടിവേറ്റ് ചെയ്യുക',
+    agentStep1Desc: 'രജിസ്റ്റർ ചെയ്ത് Shop Admin വിവരങ്ങളും Pairing Code-ഉം നേടുക.',
+    agentStep2Title: 'Agent പെയർ ചെയ്യുക',
+    agentStep2Desc: 'RTS Print Agent-ൽ 6-അക്ക Pairing Code നൽകുക.',
+    agentStep3Title: 'ഓട്ടോമാറ്റിക് പ്രിന്റിംഗ്',
+    agentStep3Desc: 'Duplex പിന്തുണയോടെ Auto-Pilot അല്ലെങ്കിൽ Manual മോഡിൽ പ്രവർത്തിപ്പിക്കുക.',
     storageHeadline: 'കൗണ്ടർ നിയന്ത്രണവും സമയക്രമീകരണവും',
     storageSub: 'കേരളത്തിലെ പ്രിന്റ് ഷോപ്പുകൾക്കും ഡിജിറ്റൽ സേവാ കേന്ദ്രങ്ങൾക്കും.',
     storageP1Title: 'ക്ലൗഡ് പ്രിന്റ് ക്യൂ',
@@ -1142,9 +1159,9 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       )}
 
       {/* Fluent Sticky Header */}
-      <header className="bg-white border-b border-[#E1E5EA] py-3 px-4 sm:px-6 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <a href="#top" className="flex items-center gap-2.5 min-w-0">
+      <header className="bg-white border-b border-[#E1E5EA] py-3 px-3 sm:px-6 sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+          <a href="#top" className="flex items-center gap-2 min-w-0">
             <img
               src="/rts-logo.png"
               alt="RTS Smart Print logo"
@@ -1167,11 +1184,11 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             <a href="#faq-section" className="hover:text-[#0F6CBD]">FAQ</a>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setLang(lang === 'en' ? 'ml' : 'en')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E1E5EA] bg-white hover:bg-[#F3F5F8] text-xs font-medium text-[#1B1F24]"
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#E1E5EA] bg-white hover:bg-[#F3F5F8] text-xs font-medium text-[#1B1F24]"
             >
               <Languages className="w-3.5 h-3.5 text-[#0F6CBD]" />
               <span>{lang === 'en' ? 'മലയാളം' : 'English'}</span>
@@ -1179,29 +1196,30 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             <button
               type="button"
               onClick={scrollToForm}
-              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white text-xs font-semibold"
+              className="whitespace-nowrap inline-flex items-center gap-1 px-3 sm:px-3.5 py-2 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white text-xs font-semibold"
             >
-              <span>{freeTrialEnabled ? t.applyNowBtn : t.buyBtn}</span>
+              <span className="sm:hidden">{freeTrialEnabled ? 'Free trial' : 'Buy plan'}</span>
+              <span className="hidden sm:inline">{freeTrialEnabled ? t.applyNowBtn : t.buyBtn}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section id="top" className="max-w-6xl mx-auto px-4 pt-10 pb-8">
-        <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-10 shadow-sm grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-4">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0F6CBD] bg-[#E6F0FA] px-3 py-1 rounded-full">
+      {/* Rich Fluent Blue Hero Band */}
+      <section id="top" className="bg-gradient-to-br from-[#0F6CBD] via-[#0B5AA1] to-[#083E73] text-white">
+        <div className="max-w-6xl mx-auto px-4 py-10 sm:py-14 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-white bg-white/15 border border-white/25 px-3 py-1 rounded-full">
               <MicrosoftStoreEmblem className="w-3.5 h-3.5" />
               <span>{t.heroEyebrow}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-semibold text-[#1B1F24] tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold text-white tracking-tight leading-tight">
               {t.heroTitle}
             </h1>
 
-            <p className="text-sm sm:text-base text-[#5B6470] leading-relaxed">
+            <p className="text-sm sm:text-base text-blue-50/90 leading-relaxed max-w-xl">
               {t.heroDesc}
             </p>
 
@@ -1209,7 +1227,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               <button
                 type="button"
                 onClick={scrollToForm}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F6CBD] hover:bg-[#0C5A9E] text-white text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-blue-50 text-[#0C4A85] text-sm font-semibold shadow-md transition"
               >
                 <span>{freeTrialEnabled ? t.applyNowBtn : t.buyBtn}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1217,30 +1235,38 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               <button
                 type="button"
                 onClick={scrollToPricing}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#E1E5EA] bg-white hover:bg-[#F3F5F8] text-[#1B1F24] text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/40 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition"
               >
                 {t.viewPlansBtn}
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#E1E5EA] text-xs tabular-nums">
+            <div className="grid grid-cols-3 gap-4 pt-5 border-t border-white/20 text-xs tabular-nums">
               <div>
-                <p className="text-lg font-semibold text-[#1B1F24]">0%</p>
-                <p className="text-[#5B6470]">Platform commission</p>
+                <p className="text-lg sm:text-xl font-semibold text-white">0%</p>
+                <p className="text-blue-100/80">Platform commission</p>
               </div>
               <div>
-                <p className="text-lg font-semibold text-[#107C10]">v1.0.9.0</p>
-                <p className="text-[#5B6470]">Store agent live</p>
+                <p className="text-lg sm:text-xl font-semibold text-[#86EFAC]">v1.0.9.0</p>
+                <p className="text-blue-100/80">Store agent live</p>
               </div>
               <div>
-                <p className="text-lg font-semibold text-[#1B1F24]">1h–24h</p>
-                <p className="text-[#5B6470]">Queue retention</p>
+                <p className="text-lg sm:text-xl font-semibold text-white">1h–24h</p>
+                <p className="text-blue-100/80">Queue retention</p>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="border border-[#E1E5EA] rounded-xl overflow-hidden bg-[#F3F5F8]">
+            <div className="rounded-xl overflow-hidden bg-white shadow-2xl ring-1 ring-black/15">
+              <div className="flex items-center gap-1.5 px-3 py-2 bg-[#F3F5F8] border-b border-[#E1E5EA]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+                <span className="ml-2 text-[11px] font-medium text-[#5B6470]">
+                  RTS Print Agent v1.0.9.0 — Live Counter Monitor
+                </span>
+              </div>
               <img
                 src="/agent-v109-monitor.png"
                 alt="RTS Smart Print Agent v1.0.9.0 Live Counter Monitor"
@@ -1251,46 +1277,48 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         </div>
       </section>
 
-      {/* Highlights */}
-      <section className="max-w-6xl mx-auto px-4 py-4 grid md:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E1E5EA] rounded-xl p-5 shadow-sm space-y-2">
-          <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
-            <Lock className="w-4 h-4" />
+      {/* Highlights Band */}
+      <section className="bg-white border-b border-[#E1E5EA]">
+        <div className="max-w-6xl mx-auto px-4 py-8 grid md:grid-cols-3 gap-4">
+          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 space-y-2">
+            <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
+              <Lock className="w-4 h-4" />
+            </div>
+            <h2 className="font-semibold text-base text-[#1B1F24]">{t.privacyTitle}</h2>
+            <p className="text-sm text-[#5B6470]">{t.privacyDesc}</p>
+            <a
+              href="/?lang=en&modal=privacy#privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                setLang('en');
+                setActiveModal('privacy');
+              }}
+              className="text-xs font-semibold text-[#0F6CBD] hover:underline inline-block"
+            >
+              {t.privacyLinkText}
+            </a>
           </div>
-          <h2 className="font-semibold text-base text-[#1B1F24]">{t.privacyTitle}</h2>
-          <p className="text-sm text-[#5B6470]">{t.privacyDesc}</p>
-          <a
-            href="/?lang=en&modal=privacy#privacy"
-            onClick={(e) => {
-              e.preventDefault();
-              setLang('en');
-              setActiveModal('privacy');
-            }}
-            className="text-xs font-semibold text-[#0F6CBD] hover:underline inline-block"
-          >
-            {t.privacyLinkText}
-          </a>
-        </div>
 
-        <div className="bg-white border border-[#E1E5EA] rounded-xl p-5 shadow-sm space-y-2">
-          <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
-            <Zap className="w-4 h-4" />
+          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 space-y-2">
+            <div className="w-9 h-9 rounded-lg bg-[#E6F4EA] text-[#107C10] flex items-center justify-center">
+              <Zap className="w-4 h-4" />
+            </div>
+            <h2 className="font-semibold text-base text-[#1B1F24]">{t.upiTitle}</h2>
+            <p className="text-sm text-[#5B6470]">{t.upiDesc}</p>
           </div>
-          <h2 className="font-semibold text-base text-[#1B1F24]">{t.upiTitle}</h2>
-          <p className="text-sm text-[#5B6470]">{t.upiDesc}</p>
-        </div>
 
-        <div className="bg-white border border-[#E1E5EA] rounded-xl p-5 shadow-sm space-y-2">
-          <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
-            <MicrosoftStoreEmblem className="w-4 h-4" />
+          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 space-y-2">
+            <div className="w-9 h-9 rounded-lg bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center">
+              <MicrosoftStoreEmblem className="w-4 h-4" />
+            </div>
+            <h2 className="font-semibold text-base text-[#1B1F24]">{t.safeTitle}</h2>
+            <p className="text-sm text-[#5B6470]">{t.safeDesc}</p>
           </div>
-          <h2 className="font-semibold text-base text-[#1B1F24]">{t.safeTitle}</h2>
-          <p className="text-sm text-[#5B6470]">{t.safeDesc}</p>
         </div>
       </section>
 
       {/* Windows Agent Section */}
-      <section id="windows-agent-section" className="max-w-6xl mx-auto px-4 py-4">
+      <section id="windows-agent-section" className="max-w-6xl mx-auto px-4 pt-8 pb-4">
         <div className="bg-white border border-[#E1E5EA] rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E1E5EA] pb-5">
             <div className="space-y-1">
@@ -1299,33 +1327,33 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <span>Microsoft Store Published · 9P2C1QTM2853</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-semibold text-[#1B1F24]">
-                RTS Print Agent for Windows PCs
+                {t.agentTitle}
               </h2>
               <p className="text-sm text-[#5B6470]">
-                Published by RTS Digital Seva for local USB and Wi-Fi printers (HP, Canon, Epson, Brother).
+                {t.agentDesc}
               </p>
             </div>
             <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E1E5EA] bg-[#F3F5F8] text-xs font-semibold text-[#107C10] shrink-0">
               <CheckCircle2 className="w-4 h-4" />
-              <span>{IS_STORE_CERTIFIED ? 'Verified v1.0.9.0' : 'Windows Agent'}</span>
+              <span>{IS_STORE_CERTIFIED ? t.agentBadge : 'Windows Agent'}</span>
             </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4 text-sm">
             <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
               <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 1</span>
-              <p className="text-[#1B1F24] font-medium">Activate your shop</p>
-              <p className="text-xs text-[#5B6470] mt-1">Register to receive Shop Admin credentials and pairing code.</p>
+              <p className="text-[#1B1F24] font-medium">{t.agentStep1Title}</p>
+              <p className="text-xs text-[#5B6470] mt-1">{t.agentStep1Desc}</p>
             </div>
             <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
               <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 2</span>
-              <p className="text-[#1B1F24] font-medium">Pair counter agent</p>
-              <p className="text-xs text-[#5B6470] mt-1">Enter your 6-digit pairing code inside RTS Print Agent.</p>
+              <p className="text-[#1B1F24] font-medium">{t.agentStep2Title}</p>
+              <p className="text-xs text-[#5B6470] mt-1">{t.agentStep2Desc}</p>
             </div>
             <div className="border border-[#E1E5EA] rounded-xl p-4 bg-[#F3F5F8]">
               <span className="text-xs font-semibold text-[#0F6CBD] block mb-1">Step 3</span>
-              <p className="text-[#1B1F24] font-medium">Print automatically</p>
-              <p className="text-xs text-[#5B6470] mt-1">Use Auto-Pilot or Manual approval with duplex support.</p>
+              <p className="text-[#1B1F24] font-medium">{t.agentStep3Title}</p>
+              <p className="text-xs text-[#5B6470] mt-1">{t.agentStep3Desc}</p>
             </div>
           </div>
         </div>
@@ -1354,14 +1382,14 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </div>
             <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
-                <Sliders className="w-4 h-4 text-[#0F6CBD]" />
+                <Sliders className="w-4 h-4 text-[#107C10]" />
                 <span>{t.storageP2Title}</span>
               </div>
               <p className="text-xs text-[#5B6470]">{t.storageP2Desc}</p>
             </div>
             <div className="border border-[#E1E5EA] rounded-xl p-4 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-sm text-[#1B1F24]">
-                <Trash2 className="w-4 h-4 text-[#0F6CBD]" />
+                <Trash2 className="w-4 h-4 text-[#4F46E5]" />
                 <span>{t.storageP3Title}</span>
               </div>
               <p className="text-xs text-[#5B6470]">{t.storageP3Desc}</p>
@@ -1385,16 +1413,16 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <QrCode className="w-3.5 h-3.5 text-[#0F6CBD]" /> QR Standee
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3F5F8] border border-[#E1E5EA]">
-                <CreditCard className="w-3.5 h-3.5 text-[#0F6CBD]" /> UPI / Counter
+                <CreditCard className="w-3.5 h-3.5 text-[#107C10]" /> UPI / Counter
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3F5F8] border border-[#E1E5EA]">
-                <Printer className="w-3.5 h-3.5 text-[#0F6CBD]" /> Auto-Pilot
+                <Printer className="w-3.5 h-3.5 text-[#4F46E5]" /> Auto-Pilot
               </span>
             </div>
           </div>
 
           <div className="md:col-span-5 flex justify-center">
-            <div className="w-full max-w-[337px] aspect-[337/599] rounded-xl overflow-hidden border border-[#E1E5EA] bg-[#1B1F24]">
+            <div className="w-full max-w-[337px] aspect-[337/599] rounded-xl overflow-hidden border border-[#E1E5EA] bg-[#1B1F24] shadow-md">
               <iframe
                 width={videoEmbed.width}
                 height={videoEmbed.height}
@@ -1477,7 +1505,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
               <div
                 key={plan.id}
                 className={`bg-white rounded-xl p-6 shadow-sm flex flex-col justify-between ${
-                  isRecommended ? 'border-2 border-[#0F6CBD]' : 'border border-[#E1E5EA]'
+                  isRecommended ? 'border-2 border-[#0F6CBD] border-t-4 border-t-[#0F6CBD]' : 'border border-[#E1E5EA]'
                 }`}
               >
                 <div>

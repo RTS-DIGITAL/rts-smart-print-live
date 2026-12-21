@@ -381,6 +381,8 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
   const [allPlansForForm, setAllPlansForForm] = useState<PlatformPlan[]>([]);
   const [superAdminAnnouncement, setSuperAdminAnnouncement] = useState<string>('');
   const [showAnnouncement, setShowAnnouncement] = useState<boolean>(true);
+  const [tickerEnabled, setTickerEnabled] = useState<boolean>(true);
+  const [tickerScroll, setTickerScroll] = useState<boolean>(true);
   const [videoEmbedRaw, setVideoEmbedRaw] = useState<string>(DEFAULT_VIDEO_EMBED_INPUT);
   const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
   const [provisionedShop, setProvisionedShop] = useState<ProvisionedShopResult | null>(null);
@@ -538,6 +540,15 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
 
       if (announceData) {
         if (typeof announceData.message === 'string') setSuperAdminAnnouncement(announceData.message);
+        if (announceData.show_announcement_bar !== undefined) {
+          setShowAnnouncement(Boolean(announceData.show_announcement_bar));
+        }
+        if (announceData.show_announcement_ticker !== undefined) {
+          setTickerEnabled(Boolean(announceData.show_announcement_ticker));
+        }
+        if (announceData.announcement_ticker_mode !== undefined) {
+          setTickerScroll(announceData.announcement_ticker_mode !== 'static');
+        }
         if (typeof announceData.landing_video_embed === 'string' && announceData.landing_video_embed.trim() !== '') {
           setVideoEmbedRaw(announceData.landing_video_embed);
         }
@@ -1138,13 +1149,35 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       }`}
       style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, "Noto Sans Malayalam", sans-serif' }}
     >
-      {/* Slim Top Offer Strip */}
-      {superAdminAnnouncement && showAnnouncement && (
-        <div className="bg-[#E6F0FA] border-b border-[#C5DDF5] text-[#0C4A85] px-4 py-2 text-xs">
-          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Bell className="w-3.5 h-3.5 text-[#0F6CBD] shrink-0" />
-              <p className="truncate font-medium">{superAdminAnnouncement}</p>
+      <style>{`
+        @keyframes rtsTickerScroll {
+          0% { transform: translateX(0%); }
+          100% { transform: translateX(-50%); }
+        }
+        .rts-ticker-track {
+          display: inline-flex;
+          white-space: nowrap;
+          animation: rtsTickerScroll 24s linear infinite;
+        }
+        .rts-ticker-track:hover {
+          animation-play-state: paused;
+        }
+      `}</style>
+
+      {/* Super-Admin-Controlled Announcement Ticker */}
+      {superAdminAnnouncement && showAnnouncement && tickerEnabled && (
+        <div className="bg-[#E6F0FA] border-b border-[#C5DDF5] text-[#0C4A85] px-3 sm:px-4 py-2 text-xs">
+          <div className="max-w-6xl mx-auto flex items-center gap-3">
+            <Bell className="w-3.5 h-3.5 text-[#0F6CBD] shrink-0" />
+            <div className="flex-1 overflow-hidden">
+              {tickerScroll ? (
+                <div className="rts-ticker-track font-medium">
+                  <span className="pr-12">{superAdminAnnouncement}</span>
+                  <span className="pr-12" aria-hidden="true">{superAdminAnnouncement}</span>
+                </div>
+              ) : (
+                <p className="truncate font-medium">{superAdminAnnouncement}</p>
+              )}
             </div>
             <button
               type="button"
@@ -1277,15 +1310,17 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         </div>
       </section>
 
-      {/* Highlights Band */}
+      {/* Highlights Band (aligned flex-column cards) */}
       <section className="bg-white border-b border-[#E1E5EA]">
         <div className="max-w-6xl mx-auto px-4 py-8 grid md:grid-cols-3 gap-4">
-          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
-              <Lock className="w-4 h-4" />
+          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div className="space-y-2">
+              <div className="w-9 h-9 rounded-lg bg-[#E6F0FA] text-[#0F6CBD] flex items-center justify-center">
+                <Lock className="w-4 h-4" />
+              </div>
+              <h2 className="font-semibold text-base text-[#1B1F24]">{t.privacyTitle}</h2>
+              <p className="text-sm text-[#5B6470]">{t.privacyDesc}</p>
             </div>
-            <h2 className="font-semibold text-base text-[#1B1F24]">{t.privacyTitle}</h2>
-            <p className="text-sm text-[#5B6470]">{t.privacyDesc}</p>
             <a
               href="/?lang=en&modal=privacy#privacy"
               onClick={(e) => {
@@ -1299,20 +1334,24 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
             </a>
           </div>
 
-          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-[#E6F4EA] text-[#107C10] flex items-center justify-center">
-              <Zap className="w-4 h-4" />
+          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div className="space-y-2">
+              <div className="w-9 h-9 rounded-lg bg-[#E6F4EA] text-[#107C10] flex items-center justify-center">
+                <Zap className="w-4 h-4" />
+              </div>
+              <h2 className="font-semibold text-base text-[#1B1F24]">{t.upiTitle}</h2>
+              <p className="text-sm text-[#5B6470]">{t.upiDesc}</p>
             </div>
-            <h2 className="font-semibold text-base text-[#1B1F24]">{t.upiTitle}</h2>
-            <p className="text-sm text-[#5B6470]">{t.upiDesc}</p>
           </div>
 
-          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center">
-              <MicrosoftStoreEmblem className="w-4 h-4" />
+          <div className="bg-[#F3F5F8] border border-[#E1E5EA] rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div className="space-y-2">
+              <div className="w-9 h-9 rounded-lg bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center">
+                <MicrosoftStoreEmblem className="w-4 h-4" />
+              </div>
+              <h2 className="font-semibold text-base text-[#1B1F24]">{t.safeTitle}</h2>
+              <p className="text-sm text-[#5B6470]">{t.safeDesc}</p>
             </div>
-            <h2 className="font-semibold text-base text-[#1B1F24]">{t.safeTitle}</h2>
-            <p className="text-sm text-[#5B6470]">{t.safeDesc}</p>
           </div>
         </div>
       </section>

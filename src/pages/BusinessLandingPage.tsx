@@ -1157,18 +1157,33 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       }`}
       style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, "Noto Sans Malayalam", sans-serif' }}
     >
-      <style>{`
+     <style>{`
         @keyframes rtsTickerScroll {
-          0% { transform: translateX(0%); }
-          100% { transform: translateX(-50%); }
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .rts-ticker-viewport {
+          flex: 1 1 0%;
+          min-width: 0;
+          overflow: hidden;
+          mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+          -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
         }
         .rts-ticker-track {
-          display: inline-flex;
-          white-space: nowrap;
-          animation: rtsTickerScroll 24s linear infinite;
+          display: flex;
+          width: max-content;
+          will-change: transform;
+          animation: rtsTickerScroll 22s linear infinite;
         }
         .rts-ticker-track:hover {
           animation-play-state: paused;
+        }
+        .rts-ticker-segment {
+          display: flex;
+          align-items: center;
+          flex-shrink: 0;
+          white-space: nowrap;
+          padding-right: 4rem;
         }
         .rts-hover-card {
           transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
@@ -1194,11 +1209,19 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
         <div className="bg-[#E6F0FA] border-b border-[#C5DDF5] text-[#0C4A85] px-3 sm:px-4 py-2 text-xs">
           <div className="max-w-6xl mx-auto flex items-center gap-3">
             <Bell className="w-3.5 h-3.5 text-[#0F6CBD] shrink-0" />
-            <div className="flex-1 overflow-hidden">
+            <div className="rts-ticker-viewport">
               {tickerScroll ? (
                 <div className="rts-ticker-track font-medium">
-                  <span className="pr-12">{superAdminAnnouncement}</span>
-                  <span className="pr-12" aria-hidden="true">{superAdminAnnouncement}</span>
+                  <div className="rts-ticker-segment">
+                    <span>{superAdminAnnouncement}</span>
+                    <span className="mx-8 opacity-40">•</span>
+                    <span>{superAdminAnnouncement}</span>
+                  </div>
+                  <div className="rts-ticker-segment" aria-hidden="true">
+                    <span>{superAdminAnnouncement}</span>
+                    <span className="mx-8 opacity-40">•</span>
+                    <span>{superAdminAnnouncement}</span>
+                  </div>
                 </div>
               ) : (
                 <p className="truncate font-medium">{superAdminAnnouncement}</p>

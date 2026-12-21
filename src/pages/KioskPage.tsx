@@ -20,6 +20,7 @@ import {
   Lock,
   KeyRound,
   ShieldCheck,
+  Eye,
   EyeOff,
   Clock,
   Download,
@@ -804,7 +805,8 @@ export default function KioskPage() {
   const activeSlug = shopSlug || DEFAULT_SHOP_SLUG;
   const navigate = useNavigate();
 
-  const [lang, setLang] = useState<'en' | 'ml'>('ml');
+  // Default kiosk language is English ('en'); users can switch to Malayalam with the header toggle
+  const [lang, setLang] = useState<'en' | 'ml'>('en');
   const t = KIOSK_TEXTS[lang];
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -840,6 +842,47 @@ export default function KioskPage() {
   const [utrNumber, setUtrNumber] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
+
+  // Memory-safe file preview modal state
+  const [previewItem, setPreviewItem] = useState<{
+    name: string;
+    url: string;
+    kind: 'pdf' | 'image';
+    summary: string;
+  } | null>(null);
+
+  const openFilePreview = (item: UploadedItem) => {
+    if (previewItem?.url) {
+      URL.revokeObjectURL(previewItem.url);
+    }
+    const url = URL.createObjectURL(item.file);
+    const kind: 'pdf' | 'image' =
+      item.file.type === 'application/pdf' || item.file.name.toLowerCase().endsWith('.pdf')
+        ? 'pdf'
+        : 'image';
+    const summary = `${item.pages} ${item.pages === 1 ? 'pg' : 'pgs'} • ${item.copies} ${item.copies === 1 ? 'copy' : 'copies'} • ${item.isColor ? 'Color' : 'B&W'} • ${item.isDoubleSided ? '2-Sided' : '1-Sided'}`;
+    setPreviewItem({
+      name: item.name,
+      url,
+      kind,
+      summary,
+    });
+  };
+
+  const closeFilePreview = () => {
+    if (previewItem?.url) {
+      URL.revokeObjectURL(previewItem.url);
+    }
+    setPreviewItem(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previewItem?.url) {
+        URL.revokeObjectURL(previewItem.url);
+      }
+    };
+  }, [previewItem]);
 
   const [editingItem, setEditingItem] = useState<UploadedItem | null>(null);
   const [studioLayout, setStudioLayout] = useState<ImageLayoutType>('fit_a4');
@@ -3207,27 +3250,27 @@ export default function KioskPage() {
                                       </strong>
                                       {item.layoutMode === 'duplex_a4' && (
                                         <span className="ml-1.5 text-teal-700 font-bold">
-                                          • 🔄 Front + Back A4 (2-Sided)
+- 🔄 Front + Back A4 (2-Sided)
                                         </span>
                                       )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-                                          • 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+- 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-                                          • 📸 Passport 4 Pics
+- 📸 Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-                                          • 📸 Passport 8 Pics
+- 📸 Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-                                          • 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+- 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -3235,6 +3278,15 @@ export default function KioskPage() {
                                 </div>
 
                                 <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                                  <button
+                                    type="button"
+                                    onClick={() => openFilePreview(item)}
+                                    className="min-h-[38px] px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-[11px] font-bold transition flex items-center gap-1"
+                                    title="Preview File"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>Preview</span>
+                                  </button>
                                   {!isPdf && (
                                     <button
                                       type="button"
@@ -3515,6 +3567,42 @@ export default function KioskPage() {
         </div>
       </div>
 
+      {/* MEMORY-SAFE FILE PREVIEW MODAL */}
+      {previewItem && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 z-50">
+          <div className="bg-white rounded-3xl max-w-2xl w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-black text-slate-900 text-sm truncate">{previewItem.name}</h3>
+                <p className="text-[11px] font-semibold text-emerald-700">{previewItem.summary}</p>
+              </div>
+              <button
+                type="button"
+                onClick={closeFilePreview}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700 shrink-0"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 bg-slate-100 overflow-auto flex items-center justify-center p-2">
+              {previewItem.kind === 'pdf' ? (
+                <iframe
+                  src={previewItem.url}
+                  title={previewItem.name}
+                  className="w-full h-full rounded-xl bg-white border border-slate-200"
+                />
+              ) : (
+                <img
+                  src={previewItem.url}
+                  alt={previewItem.name}
+                  className="max-w-full max-h-full object-contain rounded-xl shadow bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* STUDIO MODAL */}
       {editingItem && scanUnlocked && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 overflow-y-auto">
@@ -3650,7 +3738,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3662,7 +3750,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3842,7 +3930,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-                  1. {frontFile ? frontFile.name : 'None'}
+1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -3868,7 +3956,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

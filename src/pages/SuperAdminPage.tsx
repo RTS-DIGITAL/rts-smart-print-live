@@ -115,6 +115,14 @@ interface ShopTenant {
   plan_half_a4_allowed?: boolean;
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
+  plan_direct_print_allowed?: boolean;
+  // AutoPay & Billing Summary Fields
+  autopay_allowed?: boolean;
+  autopay_status?: string | null;
+  cashfree_subscription_id?: string | null;
+  last_paid_at?: string | null;
+  last_paid_amount?: number | null;
+  next_billing_at?: string | null;
   // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
@@ -122,6 +130,16 @@ interface ShopTenant {
   direct_link_until?: string | null;
   max_pages_per_session?: number | null;
   max_copies_per_session?: number | null;
+}
+
+interface SubscriptionBillingEventRow {
+  id: string;
+  shop_id: string | null;
+  cashfree_subscription_id: string | null;
+  event_type: string;
+  amount: number;
+  provider_event_id?: string | null;
+  created_at: string;
 }
 
 interface PlatformPlan {
@@ -242,7 +260,9 @@ function getDefaultPlanEntitlements(planSlug?: string) {
     plan_duplex_allowed: true,
     plan_half_a4_allowed: true,
     plan_self_pg_allowed: isPremiumTier,
-    plan_pin_gate_allowed: true
+    plan_pin_gate_allowed: true,
+    plan_direct_print_allowed: isPremiumTier,
+    autopay_allowed: isPremiumTier
   };
 }
 
@@ -268,9 +288,11 @@ export const SuperAdminPage: React.FC = () => {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [plans, setPlans] = useState<PlatformPlan[]>([]);
   const [allTransactions, setAllTransactions] = useState<ShopTransactionRow[]>([]);
+  const [billingEvents, setBillingEvents] = useState<SubscriptionBillingEventRow[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [schemaWarning, setSchemaWarning] = useState<string | null>(null);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   const [ledgerShopFilter, setLedgerShopFilter] = useState<string>('ALL');
   const [ledgerPeriodFilter, setLedgerPeriodFilter] = useState<'today' | '7days' | '30days'>('30days');
@@ -281,8 +303,9 @@ export const SuperAdminPage: React.FC = () => {
   const [dispatchingAllStatements, setDispatchingAllStatements] = useState<boolean>(false);
   const [sendingSelectedShopEmail, setSendingSelectedShopEmail] = useState<boolean>(false);
 
-  // Free Trial Mode & Central Subscription Gateway States
+  // Free Trial Mode, AutoPay Toggle & Central Subscription Gateway States
   const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
+  const [autopayEnabled, setAutopayEnabled] = useState<boolean>(false);
   const [subGatewayProvider, setSubGatewayProvider] = useState<string>('cashfree');
   const [subGatewayKeyId, setSubGatewayKeyId] = useState<string>('');
   const [subGatewayKeySecret, setSubGatewayKeySecret] = useState<string>('');
@@ -320,6 +343,11 @@ export const SuperAdminPage: React.FC = () => {
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const playChatAlertSound = () => {
     if (!soundEnabledRef.current) return;
@@ -367,18 +395,29 @@ export const SuperAdminPage: React.FC = () => {
   const handleSaveSubscriptionConfig = async () => {
     setSavingSubConfig(true);
     try {
-      const { error: annErr } = await supabase
-        .from('site_announcements')
-        .upsert({
+      const payload: Record<string, any> = {
+        id: 1,
+        free_trial_enabled: freeTrialEnabled,
+        autopay_enabled: autopayEnabled,
+        subscription_gateway_provider: subGatewayProvider,
+        subscription_gateway_key_id: subGatewayKeyId.trim() || null,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error: annErr } = await supabase.from('site_announcements').upsert(payload);
+      if (annErr) {
+        // Fallback if autopay_enabled column hasn't been migrated yet
+        const { error: fallbackErr } = await supabase.from('site_announcements').upsert({
           id: 1,
           free_trial_enabled: freeTrialEnabled,
           subscription_gateway_provider: subGatewayProvider,
           subscription_gateway_key_id: subGatewayKeyId.trim() || null,
           updated_at: new Date().toISOString()
         });
-
-      if (annErr) {
-        throw new Error(`Could not save to site_announcements: ${annErr.message}. Run the SQL migration to add free_trial_enabled, subscription_gateway_provider, and subscription_gateway_key_id.`);
+        if (fallbackErr) {
+          throw new Error(`Could not save to site_announcements: ${fallbackErr.message}. Run the SQL migration to add free_trial_enabled, autopay_enabled, subscription_gateway_provider, and subscription_gateway_key_id.`);
+        }
+        setSchemaWarning(`Saved Free Trial & Gateway, but autopay_enabled column is missing: ${annErr.message}`);
       }
 
       if (subGatewayKeySecret.trim()) {
@@ -397,9 +436,7 @@ export const SuperAdminPage: React.FC = () => {
       }
 
       alert(
-        freeTrialEnabled
-          ? '✅ Free Trial Mode is ON! New shop registrations will use the free flow & manual approval.'
-          : '✅ Paid Subscription Mode is ON! New registrations and expired-shop upgrades will launch the payment gateway and auto-approve on payment.'
+        `✅ Saved! Mode: ${freeTrialEnabled ? 'Free Trial ON' : 'Paid Checkout'} • AutoPay: ${autopayEnabled ? 'ON (RBI e-Mandate)' : 'OFF'}.`
       );
       fetchAllData();
     } catch (err: any) {
@@ -409,13 +446,21 @@ export const SuperAdminPage: React.FC = () => {
     }
   };
 
-  const calculateDaysRemaining = (approvedAt: string | null, totalDays: number): { days: number; isExpired: boolean } => {
-    if (!approvedAt) return { days: totalDays, isExpired: false };
+  const calculateDaysRemaining = (approvedAt: string | null, totalDays: number): { days: number; hours: number; isExpired: boolean } => {
+    if (!approvedAt) return { days: totalDays, hours: 0, isExpired: false };
     const approvalDate = new Date(approvedAt).getTime();
-    const currentDate = new Date().getTime();
-    const elapsedDays = Math.floor((currentDate - approvalDate) / (1000 * 60 * 60 * 24));
-    const remaining = totalDays - elapsedDays;
-    return { days: Math.max(0, remaining), isExpired: remaining <= 0 };
+    const totalMs = Math.max(0, Number(totalDays || 0)) * 24 * 60 * 60 * 1000;
+    const remainingMs = approvalDate + totalMs - nowTick;
+    if (remainingMs <= 0) return { days: 0, hours: 0, isExpired: true };
+    const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((remainingMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    return { days, hours, isExpired: false };
+  };
+
+  const formatCountdownLabel = (approvedAt: string | null, totalDays: number) => {
+    const info = calculateDaysRemaining(approvedAt, totalDays);
+    if (info.isExpired) return 'EXPIRED (0d)';
+    return `${info.days}d ${info.hours}h left`;
   };
 
   const buildApprovalDetailsSummary = (shopName: string, slug: string, pairingCode: string) => {
@@ -497,6 +542,19 @@ export const SuperAdminPage: React.FC = () => {
     if (txData) setAllTransactions(txData as ShopTransactionRow[]);
   };
 
+  const fetchBillingEventsOnly = async () => {
+    try {
+      const { data: evData } = await supabase
+        .from('subscription_billing_events')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (evData) setBillingEvents(evData as SubscriptionBillingEventRow[]);
+    } catch {
+      // Safe fallback if table isn't migrated yet
+    }
+  };
+
   const fetchReviewsOnly = async () => {
     const { data: revRes } = await supabase.from('site_reviews').select('*').order('created_at', { ascending: false });
     if (revRes) setReviewsList(revRes as ReviewRow[]);
@@ -536,12 +594,14 @@ export const SuperAdminPage: React.FC = () => {
         if (announceData.chat_timeout_minutes) setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
         if (announceData.show_reviews_section !== undefined) setShowReviewsPublicly(Boolean(announceData.show_reviews_section));
         if (announceData.free_trial_enabled !== undefined) setFreeTrialEnabled(Boolean(announceData.free_trial_enabled));
+        if (announceData.autopay_enabled !== undefined) setAutopayEnabled(Boolean(announceData.autopay_enabled));
         if (announceData.subscription_gateway_provider) setSubGatewayProvider(String(announceData.subscription_gateway_provider));
         if (announceData.subscription_gateway_key_id) setSubGatewayKeyId(String(announceData.subscription_gateway_key_id));
       }
 
       await fetchChatsOnly();
       await fetchTransactionsOnly();
+      await fetchBillingEventsOnly();
 
       const { data: likesRes } = await supabase.from('site_likes').select('*').eq('id', 1).maybeSingle();
       if (likesRes) setLikesData({ likes: likesRes.likes_count || 150, dislikes: likesRes.dislikes_count || 2 });
@@ -564,6 +624,7 @@ export const SuperAdminPage: React.FC = () => {
       .channel('superadmin-shops-sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shops' }, () => fetchShopsOnly())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shop_transactions' }, () => fetchTransactionsOnly())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscription_billing_events' }, () => fetchBillingEventsOnly())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_reviews' }, () => fetchReviewsOnly())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'support_chats' }, (payload) => {
         const newRecord = payload.new as any;
@@ -1030,6 +1091,13 @@ export const SuperAdminPage: React.FC = () => {
       plan_half_a4_allowed: shop.plan_half_a4_allowed ?? planDefaults.plan_half_a4_allowed,
       plan_self_pg_allowed: shop.plan_self_pg_allowed ?? planDefaults.plan_self_pg_allowed,
       plan_pin_gate_allowed: shop.plan_pin_gate_allowed ?? planDefaults.plan_pin_gate_allowed,
+      plan_direct_print_allowed: shop.plan_direct_print_allowed ?? planDefaults.plan_direct_print_allowed,
+      autopay_allowed: shop.autopay_allowed ?? planDefaults.autopay_allowed,
+      autopay_status: shop.autopay_status ?? 'manual',
+      cashfree_subscription_id: shop.cashfree_subscription_id ?? '',
+      last_paid_at: shop.last_paid_at ?? null,
+      last_paid_amount: Number(shop.last_paid_amount ?? 0),
+      next_billing_at: shop.next_billing_at ?? null,
       qr_only_enabled: shop.qr_only_enabled ?? false,
       scan_session_minutes: shop.scan_session_minutes ?? 10,
       qr_scan_token: shop.qr_scan_token ?? createStandeeToken(),
@@ -1134,6 +1202,9 @@ export const SuperAdminPage: React.FC = () => {
           plan_half_a4_allowed: planDefaults.plan_half_a4_allowed,
           plan_self_pg_allowed: planDefaults.plan_self_pg_allowed,
           plan_pin_gate_allowed: planDefaults.plan_pin_gate_allowed,
+          plan_direct_print_allowed: planDefaults.plan_direct_print_allowed,
+          autopay_allowed: planDefaults.autopay_allowed,
+          autopay_status: 'manual',
           duplex_supported: planDefaults.plan_duplex_allowed
         })
         .eq('id', newShop.id);
@@ -1321,6 +1392,8 @@ export const SuperAdminPage: React.FC = () => {
       const allowDuplex = Boolean(editingShop.plan_duplex_allowed ?? true);
       const allowSelfPg = Boolean(editingShop.plan_self_pg_allowed ?? true);
       const allowPinGate = Boolean(editingShop.plan_pin_gate_allowed ?? true);
+      const allowDirectPrint = Boolean(editingShop.plan_direct_print_allowed ?? false);
+      const allowAutopay = Boolean(editingShop.autopay_allowed ?? false);
       const isSplitApprovedAndActive =
         cleanVendorStatus === 'approved' &&
         Boolean(cleanVendorId) &&
@@ -1370,6 +1443,11 @@ export const SuperAdminPage: React.FC = () => {
         plan_half_a4_allowed: Boolean(editingShop.plan_half_a4_allowed ?? true),
         plan_self_pg_allowed: allowSelfPg,
         plan_pin_gate_allowed: allowPinGate,
+        plan_direct_print_allowed: allowDirectPrint,
+        autopay_allowed: allowAutopay,
+        autopay_status: allowAutopay
+          ? (editingShop.autopay_status || (editingShop.cashfree_subscription_id ? 'active' : 'pending'))
+          : 'manual',
         photo_printer_name: editingShop.photo_printer_name?.trim() || null
       }).eq('id', editingShop.id);
       if (vendorOptErr) setSchemaWarning(`Vendor/plan column warning: ${vendorOptErr.message}`);
@@ -1436,9 +1514,6 @@ export const SuperAdminPage: React.FC = () => {
     }
   };
 
-  // -------------------------------------------------------------------------
-  // CUSTOMER REVIEW & LIKES MODERATION HANDLERS
-  // -------------------------------------------------------------------------
   const handleToggleReviewsVisibility = () => {
     setShowReviewsPublicly((prev) => !prev);
   };
@@ -1537,8 +1612,8 @@ export const SuperAdminPage: React.FC = () => {
     );
   }
 
-  const filteredShops = shops.filter((s) => 
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const filteredShops = shops.filter((s) =>
+    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     s.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (s.pairing_code && s.pairing_code.includes(searchQuery.trim()))
   );
@@ -1584,6 +1659,11 @@ export const SuperAdminPage: React.FC = () => {
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                 PROD
               </span>
+              {autopayEnabled && (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  AutoPay ON
+                </span>
+              )}
               {pendingVendorApprovals > 0 && (
                 <button
                   type="button"
@@ -1659,7 +1739,7 @@ export const SuperAdminPage: React.FC = () => {
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Statements & Split</span>
             </button>
-            
+
             <button
               onClick={() => setActiveTab('reviews')}
               className={`px-4 py-1.5 rounded-xl font-bold transition flex items-center gap-1 ${
@@ -2305,6 +2385,7 @@ export const SuperAdminPage: React.FC = () => {
                       const vendorStatus = shop.split_vendor_status || 'none';
                       const seenMs = shop.agent_last_seen ? new Date(shop.agent_last_seen).getTime() : 0;
                       const agentOnline = seenMs > 0 && Date.now() - seenMs < 90_000;
+                      const isAutoPayActive = Boolean(shop.autopay_allowed) && (shop.autopay_status === 'active' || Boolean(shop.cashfree_subscription_id));
 
                       return (
                         <tr key={shop.id} className={`hover:bg-slate-800/30 ${shop.download_requested || vendorStatus === 'pending' ? 'bg-amber-950/20' : ''}`}>
@@ -2312,6 +2393,16 @@ export const SuperAdminPage: React.FC = () => {
                             <span className="font-extrabold text-white text-sm block">{shop.name}</span>
                             <span className="text-[11px] font-mono text-emerald-400">/shop/{shop.slug}</span>
                             <span className="text-[10px] text-slate-500 block font-mono">ID: {shop.admin_username || shop.slug}</span>
+                            {shop.plan_direct_print_allowed && (
+                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md">
+                                🖨️ Direct Print ON
+                              </span>
+                            )}
+                            {shop.autopay_allowed && (
+                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md">
+                                🔁 AutoPay: {(shop.autopay_status || 'manual').toUpperCase()}
+                              </span>
+                            )}
                             {vendorStatus === 'pending' && (
                               <button
                                 type="button"
@@ -2408,15 +2499,21 @@ export const SuperAdminPage: React.FC = () => {
                           </td>
 
                           <td className="py-3.5 px-4">
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-mono font-black text-xs">
-                              <Hourglass className={`w-3.5 h-3.5 ${isExpired ? 'text-rose-500' : 'text-emerald-400'}`} />
-                              <span className={isExpired ? 'text-rose-400' : days <= 2 ? 'text-amber-400' : 'text-emerald-400'}>
-                                {isExpired ? 'EXPIRED (0 Days)' : `${days} Days Left`}
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-700 font-mono font-black text-xs">
+                              <Hourglass className={`w-3.5 h-3.5 ${isExpired ? 'text-rose-500' : days <= 7 ? 'text-amber-400' : 'text-emerald-400'}`} />
+                              <span className={isExpired ? 'text-rose-400' : days <= 7 ? 'text-amber-400' : 'text-emerald-400'}>
+                                {formatCountdownLabel(shop.approved_at, shop.subscription_days || 7)}
                               </span>
                             </div>
-                            <span className="text-[10px] text-slate-500 block mt-0.5">
-                              Approved: {shop.approved_at ? new Date(shop.approved_at).toLocaleDateString() : 'Pending'}
-                            </span>
+                            {isAutoPayActive && shop.next_billing_at ? (
+                              <span className="text-[10px] text-indigo-300 font-bold block mt-0.5">
+                                AutoPay ON · Next: {new Date(shop.next_billing_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-slate-500 block mt-0.5">
+                                Approved: {shop.approved_at ? new Date(shop.approved_at).toLocaleDateString() : 'Pending'}
+                              </span>
+                            )}
                           </td>
 
                           <td className="py-3.5 px-4">
@@ -2606,7 +2703,7 @@ export const SuperAdminPage: React.FC = () => {
             <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-emerald-950/80 border-2 border-indigo-500/40 rounded-3xl p-6 shadow-xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <CreditCard className="w-5 h-5 text-indigo-400" />
                     <h2 className="text-base font-black text-white">
                       Registration Free-Trial Mode & Direct Subscription Gateway
@@ -2618,23 +2715,44 @@ export const SuperAdminPage: React.FC = () => {
                     }`}>
                       {freeTrialEnabled ? 'FREE TRIAL RUNNING (NO PG)' : 'PAID CHECKOUT ACTIVE'}
                     </span>
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                      autopayEnabled
+                        ? 'bg-sky-400 text-slate-950'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}>
+                      {autopayEnabled ? 'AUTOPAY ON (RBI)' : 'AUTOPAY OFF'}
+                    </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-1">
-                    When <strong>Free Trial ON</strong>, new sign-ups register free without payment gateway and go to manual approval. When <strong>Free Trial OFF</strong>, new sign-ups and expired-shop upgrades pay directly via your gateway and auto-activate!
+                    When <strong>AutoPay OFF</strong>, the site uses your normal Free Trial or one-time payment gateway. When <strong>AutoPay ON</strong>, eligible shops see recurring UPI AutoPay mandate setup with RBI e-mandate disclosures.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setFreeTrialEnabled(!freeTrialEnabled)}
-                  className={`px-4 py-2 rounded-xl font-black text-xs transition shadow ${
-                    freeTrialEnabled
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                  }`}
-                >
-                  {freeTrialEnabled ? '🎁 Free Trial: ON (Switch to Paid)' : '💳 Free Trial: OFF (Paid Mode)'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFreeTrialEnabled(!freeTrialEnabled)}
+                    className={`px-4 py-2 rounded-xl font-black text-xs transition shadow ${
+                      freeTrialEnabled
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    }`}
+                  >
+                    {freeTrialEnabled ? '🎁 Free Trial: ON' : '💳 Free Trial: OFF'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAutopayEnabled(!autopayEnabled)}
+                    className={`px-4 py-2 rounded-xl font-black text-xs transition shadow ${
+                      autopayEnabled
+                        ? 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                    }`}
+                  >
+                    {autopayEnabled ? '🔁 AutoPay: ON (RBI)' : '🔁 AutoPay: OFF'}
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
@@ -2685,7 +2803,7 @@ export const SuperAdminPage: React.FC = () => {
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>{savingSubConfig ? 'Saving Mode...' : 'Save Trial & Gateway Settings'}</span>
+                  <span>{savingSubConfig ? 'Saving Mode...' : 'Save Trial, AutoPay & Gateway Settings'}</span>
                 </button>
               </div>
             </div>
@@ -2891,6 +3009,118 @@ export const SuperAdminPage: React.FC = () => {
 
         {activeTab === 'statements' && (
           <div className="space-y-6">
+            {/* AUTOPAY & SUBSCRIPTION BILLING SUMMARY TABLE */}
+            <div className="bg-slate-900 border-2 border-indigo-500/40 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-sky-400" />
+                    AutoPay &amp; Subscription Billing Summary (All Shops)
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Tracks each shop&apos;s recurring mandate status, last payment date &amp; amount, next billing date, and live reverse countdown.
+                  </p>
+                </div>
+                <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${
+                  autopayEnabled
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                    : 'bg-slate-800 text-slate-400'
+                }`}>
+                  Global AutoPay: {autopayEnabled ? 'ON' : 'OFF'}
+                </span>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-800 rounded-2xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800">
+                    <tr>
+                      <th className="py-3 px-4">Shop &amp; ID</th>
+                      <th className="py-3 px-4">Plan</th>
+                      <th className="py-3 px-4">Paid Start Date</th>
+                      <th className="py-3 px-4">Amount Paid</th>
+                      <th className="py-3 px-4">Next Payment Date</th>
+                      <th className="py-3 px-4">Mandate Status</th>
+                      <th className="py-3 px-4">Subscription ID</th>
+                      <th className="py-3 px-4">Countdown</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                    {shops.map((s) => {
+                      const cd = calculateDaysRemaining(s.approved_at, s.subscription_days || 0);
+                      const statusStr = (s.autopay_status || 'manual').toLowerCase();
+                      return (
+                        <tr key={s.id} className="hover:bg-slate-800/30">
+                          <td className="py-3 px-4">
+                            <span className="font-bold text-white block">{s.name}</span>
+                            <span className="text-[10px] text-slate-500 font-mono">{s.pairing_code}</span>
+                          </td>
+                          <td className="py-3 px-4 font-bold text-slate-200">
+                            {s.selected_plan === 'starter_yearly' ? 'Starter Yearly' : 'Starter Monthly'}
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[11px] text-slate-300">
+                            {s.last_paid_at
+                              ? new Date(s.last_paid_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                              : s.approved_at
+                              ? new Date(s.approved_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                              : '—'}
+                          </td>
+                          <td className="py-3 px-4 font-mono font-black text-emerald-400">
+                            {Number(s.last_paid_amount || 0) > 0 ? `₹${Number(s.last_paid_amount).toFixed(2)}` : '—'}
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[11px] text-sky-300">
+                            {s.next_billing_at
+                              ? new Date(s.next_billing_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                              : '—'}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              statusStr === 'active'
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : statusStr === 'failed'
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                : statusStr === 'paused' || statusStr === 'pending'
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}>
+                              {statusStr}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[10px] text-slate-400">
+                            {s.cashfree_subscription_id || '—'}
+                          </td>
+                          <td className="py-3 px-4 font-mono font-black text-[11px]">
+                            <span className={cd.isExpired ? 'text-rose-400' : cd.days <= 7 ? 'text-amber-400' : 'text-emerald-400'}>
+                              {formatCountdownLabel(s.approved_at, s.subscription_days || 0)}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {billingEvents.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <h3 className="text-xs font-black text-slate-300 uppercase">Recent AutoPay Webhook Events</h3>
+                  <div className="max-h-40 overflow-y-auto border border-slate-800 rounded-xl divide-y divide-slate-800/70 text-[11px]">
+                    {billingEvents.slice(0, 15).map((ev) => (
+                      <div key={ev.id} className="px-3 py-2 flex flex-wrap justify-between items-center gap-2 bg-slate-950/60">
+                        <span className="font-mono text-sky-300 font-bold">{ev.event_type}</span>
+                        <span className="font-mono text-slate-400">{ev.cashfree_subscription_id || '—'}</span>
+                        <span className="font-mono text-emerald-400 font-bold">
+                          {Number(ev.amount || 0) > 0 ? `₹${Number(ev.amount).toFixed(2)}` : '₹0.00'}
+                        </span>
+                        <span className="text-slate-500">
+                          {new Date(ev.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="bg-gradient-to-r from-teal-950/80 via-slate-900 to-indigo-950/80 border-2 border-teal-500/40 rounded-3xl p-6 shadow-xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
@@ -3774,7 +4004,7 @@ export const SuperAdminPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold text-purple-300 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                    Plan & Favor Feature Access (Super Admin Control)
+                    Plan &amp; Favor Feature Access (Super Admin Control)
                   </span>
                   <button
                     type="button"
@@ -3788,7 +4018,9 @@ export const SuperAdminPage: React.FC = () => {
                         plan_duplex_allowed: defs.plan_duplex_allowed,
                         plan_half_a4_allowed: defs.plan_half_a4_allowed,
                         plan_self_pg_allowed: defs.plan_self_pg_allowed,
-                        plan_pin_gate_allowed: defs.plan_pin_gate_allowed
+                        plan_pin_gate_allowed: defs.plan_pin_gate_allowed,
+                        plan_direct_print_allowed: defs.plan_direct_print_allowed,
+                        autopay_allowed: defs.autopay_allowed
                       });
                     }}
                     className="px-2 py-0.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-[9px] font-bold transition"
@@ -3849,7 +4081,7 @@ export const SuperAdminPage: React.FC = () => {
                     }`}
                   >
                     <UploadCloud className="w-3.5 h-3.5" />
-                    <span>Scan & PDF</span>
+                    <span>Scan &amp; PDF</span>
                     <span className="uppercase">{(editingShop.plan_scan_pdf_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
                   </button>
 
@@ -3884,7 +4116,7 @@ export const SuperAdminPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEditingShop({ ...editingShop, plan_pin_gate_allowed: !(editingShop.plan_pin_gate_allowed ?? true) })}
-                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition col-span-2 sm:col-span-3 ${
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
                       (editingShop.plan_pin_gate_allowed ?? true)
                         ? 'bg-teal-600/30 border-teal-400 text-teal-200'
                         : 'bg-slate-950 border-slate-800 text-slate-500'
@@ -3893,6 +4125,34 @@ export const SuperAdminPage: React.FC = () => {
                     <Lock className="w-3.5 h-3.5" />
                     <span>Counter PIN Gate</span>
                     <span className="uppercase">{(editingShop.plan_pin_gate_allowed ?? true) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, plan_direct_print_allowed: !(editingShop.plan_direct_print_allowed ?? false) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_direct_print_allowed ?? false)
+                        ? 'bg-sky-600/30 border-sky-400 text-sky-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Direct Print Kiosk</span>
+                    <span className="uppercase">{(editingShop.plan_direct_print_allowed ?? false) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEditingShop({ ...editingShop, autopay_allowed: !(editingShop.autopay_allowed ?? false) })}
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.autopay_allowed ?? false)
+                        ? 'bg-violet-600/30 border-violet-400 text-violet-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>AutoPay (Recurring)</span>
+                    <span className="uppercase">{(editingShop.autopay_allowed ?? false) ? 'ALLOWED' : 'OFF'}</span>
                   </button>
                 </div>
               </div>
@@ -3977,7 +4237,7 @@ export const SuperAdminPage: React.FC = () => {
                     })}
                     className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-[10px] transition shrink-0"
                   >
-                    Reset to 0 & Unlock
+                    Reset to 0 &amp; Unlock
                   </button>
                 </div>
               </div>
@@ -4032,7 +4292,7 @@ export const SuperAdminPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-extrabold text-indigo-300 flex items-center gap-1.5">
                     <CreditCard className="w-3.5 h-3.5" />
-                    Shop's Self Payment Gateway & Split Bank Info
+                    Shop&apos;s Self Payment Gateway &amp; Split Bank Info
                   </span>
                   <button
                     type="button"
@@ -4134,7 +4394,9 @@ export const SuperAdminPage: React.FC = () => {
                           plan_duplex_allowed: defs.plan_duplex_allowed,
                           plan_half_a4_allowed: defs.plan_half_a4_allowed,
                           plan_self_pg_allowed: defs.plan_self_pg_allowed,
-                          plan_pin_gate_allowed: defs.plan_pin_gate_allowed
+                          plan_pin_gate_allowed: defs.plan_pin_gate_allowed,
+                          plan_direct_print_allowed: defs.plan_direct_print_allowed,
+                          autopay_allowed: defs.autopay_allowed
                         });
                       }}
                       className="w-full bg-slate-950 border border-emerald-800/60 rounded-xl px-3 py-2 text-white outline-none font-bold"
@@ -4166,20 +4428,20 @@ export const SuperAdminPage: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setEditingShop({ 
-                        ...editingShop, 
-                        subscription_days: Math.max(0, (editingShop.subscription_days || 7) - 7) 
+                      onClick={() => setEditingShop({
+                        ...editingShop,
+                        subscription_days: Math.max(0, (editingShop.subscription_days || 7) - 7)
                       })}
                       className="px-2.5 py-1 bg-rose-900/70 hover:bg-rose-800 text-rose-200 border border-rose-700/60 rounded-lg font-bold text-[10px] transition"
                     >
-- Reduce 7 Days
+                      - Reduce 7 Days
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setEditingShop({ 
-                        ...editingShop, 
-                        subscription_days: (editingShop.subscription_days || 7) + 7 
+                      onClick={() => setEditingShop({
+                        ...editingShop,
+                        subscription_days: (editingShop.subscription_days || 7) + 7
                       })}
                       className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[10px] transition"
                     >

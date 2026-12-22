@@ -16,6 +16,7 @@ import {
   RotateCw,
   RotateCcw,
   Sun,
+  Eye,
   Check,
   Lock,
   X,
@@ -252,11 +253,53 @@ async function detectFileKind(file: File): Promise<'pdf' | 'image' | 'heic' | 'i
 
 async function convertHeicIfNeeded(file: File): Promise<File> {
   if ((await detectFileKind(file)) !== 'heic') return file;
+  const jpgName = file.name.replace(/\.[^/.]+$/, '.jpg');
+  try {
+    if (typeof createImageBitmap === 'function') {
+      const bmp = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      canvas.width = bmp.width;
+      canvas.height = bmp.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bmp, 0, 0);
+        const blob: Blob | null = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/jpeg', 0.92));
+        if (blob) return new File([blob], jpgName, { type: 'image/jpeg' });
+      }
+    }
+  } catch {
+    // Fallback to heic2any
+  }
   const heic2any = await loadHeic2AnyAsset();
   if (!heic2any) throw new Error('Could not convert HEIC photo.');
   const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
   const blob = Array.isArray(converted) ? converted[0] : converted;
-  return new File([blob], file.name.replace(/\.[^/.]+$/, '.jpg'), { type: 'image/jpeg' });
+  return new File([blob], jpgName, { type: 'image/jpeg' });
+}
+
+async function compressLargeImage(file: File): Promise<File> {
+  if (file.size <= 1.8 * 1024 * 1024) return file;
+  try {
+    const img = await loadImageElement(file);
+    const maxDim = 2500;
+    const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * ratio);
+    canvas.height = Math.round(img.height * ratio);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob: Blob | null = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/jpeg', 0.92));
+    return blob && blob.size < file.size
+      ? new File([blob], file.name.replace(/\.[^/.]+$/, '.jpg'), { type: 'image/jpeg' })
+      : file;
+  } catch {
+    return file;
+  }
 }
 
 async function rotateImagePhysically(src: File | Blob, deg: number, name: string): Promise<File> {
@@ -280,9 +323,40 @@ async function rotateImagePhysically(src: File | Blob, deg: number, name: string
   return new File([blob], name, { type: 'image/jpeg' });
 }
 
+function buildA4PdfFromJpegPureJs(jpegBytes: Uint8Array, w: number, h: number): Blob {
+  const enc = new TextEncoder();
+  const pageW = 595.28;
+  const pageH = 841.89;
+  const chunks: Uint8Array[] = [];
+  const offsets: number[] = [];
+  let off = 0;
+  const push = (b: Uint8Array) => { chunks.push(b); off += b.length; };
+  const pushStr = (s: string) => push(enc.encode(s));
+  const mark = (n: number) => { offsets[n] = off; };
+
+  pushStr('%PDF-1.4\n');
+  mark(1); pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  mark(2); pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  mark(3); pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im0 4 0 R >> >> /MediaBox [0 0 ${pageW} ${pageH}] /Contents 5 0 R >>\nendobj\n`);
+  mark(4); pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  push(jpegBytes); pushStr('\nendstream\nendobj\n');
+  const cmd = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+  const cmdBytes = enc.encode(cmd);
+  mark(5); pushStr(`5 0 obj\n<< /Length ${cmdBytes.length} >>\nstream\n`);
+  push(cmdBytes); pushStr('\nendstream\nendobj\n');
+  const xref = off;
+  pushStr('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) pushStr(`${String(offsets[i] || 0).padStart(10, '0')} 00000 n \n`);
+  pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
 async function buildPdfFromJpegBlobs(blobs: Blob[]): Promise<Blob> {
   const PDFLib = await loadPdfLibAsset();
-  if (!PDFLib?.PDFDocument) throw new Error('PDF layout engine failed to load.');
+  if (!PDFLib?.PDFDocument) {
+    const firstBytes = new Uint8Array(await blobs[0].arrayBuffer());
+    return buildA4PdfFromJpegPureJs(firstBytes, A4_300DPI_PX.w, A4_300DPI_PX.h);
+  }
   const doc = await PDFLib.PDFDocument.create();
   const pageW = 595.28;
   const pageH = 841.89;
@@ -342,19 +416,14 @@ function applyPixelAdjust(
     const cFactor = contrastPct / 100;
     const intercept = 128 * (1 - cFactor);
     for (let i = 0; i < data.length; i += 4) {
-      let r = data[i] * bFactor * cFactor + intercept;
-      let g = data[i + 1] * bFactor * cFactor + intercept;
-      let b = data[i + 2] * bFactor * cFactor + intercept;
-      r = Math.max(0, Math.min(255, r));
-      g = Math.max(0, Math.min(255, g));
-      b = Math.max(0, Math.min(255, b));
+      let r = Math.max(0, Math.min(255, data[i] * bFactor * cFactor + intercept));
+      let g = Math.max(0, Math.min(255, data[i + 1] * bFactor * cFactor + intercept));
+      let b = Math.max(0, Math.min(255, data[i + 2] * bFactor * cFactor + intercept));
       if (grayscale) {
         const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
         data[i] = data[i + 1] = data[i + 2] = gray;
       } else {
-        data[i] = r;
-        data[i + 1] = g;
-        data[i + 2] = b;
+        data[i] = r; data[i + 1] = g; data[i + 2] = b;
       }
     }
     ctx.putImageData(imgData, 0, 0);
@@ -376,8 +445,9 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
   const [processing, setProcessing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [previewData, setPreviewData] = useState<{ name: string; url: string; kind: 'pdf' | 'image' } | null>(null);
+  const [showAppliedConfirm, setShowAppliedConfirm] = useState(false);
 
-  // Studio / Cropper state (mirrors KioskPage)
   const [editingItem, setEditingItem] = useState<StudioItem | null>(null);
   const [studioLayout, setStudioLayout] = useState<StudioLayoutType>('fit_a4');
   const [orientationMode, setOrientationMode] = useState<OrientationMode>('auto');
@@ -395,6 +465,7 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
   const [applyingStudio, setApplyingStudio] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const studioFrontInputRef = useRef<HTMLInputElement>(null);
   const studioBackInputRef = useRef<HTMLInputElement>(null);
   const cropperImgRef = useRef<HTMLImageElement>(null);
   const cropperRef = useRef<any>(null);
@@ -407,6 +478,20 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
   const allowScan = shop.plan_scan_pdf_allowed !== false && shop.scan_pdf_enabled !== false;
   const allowHalfA4 = shop.plan_half_a4_allowed !== false && shop.half_a4_enabled !== false;
   const allowDuplex = shop.plan_duplex_allowed !== false && (shop.duplex_supported ?? true);
+
+  useEffect(() => {
+    return () => {
+      if (previewData?.url) URL.revokeObjectURL(previewData.url);
+    };
+  }, [previewData]);
+
+  const openPreview = (it: StudioItem) => {
+    if (previewData?.url) URL.revokeObjectURL(previewData.url);
+    const url = URL.createObjectURL(it.file);
+    const kind: 'pdf' | 'image' =
+      it.file.type === 'application/pdf' || it.file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image';
+    setPreviewData({ name: it.name, url, kind });
+  };
 
   const getPdfPageCount = async (file: File): Promise<number> => {
     try {
@@ -421,7 +506,15 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
   const openStudioForItem = (item: StudioItem, preloadedBack?: File | null) => {
     setEditingItem(item);
     setFrontFile(item.originalFile);
-    setBackFile(preloadedBack !== undefined ? preloadedBack : item.backOriginalFile || null);
+    let back = preloadedBack !== undefined ? preloadedBack : item.backOriginalFile || null;
+    if (!back && (item.layoutMode === 'id_card' || item.layoutMode === 'half_a4' || item.layoutMode === 'duplex_a4')) {
+      const candidate = items.find((other) => other.id !== item.id && other.fileKind === 'image' && !other.backOriginalFile);
+      if (candidate) {
+        back = candidate.originalFile;
+        setItems((prev) => prev.filter((x) => x.id !== candidate.id));
+      }
+    }
+    setBackFile(back);
     setCroppedFrontBlob(item.croppedFrontBlob || null);
     setCroppedBackBlob(item.croppedBackBlob || null);
     setStudioLayout(item.layoutMode);
@@ -451,8 +544,9 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
           setErrorMsg(`"${raw.name}" is not a supported PDF/JPG/PNG/HEIC file.`);
           continue;
         }
-        const processed = kind === 'heic' ? await convertHeicIfNeeded(raw) : raw;
+        const converted = kind === 'heic' ? await convertHeicIfNeeded(raw) : raw;
         const fileKind: 'pdf' | 'image' = kind === 'pdf' ? 'pdf' : 'image';
+        const processed = fileKind === 'image' ? await compressLargeImage(converted) : converted;
         const pages = fileKind === 'pdf' ? await getPdfPageCount(processed) : 1;
 
         const row: StudioItem = {
@@ -478,9 +572,21 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
         else addedImages.push(row);
       }
 
-      setItems((prev) => [...prev, ...addedPdfs, ...addedImages]);
-      if (addedImages.length > 0) {
-        openStudioForItem(addedImages[0]);
+      if (addedImages.length >= 2 && allowDuplex) {
+        const paired: StudioItem = {
+          ...addedImages[0],
+          backOriginalFile: addedImages[1].originalFile,
+          hasBackImage: true,
+          isDoubleSided: true,
+          pages: 2,
+          layoutMode: 'duplex_a4'
+        };
+        const extras = addedImages.slice(2);
+        setItems((prev) => [...prev, ...addedPdfs, paired, ...extras]);
+        openStudioForItem(paired, addedImages[1].originalFile);
+      } else {
+        setItems((prev) => [...prev, ...addedPdfs, ...addedImages]);
+        if (addedImages.length > 0) openStudioForItem(addedImages[0]);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to read selected files.');
@@ -492,10 +598,7 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
 
   useEffect(() => {
     if (!editingItem) {
-      if (cropperRef.current) {
-        cropperRef.current.destroy();
-        cropperRef.current = null;
-      }
+      if (cropperRef.current) { cropperRef.current.destroy(); cropperRef.current = null; }
       setCropperUrl(null);
       setIsCropperReady(false);
       return;
@@ -517,10 +620,7 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
       if (!cropperUrl || !cropperImgRef.current) return;
       const ok = await loadCropperAssets();
       if (!ok || !mounted || !cropperImgRef.current) return;
-      if (cropperRef.current) {
-        cropperRef.current.destroy();
-        cropperRef.current = null;
-      }
+      if (cropperRef.current) { cropperRef.current.destroy(); cropperRef.current = null; }
       setIsCropperReady(false);
       const CropperCtor = (window as any).Cropper;
       const spec = !freeCropMode ? slotSpec(studioLayout, Boolean(backFile)) : null;
@@ -530,19 +630,14 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
         viewMode: 1,
         autoCropArea: 0.94,
         responsive: true,
-        ready() {
-          if (mounted) setIsCropperReady(true);
-        }
+        ready() { if (mounted) setIsCropperReady(true); }
       });
     }
     init();
     return () => {
       mounted = false;
       setIsCropperReady(false);
-      if (cropperRef.current) {
-        cropperRef.current.destroy();
-        cropperRef.current = null;
-      }
+      if (cropperRef.current) { cropperRef.current.destroy(); cropperRef.current = null; }
     };
   }, [cropperUrl, freeCropMode, studioLayout, activeCropSide, backFile]);
 
@@ -562,21 +657,27 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
     if (!blob) return;
     if (activeCropSide === 'front') setCroppedFrontBlob(blob);
     else setCroppedBackBlob(blob);
-    setCropToast('✅ Crop saved!');
+    setCropToast(activeCropSide === 'front' ? '✅ Front/Top crop saved!' : '✅ Back/Bottom crop saved!');
     setTimeout(() => setCropToast(null), 1600);
+  };
+
+  const handleSwitchSide = async (target: 'front' | 'back') => {
+    if (target === activeCropSide) return;
+    const blob = await extractCropBlob();
+    if (blob) {
+      if (activeCropSide === 'front') setCroppedFrontBlob(blob);
+      else setCroppedBackBlob(blob);
+    }
+    if (target === 'back' && !backFile) studioBackInputRef.current?.click();
+    setActiveCropSide(target);
   };
 
   const handleRotate = async (deg: number) => {
     const target = activeCropSide === 'front' ? frontFile : backFile;
     if (!target) return;
     const rotated = await rotateImagePhysically(target, deg, target.name);
-    if (activeCropSide === 'front') {
-      setFrontFile(rotated);
-      setCroppedFrontBlob(null);
-    } else {
-      setBackFile(rotated);
-      setCroppedBackBlob(null);
-    }
+    if (activeCropSide === 'front') { setFrontFile(rotated); setCroppedFrontBlob(null); }
+    else { setBackFile(rotated); setCroppedBackBlob(null); }
   };
 
   const drawSlot = (
@@ -665,24 +766,38 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
     if (!editingItem || !frontFile) return;
     setApplyingStudio(true);
     try {
-      const finalFront = (await extractCropBlob()) || croppedFrontBlob || frontFile;
-      const finalBack = backFile ? croppedBackBlob || backFile : null;
+      let finalFront: File | Blob = croppedFrontBlob || frontFile;
+      let finalBack: File | Blob | null = backFile ? croppedBackBlob || backFile : null;
 
-      const hi = document.createElement('canvas');
-      hi.width = A4_300DPI_PX.w;
-      hi.height = A4_300DPI_PX.h;
+      const latestCrop = await extractCropBlob();
+      if (latestCrop) {
+        if (activeCropSide === 'front') {
+          finalFront = latestCrop;
+          setCroppedFrontBlob(latestCrop);
+        } else {
+          finalBack = latestCrop;
+          setCroppedBackBlob(latestCrop);
+        }
+      }
+
+      const isDuplexPair = studioLayout === 'duplex_a4' && Boolean(finalBack);
+      const blobs: Blob[] = [];
+
+      const fHi = document.createElement('canvas');
+      fHi.width = A4_300DPI_PX.w;
+      fHi.height = A4_300DPI_PX.h;
       await composeSheet(
-        hi,
-        studioLayout === 'duplex_a4' ? 'fit_a4' : studioLayout,
+        fHi,
+        isDuplexPair ? 'fit_a4' : studioLayout,
         finalFront,
-        studioLayout === 'duplex_a4' ? null : finalBack,
+        isDuplexPair ? null : finalBack,
         !editingItem.isColor
       );
       const frontJpg: Blob = await new Promise((res, rej) =>
-        hi.toBlob((b) => (b ? res(b) : rej(new Error('Blob failed'))), 'image/jpeg', 0.93)
+        fHi.toBlob((b) => (b ? res(b) : rej(new Error('Front blob failed'))), 'image/jpeg', 0.93)
       );
-      const blobs = [frontJpg];
-      const isDuplexPair = studioLayout === 'duplex_a4' && Boolean(finalBack);
+      blobs.push(frontJpg);
+
       if (isDuplexPair && finalBack) {
         const bHi = document.createElement('canvas');
         bHi.width = A4_300DPI_PX.w;
@@ -693,10 +808,13 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
         );
         blobs.push(backJpg);
       }
+
       const pdfBlob = await buildPdfFromJpegBlobs(blobs);
-      const composedFile = new File([pdfBlob], `${frontFile.name.replace(/\.[^/.]+$/, '')}_${studioLayout}_A4.pdf`, {
-        type: 'application/pdf'
-      });
+      const composedFile = new File(
+        [pdfBlob],
+        `${frontFile.name.replace(/\.[^/.]+$/, '')}_${studioLayout}_A4.pdf`,
+        { type: 'application/pdf' }
+      );
 
       setItems((prev) =>
         prev.map((it) =>
@@ -704,6 +822,7 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
             ? {
                 ...it,
                 file: composedFile,
+                originalFile: frontFile,
                 backOriginalFile: backFile,
                 croppedFrontBlob: finalFront instanceof Blob ? finalFront : null,
                 croppedBackBlob: finalBack instanceof Blob ? finalBack : null,
@@ -716,6 +835,7 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
         )
       );
       setEditingItem(null);
+      setShowAppliedConfirm(true);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to apply layout.');
     } finally {
@@ -739,16 +859,9 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
 
   const totalQuote = items.reduce((s, it) => s + calcItemQuote(it), 0);
 
-  const handleQueueAll = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isDirectAllowed) {
-      onUpgradeRequired();
-      return;
-    }
-    if (items.length === 0) {
-      setErrorMsg('Please add at least one file.');
-      return;
-    }
+  const handleQueueAll = async () => {
+    if (!isDirectAllowed) { onUpgradeRequired(); return; }
+    if (items.length === 0) { setErrorMsg('Please add at least one file.'); return; }
     setSubmitting(true);
     setErrorMsg(null);
     const submittedCount = items.length;
@@ -773,14 +886,15 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
           .upload(storagePath, toUpload, { contentType: toUpload.type || 'application/pdf', upsert: false });
         if (upErr) throw upErr;
 
+        const sheetPages = it.layoutMode === 'duplex_a4' ? 2 : Math.max(1, it.pages);
         const { error: insErr } = await supabase.from('print_orders').insert([
           {
             shop_id: shop.id,
             order_number: orderNumber,
             file_name: `${notePrefix}[${it.layoutMode}] ${it.name}`,
             file_url: storagePath,
-            page_count: it.pages,
-            copies: it.copies,
+            page_count: sheetPages,
+            copies: Math.max(1, it.copies),
             is_color: it.isColor,
             is_double_sided: allowDuplex ? it.isDoubleSided : false,
             paper_size: it.paperSize,
@@ -817,12 +931,18 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
 
   return (
     <div className="space-y-3.5 text-xs">
+      <input ref={fileInputRef} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" onChange={handleFilesPicked} className="hidden" />
       <input
-        ref={fileInputRef}
+        ref={studioFrontInputRef}
         type="file"
-        multiple
-        accept=".pdf,.jpg,.jpeg,.png,.heic,.heif"
-        onChange={handleFilesPicked}
+        accept=".jpg,.jpeg,.png,.heic,.heif"
+        onChange={async (e) => {
+          if (e.target.files?.[0]) {
+            const f = await compressLargeImage(await convertHeicIfNeeded(e.target.files[0]));
+            setFrontFile(f); setCroppedFrontBlob(null); setActiveCropSide('front');
+          }
+          e.target.value = '';
+        }}
         className="hidden"
       />
       <input
@@ -831,59 +951,45 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
         accept=".jpg,.jpeg,.png,.heic,.heif"
         onChange={async (e) => {
           if (e.target.files?.[0]) {
-            const f = await convertHeicIfNeeded(e.target.files[0]);
-            setBackFile(f);
-            setCroppedBackBlob(null);
-            setActiveCropSide('back');
+            const f = await compressLargeImage(await convertHeicIfNeeded(e.target.files[0]));
+            setBackFile(f); setCroppedBackBlob(null); setActiveCropSide('back');
           }
           e.target.value = '';
         }}
         className="hidden"
       />
 
-      {/* Preset Picker (mirrors Kiosk categories) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button type="button" onClick={() => fileInputRef.current?.click()} className="p-2.5 rounded-2xl border border-blue-200 bg-blue-50/60 font-bold text-blue-950 flex flex-col items-center gap-1">
-          <FileText className="w-4 h-4 text-blue-600" />
-          <span>Document / PDF</span>
+          <FileText className="w-4 h-4 text-blue-600" /><span>Document / PDF</span>
         </button>
         {allowId && (
           <button type="button" onClick={() => fileInputRef.current?.click()} className="p-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/60 font-bold text-indigo-950 flex flex-col items-center gap-1">
-            <UserSquare className="w-4 h-4 text-indigo-600" />
-            <span>ID Card 2-in-1</span>
+            <UserSquare className="w-4 h-4 text-indigo-600" /><span>ID Card 2-in-1</span>
           </button>
         )}
         {allowPassport && (
           <button type="button" onClick={() => fileInputRef.current?.click()} className="p-2.5 rounded-2xl border border-pink-200 bg-pink-50/60 font-bold text-pink-950 flex flex-col items-center gap-1">
-            <Camera className="w-4 h-4 text-pink-600" />
-            <span>Passport Photo</span>
+            <Camera className="w-4 h-4 text-pink-600" /><span>Passport Photo</span>
           </button>
         )}
         {allowScan && (
           <button type="button" onClick={() => fileInputRef.current?.click()} className="p-2.5 rounded-2xl border border-amber-200 bg-amber-50/60 font-bold text-amber-950 flex flex-col items-center gap-1">
-            <UploadCloud className="w-4 h-4 text-amber-600" />
-            <span>Scan &amp; Upload</span>
+            <UploadCloud className="w-4 h-4 text-amber-600" /><span>Scan &amp; Upload</span>
           </button>
         )}
       </div>
 
-      <button
-        type="button"
-        disabled={processing}
-        onClick={() => fileInputRef.current?.click()}
-        className="w-full py-4 border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100/70 rounded-2xl text-center font-black text-sky-950"
-      >
+      <button type="button" disabled={processing} onClick={() => fileInputRef.current?.click()} className="w-full py-4 border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100/70 rounded-2xl text-center font-black text-sky-950">
         {processing ? '⏳ Preparing files...' : '👆 Tap to Pick Files from PC (PDF / JPG / PNG / HEIC)'}
       </button>
 
       {errorMsg && (
         <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-1.5 font-bold">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
+          <AlertCircle className="w-4 h-4 shrink-0" /><span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Selected Items List with Per-File Controls + Crop/Layout */}
       {items.length > 0 && (
         <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
           {items.map((it) => (
@@ -896,21 +1002,15 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
+                  <button type="button" onClick={() => openPreview(it)} className="px-2 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg font-bold text-[10px] flex items-center gap-1">
+                    <Eye className="w-3 h-3" /><span>Preview</span>
+                  </button>
                   {it.fileKind === 'image' && (
-                    <button
-                      type="button"
-                      onClick={() => openStudioForItem(it)}
-                      className="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-bold text-[10px] flex items-center gap-1"
-                    >
-                      <Scissors className="w-3 h-3" />
-                      <span>Crop / Layout</span>
+                    <button type="button" onClick={() => openStudioForItem(it)} className="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-bold text-[10px] flex items-center gap-1">
+                      <Scissors className="w-3 h-3" /><span>Crop / Layout</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== it.id))}
-                    className="p-1 text-rose-600 hover:bg-rose-100 rounded-lg"
-                  >
+                  <button type="button" onClick={() => setItems((prev) => prev.filter((x) => x.id !== it.id))} className="p-1 text-rose-600 hover:bg-rose-100 rounded-lg">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -935,39 +1035,21 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-1.5 py-0.5">
-                  <button type="button" onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, copies: Math.max(1, x.copies - 1) } : x)))} className="p-1">
-                    <Minus className="w-3 h-3" />
-                  </button>
+                  <button type="button" onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, copies: Math.max(1, x.copies - 1) } : x)))} className="p-1"><Minus className="w-3 h-3" /></button>
                   <span className="font-mono font-black px-1.5">{it.copies}</span>
-                  <button type="button" onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, copies: x.copies + 1 } : x)))} className="p-1">
-                    <Plus className="w-3 h-3" />
-                  </button>
+                  <button type="button" onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, copies: Math.min(100, x.copies + 1) } : x)))} className="p-1"><Plus className="w-3 h-3" /></button>
                 </div>
 
-                <select
-                  value={it.paperSize}
-                  onChange={(e) => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, paperSize: e.target.value } : x)))}
-                  className="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold"
-                >
-                  <option value="A4">A4</option>
-                  <option value="Letter">Letter</option>
-                  <option value="Legal">Legal</option>
+                <select value={it.paperSize} onChange={(e) => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, paperSize: e.target.value } : x)))} className="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold">
+                  <option value="A4">A4</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
                 </select>
 
-                <button
-                  type="button"
-                  onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, isColor: !x.isColor } : x)))}
-                  className={`px-2.5 py-1 rounded-lg font-bold ${it.isColor ? 'bg-pink-600 text-white' : 'bg-slate-900 text-white'}`}
-                >
+                <button type="button" onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, isColor: !x.isColor } : x)))} className={`px-2.5 py-1 rounded-lg font-bold ${it.isColor ? 'bg-pink-600 text-white' : 'bg-slate-900 text-white'}`}>
                   {it.isColor ? '🌈 Color' : '⬛ B&W'}
                 </button>
 
                 {allowDuplex && (
-                  <button
-                    type="button"
-                    onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, isDoubleSided: !x.isDoubleSided } : x)))}
-                    className={`px-2.5 py-1 rounded-lg font-bold ${it.isDoubleSided ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}`}
-                  >
+                  <button type="button" onClick={() => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, isDoubleSided: !x.isDoubleSided } : x)))} className={`px-2.5 py-1 rounded-lg font-bold ${it.isDoubleSided ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
                     {it.isDoubleSided ? '🔄 2-Sided' : '📄 1-Sided'}
                   </button>
                 )}
@@ -979,56 +1061,52 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
         </div>
       )}
 
-      {/* Counter Token + Printer Selector */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <input
-          type="text"
-          placeholder="Customer / Token Note (e.g. Walk-in — Raju)"
-          value={tokenNote}
-          onChange={(e) => setTokenNote(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-300"
-        />
+        <input type="text" placeholder="Customer / Token Note (e.g. Walk-in — Raju)" value={tokenNote} onChange={(e) => setTokenNote(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300" />
         <select value={printerOverride} onChange={(e) => setPrinterOverride(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
           <option value={shop.target_printer_name || 'Microsoft Print to PDF'}>{shop.target_printer_name || 'Primary Printer'}</option>
           {shop.photo_printer_name && <option value={shop.photo_printer_name}>{shop.photo_printer_name}</option>}
         </select>
       </div>
 
-      {/* Quote Bar */}
       <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-slate-900 text-white">
         <span className="text-[11px] text-slate-300 flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Counter Quote (Not added to PG revenue):</span>
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /><span>Counter Quote (Not added to PG revenue):</span>
         </span>
         <span className="font-mono font-black text-emerald-400 text-sm">₹{totalQuote.toFixed(2)}</span>
       </div>
 
-      {/* Footer Actions */}
       <div className="flex gap-2 pt-1">
         <button type="button" onClick={onClose} className="w-1/3 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600 flex items-center justify-center gap-1">
-          <X className="w-3.5 h-3.5" />
-          <span>Cancel</span>
+          <X className="w-3.5 h-3.5" /><span>Cancel</span>
         </button>
-        <button
-          type="button"
-          disabled={submitting || items.length === 0}
-          onClick={handleQueueAll}
-          className="w-2/3 py-2.5 bg-sky-600 hover:bg-sky-500 disabled:bg-slate-300 text-white font-black rounded-xl shadow flex items-center justify-center gap-1.5"
-        >
-          <Printer className="w-4 h-4" />
-          <span>{submitting ? '⏳ Queueing...' : 'Send to RTS Print Agent'}</span>
+        <button type="button" disabled={submitting || items.length === 0} onClick={handleQueueAll} className="w-2/3 py-2.5 bg-sky-600 hover:bg-sky-500 disabled:bg-slate-300 text-white font-black rounded-xl shadow flex items-center justify-center gap-1.5">
+          <Printer className="w-4 h-4" /><span>{submitting ? '⏳ Queueing...' : 'Send to RTS Print Agent'}</span>
         </button>
       </div>
 
-      {/* Nested Crop / Layout Studio Modal (mirrors KioskPage) */}
+      {previewData && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-3 z-50">
+          <div className="bg-white rounded-3xl max-w-2xl w-full h-[80vh] flex flex-col overflow-hidden text-slate-800">
+            <div className="px-4 py-3 border-b flex items-center justify-between">
+              <span className="font-black text-sm truncate">{previewData.name}</span>
+              <button type="button" onClick={() => setPreviewData(null)} className="px-3 py-1 bg-slate-100 rounded-xl font-bold">Close</button>
+            </div>
+            <div className="flex-1 bg-slate-100 p-2 overflow-auto flex items-center justify-center">
+              {previewData.kind === 'pdf'
+                ? <iframe src={previewData.url} title={previewData.name} className="w-full h-full bg-white rounded-xl" />
+                : <img src={previewData.url} alt={previewData.name} className="max-h-full max-w-full object-contain rounded-xl" />}
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingItem && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-3 z-50 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full p-4 space-y-3 max-h-[94vh] overflow-y-auto text-slate-800">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h4 className="font-black text-sm">✂️ Crop &amp; Layout — {editingItem.name}</h4>
-              <button type="button" onClick={() => setEditingItem(null)} className="p-1.5 rounded-xl bg-slate-100">
-                <X className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={() => setEditingItem(null)} className="p-1.5 rounded-xl bg-slate-100"><X className="w-4 h-4" /></button>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 text-[10px]">
@@ -1047,9 +1125,9 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
             <div className="bg-slate-900 text-white p-3 rounded-2xl space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => setActiveCropSide('front')} className={`px-2.5 py-1 rounded-lg font-bold ${activeCropSide === 'front' ? 'bg-indigo-600' : 'bg-slate-800'}`}>1. Front</button>
+                  <button type="button" onClick={() => handleSwitchSide('front')} className={`px-2.5 py-1 rounded-lg font-bold ${activeCropSide === 'front' ? 'bg-indigo-600' : 'bg-slate-800'}`}>1. Front {croppedFrontBlob ? '✓' : ''}</button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
-                    <button type="button" onClick={() => { if (!backFile) studioBackInputRef.current?.click(); setActiveCropSide('back'); }} className={`px-2.5 py-1 rounded-lg font-bold ${activeCropSide === 'back' ? 'bg-emerald-600' : 'bg-slate-800'}`}>
+                    <button type="button" onClick={() => handleSwitchSide('back')} className={`px-2.5 py-1 rounded-lg font-bold ${activeCropSide === 'back' ? 'bg-emerald-600' : 'bg-slate-800'}`}>
                       2. {backFile ? 'Back ✓' : '+ Add 2nd'}
                     </button>
                   )}
@@ -1078,6 +1156,29 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
               {cropToast && <p className="text-center text-emerald-400 font-bold">{cropToast}</p>}
             </div>
 
+            <div className="bg-slate-50 p-2.5 rounded-2xl border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold truncate">1. {frontFile?.name || 'None'}</span>
+                <div className="flex gap-1 shrink-0">
+                  <button type="button" onClick={() => studioFrontInputRef.current?.click()} className="px-2 py-1 bg-indigo-600 text-white rounded-lg text-[10px] font-bold">Change</button>
+                  {frontFile && (
+                    <button type="button" onClick={() => { if (backFile) { setFrontFile(backFile); setCroppedFrontBlob(croppedBackBlob); setBackFile(null); setCroppedBackBlob(null); setActiveCropSide('front'); } else { setFrontFile(null); setCroppedFrontBlob(null); } }} className="px-2 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-bold">Remove</button>
+                  )}
+                </div>
+              </div>
+              {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200">
+                  <span className="font-bold truncate">2. {backFile?.name || 'Optional 2nd Photo'}</span>
+                  <div className="flex gap-1 shrink-0">
+                    <button type="button" onClick={() => studioBackInputRef.current?.click()} className="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold">{backFile ? 'Change 2nd' : 'Add 2nd'}</button>
+                    {backFile && (
+                      <button type="button" onClick={() => { setBackFile(null); setCroppedBackBlob(null); setActiveCropSide('front'); }} className="px-2 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-bold">Remove</button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="bg-slate-100 p-2.5 rounded-2xl flex items-center justify-center gap-3">
               <canvas ref={previewCanvasRef} className="w-24 aspect-[210/297] bg-white border rounded shadow-sm" />
               {studioLayout === 'duplex_a4' && backFile && (
@@ -1085,30 +1186,46 @@ export const PrintStudioEngine: React.FC<PrintStudioEngineProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
-              <Sun className="w-4 h-4 text-amber-500" />
-              <span className="text-slate-600">Brightness</span>
-              <input type="range" min={80} max={140} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="flex-1" />
-              <span className="font-mono w-9">{brightness}%</span>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <Sun className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="text-[10px]">Bright</span>
+                <input type="range" min={80} max={140} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="flex-1" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px]">Contrast</span>
+                <input type="range" min={80} max={140} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="flex-1" />
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-slate-600">Orientation:</span>
               <div className="flex gap-1">
                 {(['auto', 'portrait', 'landscape'] as OrientationMode[]).map((m) => (
-                  <button key={m} type="button" onClick={() => setOrientationMode(m)} className={`px-2.5 py-1 rounded-lg font-bold uppercase ${orientationMode === m ? 'bg-slate-900 text-white' : 'bg-slate-100'}`}>
-                    {m}
-                  </button>
+                  <button key={m} type="button" onClick={() => setOrientationMode(m)} className={`px-2.5 py-1 rounded-lg font-bold uppercase ${orientationMode === m ? 'bg-slate-900 text-white' : 'bg-slate-100'}`}>{m}</button>
                 ))}
               </div>
             </div>
 
             <div className="flex gap-2 pt-1">
-              <button type="button" onClick={() => setEditingItem(null)} className="w-1/3 py-2.5 rounded-xl border border-slate-200 font-bold">Back</button>
-              <button type="button" disabled={applyingStudio} onClick={handleApplyStudio} className="w-2/3 py-2.5 bg-emerald-600 text-white font-black rounded-xl">
+              <button type="button" onClick={() => { setItems((prev) => prev.filter((x) => x.id !== editingItem.id)); setEditingItem(null); }} className="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">Discard</button>
+              <button type="button" onClick={() => setEditingItem(null)} className="px-3 py-2.5 rounded-xl border border-slate-200 font-bold">Back</button>
+              <button type="button" disabled={applyingStudio || !frontFile} onClick={handleApplyStudio} className="flex-1 py-2.5 bg-emerald-600 text-white font-black rounded-xl">
                 {applyingStudio ? '⏳ Applying...' : '✅ Done • Apply to 1 A4 Sheet →'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showAppliedConfirm && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl max-w-xs w-full p-5 text-center space-y-3 text-slate-800">
+            <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
+            <p className="font-black text-sm">✅ Ready on 1 A4 Sheet!</p>
+            <button type="button" onClick={() => setShowAppliedConfirm(false)} className="w-full py-2.5 bg-emerald-600 text-white font-black rounded-xl text-xs">
+              Continue to Print Queue →
+            </button>
           </div>
         </div>
       )}

@@ -106,6 +106,9 @@ interface ShopConfig {
   plan_half_a4_allowed?: boolean;
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
+  plan_direct_print_allowed?: boolean;
+  autopay_allowed?: boolean;
+  autopay_status?: string | null;
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
   qr_scan_token?: string | null;
@@ -169,7 +172,7 @@ const KIOSK_TEXTS = {
     unlockBtn: '🔓 Unlock Print Station',
     incorrectPin: '❌ Incorrect PIN. Please check the counter standee.',
     scanRequiredTitle: '📷 Please scan the QR code at the counter to upload your file.',
-    scanRequiredDesc: 'Direct link access is disabled for shop security. Point your phone camera at the counter QR standee.',
+    scanRequiredDesc: 'Direct link access is disabled for shop security. Point your phone camera at the printed counter QR standee.',
     scanExpiredTitle: '⏰ Your session has ended for security. Please scan the counter QR code again.',
     scanExpiredDesc: 'Scan sessions close automatically after the counter timeout to prevent unauthorized uploads.',
     scanUsedTitle: '✅ This session already has an order. Scan the counter QR code to start a new one.',
@@ -221,7 +224,7 @@ const KIOSK_TEXTS = {
     unlockBtn: '🔓 പ്രിന്റ് സ്റ്റേഷൻ തുറക്കുക',
     incorrectPin: '❌ തെറ്റായ PIN. ദയവായി കൗണ്ടറിൽ പരിശോധിക്കുക.',
     scanRequiredTitle: '📷 ഫയൽ അപ്‌ലോഡ് ചെയ്യാൻ കൗണ്ടറിലെ QR കോഡ് സ്കാൻ ചെയ്യുക.',
-    scanRequiredDesc: 'സുരക്ഷാ കാരണങ്ങളാൽ നേരിട്ടുള്ള ലിങ്ക് വഴി അപ്‌ലോഡ് ചെയ്യുന്നത് തടഞ്ഞിരിക്കുന്നു. കൗണ്ടറിലെ QR സ്കാൻ ചെയ്യുക.',
+    scanRequiredDesc: 'സുരക്ഷാ കാരണങ്ങളാൽ നേരിട്ടുള്ള ലിങ്ക് വഴി അപ്‌ലോഡ് ചെയ്യുന്നത് തടഞ്ഞിരിക്കുന്നു. കൗണ്ടറിലെ പ്രിന്റ് ചെയ്ത QR സ്കാൻ ചെയ്യുക.',
     scanExpiredTitle: '⏰ സുരക്ഷാ കാരണങ്ങളാൽ സെഷൻ അവസാനിച്ചു. ദയവായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
     scanExpiredDesc: 'അനാവശ്യ അപ്‌ലോഡുകൾ തടയാൻ നിശ്ചിത സമയത്തിന് ശേഷം സെഷൻ തനിയെ ലോക്ക് ആകുന്നതാണ്.',
     scanUsedTitle: '✅ ഈ സെഷനിൽ ഒരു ഓർഡർ പൂർത്തിയായി. പുതിയ ഓർഡറിനായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
@@ -392,7 +395,7 @@ function loadHeic2AnyAsset(): Promise<any> {
     }
     const script = document.createElement('script');
     script.src = HEIC2ANY_JS_URL;
-    script.onload = () => resolve((window as any).heic2any);
+    script.onload = () => resolve((window as any).heic2any));
     script.onerror = () => resolve(null);
     document.body.appendChild(script);
   });
@@ -825,6 +828,7 @@ export default function KioskPage() {
   const [scanLockReason, setScanLockReason] = useState<ScanLockReason>('missing');
   const [activeSessionToken, setActiveSessionToken] = useState<string | null>(null);
   const [sessionSecondsLeft, setSessionSecondsLeft] = useState<number | null>(null);
+  const [copiedLinkFallback, setCopiedLinkFallback] = useState(false);
 
   const [selectedServiceCategory, setSelectedServiceCategory] = useState<ServiceCategory>(null);
   const [items, setItems] = useState<UploadedItem[]>([]);
@@ -919,47 +923,60 @@ export default function KioskPage() {
     loadPdfLibAsset();
   }, []);
 
-  useEffect(() => {
-    async function init() {
-      setLoadingShop(true);
-      try {
-        const { data: shopData } = await supabase.from('shops').select('*').eq('slug', activeSlug).single();
+  const loadShopAndPricing = async (silent = false) => {
+    if (!silent) setLoadingShop(true);
+    try {
+      const { data: shopData } = await supabase.from('shops').select('*').eq('slug', activeSlug).single();
 
-        if (shopData) {
-          if (
-            !shopData.qr_only_enabled &&
-            shopData.direct_link_until &&
-            new Date(shopData.direct_link_until).getTime() <= Date.now()
-          ) {
-            shopData.qr_only_enabled = true;
-            shopData.direct_link_until = null;
-            try {
-              await supabase
-                .from('shops')
-                .update({ qr_only_enabled: true, direct_link_until: null })
-                .eq('id', shopData.id);
-            } catch {
-              // Ignore if optional column not migrated yet
-            }
+      if (shopData) {
+        if (
+          !shopData.qr_only_enabled &&
+          shopData.direct_link_until &&
+          new Date(shopData.direct_link_until).getTime() <= Date.now()
+        ) {
+          shopData.qr_only_enabled = true;
+          shopData.direct_link_until = null;
+          try {
+            await supabase
+              .from('shops')
+              .update({ qr_only_enabled: true, direct_link_until: null })
+              .eq('id', shopData.id);
+          } catch {
+            // Ignore if optional column not migrated yet
           }
-
-          setShop(shopData);
-          const effectivePinGate =
-            shopData.plan_pin_gate_allowed !== false && Boolean(shopData.is_pin_protected);
-          if (!effectivePinGate) {
-            setIsUnlocked(true);
-          }
-
-          const { data: pricingData } = await supabase.from('pricing_rules').select('*').eq('shop_id', shopData.id);
-          if (pricingData) setPricingRules(pricingData);
         }
-      } catch (err) {
-        console.error('Failed to load shop kiosk:', err);
-      } finally {
-        setLoadingShop(false);
+
+        setShop(shopData);
+        const effectivePinGate =
+          shopData.plan_pin_gate_allowed !== false && Boolean(shopData.is_pin_protected);
+        if (!effectivePinGate) {
+          setIsUnlocked(true);
+        }
+
+        const { data: pricingData } = await supabase.from('pricing_rules').select('*').eq('shop_id', shopData.id);
+        if (pricingData) setPricingRules(pricingData);
       }
+    } catch (err) {
+      console.error('Failed to load shop kiosk:', err);
+    } finally {
+      if (!silent) setLoadingShop(false);
     }
-    init();
+  };
+
+  useEffect(() => {
+    loadShopAndPricing(false);
+
+    const handleWakeUp = () => {
+      if (document.visibilityState === 'visible') {
+        loadShopAndPricing(true);
+      }
+    };
+    window.addEventListener('focus', handleWakeUp);
+    document.addEventListener('visibilitychange', handleWakeUp);
+    return () => {
+      window.removeEventListener('focus', handleWakeUp);
+      document.removeEventListener('visibilitychange', handleWakeUp);
+    };
   }, [activeSlug]);
 
   useEffect(() => {
@@ -1371,6 +1388,7 @@ export default function KioskPage() {
     shop?.qr_only_enabled,
     navigate
   ]);
+  // ======================== END OF PART 1 OF 2 ========================
   // ======================== KioskPage.tsx — PART 2 OF 2 ========================
   const handleVerifyPin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2896,6 +2914,8 @@ export default function KioskPage() {
       ? `${Math.floor(sessionSecondsLeft / 60)}:${String(sessionSecondsLeft % 60).padStart(2, '0')}`
       : null;
 
+  const kioskShareUrl = `${window.location.origin}/shop/${shop.slug}`;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50/70 via-sky-50/60 to-indigo-50/70 text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
       <div>
@@ -3015,6 +3035,24 @@ export default function KioskPage() {
                     ? t.scanRevokedDesc
                     : t.scanRequiredDesc}
                 </p>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 max-w-xs mx-auto space-y-2">
+                <p className="text-[11px] text-slate-500">
+                  Camera not scanning screen glare? Copy the shop kiosk link to share with counter staff:
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(kioskShareUrl);
+                    setCopiedLinkFallback(true);
+                    setTimeout(() => setCopiedLinkFallback(false), 2000);
+                  }}
+                  className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
+                >
+                  {copiedLinkFallback ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedLinkFallback ? 'Kiosk Link Copied!' : 'Copy Kiosk Link'}</span>
+                </button>
               </div>
             </div>
           ) : (
@@ -3250,27 +3288,27 @@ export default function KioskPage() {
                                       </strong>
                                       {item.layoutMode === 'duplex_a4' && (
                                         <span className="ml-1.5 text-teal-700 font-bold">
-- 🔄 Front + Back A4 (2-Sided)
+                                          · 🔄 Front + Back A4 (2-Sided)
                                         </span>
                                       )}
                                       {item.layoutMode === 'id_card' && (
                                         <span className="ml-1.5 text-indigo-600 font-bold">
-- 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
+                                          · 🪪 ID Card {item.hasBackImage ? '(Front+Back)' : '(1-Side)'}
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_4' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- 📸 Passport 4 Pics
+                                          · 📸 Passport 4 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'passport_8' && (
                                         <span className="ml-1.5 text-pink-600 font-bold">
-- 📸 Passport 8 Pics
+                                          · 📸 Passport 8 Pics
                                         </span>
                                       )}
                                       {item.layoutMode === 'half_a4' && !isPdf && (
                                         <span className="ml-1.5 text-blue-600 font-bold">
-- 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
+                                          · 🖼️ 2 Photos on 1 A4 {item.hasBackImage ? '(Top+Bottom)' : ''}
                                         </span>
                                       )}
                                     </p>
@@ -3390,7 +3428,7 @@ export default function KioskPage() {
                                       !item.isColor ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
-                                    ⬛ B&W
+                                    ⬛ B&amp;W
                                   </button>
                                   <button
                                     type="button"
@@ -3660,7 +3698,7 @@ export default function KioskPage() {
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="font-extrabold block text-[11px]">🔄 Front & Back A4</span>
+                  <span className="font-extrabold block text-[11px]">🔄 Front &amp; Back A4</span>
                   <span className="text-[10px] opacity-85 block">2-Sided Duplex Print</span>
                 </button>
               )}
@@ -3676,7 +3714,7 @@ export default function KioskPage() {
                   }`}
                 >
                   <span className="font-extrabold block text-[11px]">🖼️ 2 Photos on 1 A4</span>
-                  <span className="text-[10px] opacity-85 block">190×133mm Top & Bottom</span>
+                  <span className="text-[10px] opacity-85 block">190×133mm Top &amp; Bottom</span>
                 </button>
               )}
 
@@ -3738,7 +3776,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3750,7 +3788,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -3930,7 +3968,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-1. {frontFile ? frontFile.name : 'None'}
+                  1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -3956,7 +3994,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

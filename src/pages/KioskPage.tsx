@@ -803,6 +803,103 @@ function loadImageElement(file: File | Blob): Promise<HTMLImageElement> {
   });
 }
 
+function PdfPreviewCanvas({ fileUrl }: { fileUrl: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [rendering, setRendering] = useState(true);
+  const [renderError, setRenderError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPages() {
+      setRendering(true);
+      setRenderError(null);
+      try {
+        const res = await fetch(fileUrl);
+        const arrayBuffer = await res.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const container = containerRef.current;
+        if (!container || cancelled) return;
+        container.innerHTML = '';
+
+        const maxPagesToPreview = Math.min(pdf.numPages, 15);
+        for (let pageNum = 1; pageNum <= maxPagesToPreview; pageNum++) {
+          if (cancelled) break;
+          const page = await pdf.getPage(pageNum);
+          const unscaledViewport = page.getViewport({ scale: 1 });
+          const targetWidth = Math.min(window.innerWidth - 48, 680);
+          const scale = targetWidth / unscaledViewport.width;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const viewport = page.getViewport({ scale: scale * dpr });
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'w-full flex flex-col items-center gap-1';
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
+          canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
+          canvas.className = 'bg-white rounded-xl shadow border border-slate-200 max-w-full';
+
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            await page.render({ canvasContext: ctx, viewport }).promise;
+          }
+
+          const label = document.createElement('span');
+          label.className = 'text-[10px] font-bold text-slate-500';
+          label.textContent = `Page ${pageNum} of ${pdf.numPages}`;
+
+          wrapper.appendChild(canvas);
+          wrapper.appendChild(label);
+          container.appendChild(wrapper);
+        }
+
+        if (pdf.numPages > maxPagesToPreview && !cancelled) {
+          const note = document.createElement('p');
+          note.className = 'text-[11px] font-bold text-slate-600 text-center py-2';
+          note.textContent = `Showing first ${maxPagesToPreview} of ${pdf.numPages} pages in preview.`;
+          container.appendChild(note);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setRenderError(err?.message || 'Could not render PDF preview.');
+        }
+      } finally {
+        if (!cancelled) setRendering(false);
+      }
+    }
+    renderPages();
+    return () => {
+      cancelled = true;
+    };
+  }, [fileUrl]);
+
+  return (
+    <div className="w-full flex flex-col items-center gap-3 p-2">
+      {rendering && (
+        <div className="py-10 text-xs font-extrabold text-emerald-700 animate-pulse">
+          Rendering preview...
+        </div>
+      )}
+      {renderError && (
+        <div className="py-6 px-4 text-center space-y-2">
+          <p className="text-xs font-bold text-rose-600">{renderError}</p>
+          <a
+            href={fileUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold"
+          >
+            Open PDF in New Tab
+          </a>
+        </div>
+      )}
+      <div ref={containerRef} className="w-full flex flex-col items-center gap-3" />
+    </div>
+  );
+}
+
 export default function KioskPage() {
   const { shopSlug } = useParams<{ shopSlug: string }>();
   const activeSlug = shopSlug || DEFAULT_SHOP_SLUG;

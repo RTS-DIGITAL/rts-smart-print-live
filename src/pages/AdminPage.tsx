@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
+import { PrintStudioEngine } from '@/components/PrintStudioEngine';
 import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
 import {
   Printer,
@@ -3473,17 +3474,23 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitDirectPrintJob} className="space-y-3 text-xs">
-              <input
-                ref={directPrintInputRef}
-                type="file"
-                multiple
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => {
-                  if (e.target.files) {
-                    setDirectPrintFiles(Array.from(e.target.files));
-                  }
-                }}
+            <PrintStudioEngine
+              mode="counter_direct"
+              shop={shop}
+              pricingRules={pricing}
+              onClose={() => setDirectPrintOpen(false)}
+              onUpgradeRequired={() => {
+                setDirectPrintOpen(false);
+                setShowUpgradeModal(true);
+              }}
+              onJobQueued={async (orderNumber, count) => {
+                await loadShopData();
+                alert(`✅ Sent ${count} file(s) to Live Print Queue (${orderNumber})!`);
+              }}
+            />
+          </div>
+        </div>
+      )}
                 className="hidden"
               />
 

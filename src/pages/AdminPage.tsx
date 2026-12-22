@@ -3496,23 +3496,6 @@ export default function AdminPage() {
         </div>
       )}
 
-              <button
-                type="button"
-                onClick={() => directPrintInputRef.current?.click()}
-                className="w-full py-5 border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100/70 rounded-2xl text-center space-y-1 transition"
-              >
-                <p className="font-black text-sky-900 text-sm">
-                  {directPrintFiles.length > 0
-                    ? `${directPrintFiles.length} file(s) selected`
-                    : 'Click to Browse Computer Files (PDF / JPG / PNG)'}
-                </p>
-                {directPrintFiles.length > 0 && (
-                  <p className="text-[11px] text-slate-600 truncate px-4">
-                    {directPrintFiles.map((f) => f.name).join(', ')}
-                  </p>
-                )}
-              </button>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Customer / Token Note</label>

@@ -3622,19 +3622,17 @@ export default function KioskPage() {
                 Close
               </button>
             </div>
-            <div className="flex-1 bg-slate-100 overflow-auto flex items-center justify-center p-2">
+            <div className="flex-1 bg-slate-100 overflow-auto p-2">
               {previewItem.kind === 'pdf' ? (
-                <iframe
-                  src={previewItem.url}
-                  title={previewItem.name}
-                  className="w-full h-full rounded-xl bg-white border border-slate-200"
-                />
+                <PdfPreviewCanvas fileUrl={previewItem.url} />
               ) : (
-                <img
-                  src={previewItem.url}
-                  alt={previewItem.name}
-                  className="max-w-full max-h-full object-contain rounded-xl shadow bg-white"
-                />
+                <div className="w-full h-full flex items-center justify-center">
+                  <img
+                    src={previewItem.url}
+                    alt={previewItem.name}
+                    className="max-w-full max-h-full object-contain rounded-xl shadow bg-white"
+                  />
+                </div>
               )}
             </div>
           </div>

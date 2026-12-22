@@ -115,6 +115,13 @@ interface ShopData {
   plan_half_a4_allowed?: boolean;
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
+  plan_direct_print_allowed?: boolean;
+  autopay_allowed?: boolean;
+  autopay_status?: string | null;
+  cashfree_subscription_id?: string | null;
+  last_paid_at?: string | null;
+  last_paid_amount?: number | null;
+  next_billing_at?: string | null;
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
   qr_scan_token?: string | null;
@@ -365,6 +372,23 @@ export default function AdminPage() {
   const [downloading, setDownloading] = useState(false);
   const [requestingUnlock, setRequestingUnlock] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [isReconnecting, setIsReconnecting] = useState(false);
+
+  // Global AutoPay toggle from site_announcements
+  const [autopayEnabled, setAutopayEnabled] = useState<boolean>(false);
+  const [useAutopayInUpgrade, setUseAutopayInUpgrade] = useState<boolean>(false);
+  const [rbiMandateAccepted, setRbiMandateAccepted] = useState<boolean>(false);
+
+  // Direct Print Kiosk (Premium staff-only PC upload)
+  const [directPrintOpen, setDirectPrintOpen] = useState<boolean>(false);
+  const [directPrintFiles, setDirectPrintFiles] = useState<File[]>([]);
+  const [directPrintLabel, setDirectPrintLabel] = useState<string>('');
+  const [directPrintCopies, setDirectPrintCopies] = useState<number>(1);
+  const [directPrintColor, setDirectPrintColor] = useState<boolean>(false);
+  const [directPrintDuplex, setDirectPrintDuplex] = useState<boolean>(false);
+  const [directPrintPaper, setDirectPrintPaper] = useState<string>('A4');
+  const [submittingDirectPrint, setSubmittingDirectPrint] = useState<boolean>(false);
+  const directPrintInputRef = useRef<HTMLInputElement>(null);
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlans, setUpgradePlans] = useState<UpgradePlanOption[]>([
@@ -815,12 +839,17 @@ export default function AdminPage() {
 
       const { data: announceData } = await supabase
         .from('site_announcements')
-        .select('chat_timeout_minutes')
+        .select('*')
         .eq('id', 1)
         .maybeSingle();
 
-      if (announceData?.chat_timeout_minutes) {
-        setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
+      if (announceData) {
+        if (announceData.chat_timeout_minutes) {
+          setChatTimeoutMinutes(Number(announceData.chat_timeout_minutes));
+        }
+        const globalAp = Boolean(announceData.autopay_enabled);
+        setAutopayEnabled(globalAp);
+        setUseAutopayInUpgrade(globalAp && shopRes.autopay_allowed !== false);
       }
     } catch (err) {
       console.error('Failed to load shop admin:', err);
@@ -831,6 +860,19 @@ export default function AdminPage() {
 
   useEffect(() => {
     loadShopData();
+
+    const handleTabWake = () => {
+      if (document.visibilityState === 'visible') {
+        setIsReconnecting(true);
+        loadShopData().finally(() => setIsReconnecting(false));
+      }
+    };
+    window.addEventListener('focus', handleTabWake);
+    document.addEventListener('visibilitychange', handleTabWake);
+    return () => {
+      window.removeEventListener('focus', handleTabWake);
+      document.removeEventListener('visibilitychange', handleTabWake);
+    };
   }, [activeSlug]);
 
   useEffect(() => {
@@ -856,7 +898,9 @@ export default function AdminPage() {
           }
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        setIsReconnecting(status === 'CHANNEL_ERROR' || status === 'TIMED_OUT');
+      });
 
     return () => {
       supabase.removeChannel(channel);
@@ -947,6 +991,66 @@ export default function AdminPage() {
   useEffect(() => {
     shopChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [shopChatMessages, supportOpen, supportTab]);
+
+  const handleSubmitDirectPrintJob = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shop) return;
+    if (shop.plan_direct_print_allowed === false) {
+      alert('Direct Print Kiosk is a Premium plan feature. Please upgrade your subscription to unlock it.');
+      setShowUpgradeModal(true);
+      return;
+    }
+    if (directPrintFiles.length === 0) {
+      alert('Please pick at least one PDF or image file from your computer.');
+      return;
+    }
+
+    setSubmittingDirectPrint(true);
+    try {
+      const orderNumber = `DIR-${Math.floor(100000 + Math.random() * 900000)}`;
+      const tagPrefix = directPrintLabel.trim() ? `[${directPrintLabel.trim()}] ` : '[Counter Direct] ';
+      const initialStatus = autoPrintEnabled ? 'paid' : 'pending';
+
+      for (let i = 0; i < directPrintFiles.length; i++) {
+        const f = directPrintFiles[i];
+        const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const storagePath = `${shop.id}/direct_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}.${ext || 'bin'}`;
+
+        const { error: upErr } = await supabase.storage
+          .from('print-files')
+          .upload(storagePath, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+        if (upErr) throw upErr;
+
+        const { error: ordErr } = await supabase.from('print_orders').insert([
+          {
+            shop_id: shop.id,
+            order_number: orderNumber,
+            file_name: `${tagPrefix}${f.name}`,
+            file_url: storagePath,
+            page_count: 1,
+            copies: Math.max(1, directPrintCopies),
+            is_color: directPrintColor,
+            is_double_sided: directPrintDuplex,
+            paper_size: directPrintPaper,
+            total_amount: 0,
+            status: initialStatus,
+            payment_ref: 'counter_direct / paid_at_counter'
+          }
+        ]);
+        if (ordErr) throw ordErr;
+      }
+
+      setDirectPrintFiles([]);
+      setDirectPrintLabel('');
+      setDirectPrintOpen(false);
+      await loadShopData();
+      alert(`✅ Sent ${directPrintFiles.length} file(s) to Live Print Queue (${orderNumber})!`);
+    } catch (err: any) {
+      alert('Direct Print upload failed: ' + (err?.message || 'Check storage bucket'));
+    } finally {
+      setSubmittingDirectPrint(false);
+    }
+  };
 
   const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1067,8 +1171,124 @@ export default function AdminPage() {
       upgradePlans.find((p) => p.plan_slug === selectedUpgradePlanSlug) || upgradePlans[0];
     if (!chosenPlan) return;
 
+    const canUseAutopay =
+      autopayEnabled && shop.autopay_allowed !== false && useAutopayInUpgrade;
+
+    if (canUseAutopay && !rbiMandateAccepted) {
+      alert('Please confirm the RBI e-Mandate disclosure checkbox before enabling UPI AutoPay.');
+      return;
+    }
+
     setUpgradingSubscription(true);
     try {
+      const activateShopAfterUpgrade = async (
+        paymentRef: string,
+        extraPatch: Record<string, any> = {}
+      ) => {
+        const isYearlyOrPro =
+          chosenPlan.plan_slug.includes('year') ||
+          chosenPlan.days >= 365 ||
+          chosenPlan.offer_price >= 999;
+
+        const { error: updateErr } = await supabase
+          .from('shops')
+          .update({
+            subscription_status: 'active',
+            selected_plan: chosenPlan.plan_slug,
+            subscription_days: chosenPlan.days,
+            approved_at: new Date().toISOString(),
+            is_accepting_orders: true,
+            last_paid_at: new Date().toISOString(),
+            last_paid_amount: chosenPlan.offer_price,
+            ...extraPatch
+          })
+          .eq('id', shop.id);
+
+        if (updateErr) throw updateErr;
+
+        try {
+          await supabase
+            .from('shops')
+            .update({
+              plan_id_card_allowed: isYearlyOrPro,
+              plan_passport_allowed: isYearlyOrPro,
+              plan_scan_pdf_allowed: true,
+              plan_duplex_allowed: true,
+              plan_half_a4_allowed: true,
+              plan_self_pg_allowed: isYearlyOrPro,
+              plan_pin_gate_allowed: true,
+              plan_direct_print_allowed: isYearlyOrPro
+            })
+            .eq('id', shop.id);
+        } catch {
+          // Ignore if optional columns not migrated yet
+        }
+
+        if (shop.owner_email) {
+          fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'approve',
+              email: shop.owner_email,
+              shopName: shop.name,
+              slug: shop.slug,
+              pairingCode: shop.pairing_code,
+              selectedPlan: `${chosenPlan.name} (${paymentRef})`
+            })
+          });
+        }
+
+        setShowUpgradeModal(false);
+        await loadShopData();
+        alert(
+          `🎉 Subscription Activated!\n\nYour shop "${shop.name}" is now ACTIVE for ${chosenPlan.days} days (${chosenPlan.name}).`
+        );
+      };
+
+      // A. Cashfree Subscriptions UPI AutoPay Mandate Flow
+      if (canUseAutopay) {
+        const { data: mandateData, error: mandateErr } = await supabase.functions.invoke(
+          'shop-gateway-checkout',
+          {
+            body: {
+              action: 'create_subscription_mandate',
+              amount: chosenPlan.offer_price,
+              planSlug: chosenPlan.plan_slug,
+              billingPeriod: chosenPlan.billing_period,
+              shopId: shop.id,
+              shopSlug: shop.slug,
+              businessName: shop.name,
+              customerName: shop.upi_name || shop.name,
+              customerPhone: shop.phone || '9999999999',
+              customerEmail: shop.owner_email || 'info@rtsdigitalseva.online',
+              returnUrl: window.location.href
+            }
+          }
+        );
+
+        if (mandateErr || !mandateData?.subscriptionId) {
+          throw new Error(
+            mandateData?.error || mandateErr?.message || 'Failed to create Cashfree AutoPay mandate.'
+          );
+        }
+
+        if (mandateData.authorizationLink && String(mandateData.authorizationLink).startsWith('http')) {
+          window.open(String(mandateData.authorizationLink), '_blank', 'noopener,noreferrer');
+        }
+
+        const nextBillingIso = new Date(Date.now() + chosenPlan.days * 86400 * 1000).toISOString();
+        await activateShopAfterUpgrade(`AUTOPAY_${mandateData.subscriptionId}`, {
+          cashfree_subscription_id: mandateData.subscriptionId,
+          autopay_allowed: true,
+          autopay_status: 'pending',
+          next_billing_at: nextBillingIso
+        });
+        return;
+      }
+
+      // B. Existing One-Time Payment Gateway Flow
       const { data: orderData, error: orderErr } = await supabase.functions.invoke(
         'shop-gateway-checkout',
         {
@@ -1092,65 +1312,6 @@ export default function AdminPage() {
             'Subscription payment gateway is not configured yet. Please contact RTS Support.'
         );
       }
-
-      const activateShopAfterUpgrade = async (paymentRef: string) => {
-        const isYearlyOrPro =
-          chosenPlan.plan_slug.includes('year') ||
-          chosenPlan.days >= 365 ||
-          chosenPlan.offer_price >= 999;
-
-        const { error: updateErr } = await supabase
-          .from('shops')
-          .update({
-            subscription_status: 'active',
-            selected_plan: chosenPlan.plan_slug,
-            subscription_days: chosenPlan.days,
-            approved_at: new Date().toISOString(),
-            is_accepting_orders: true
-          })
-          .eq('id', shop.id);
-
-        if (updateErr) throw updateErr;
-
-        try {
-          await supabase
-            .from('shops')
-            .update({
-              plan_id_card_allowed: isYearlyOrPro,
-              plan_passport_allowed: isYearlyOrPro,
-              plan_scan_pdf_allowed: true,
-              plan_duplex_allowed: true,
-              plan_half_a4_allowed: true,
-              plan_self_pg_allowed: isYearlyOrPro,
-              plan_pin_gate_allowed: true
-            })
-            .eq('id', shop.id);
-        } catch {
-          // Ignore if optional columns not migrated yet
-        }
-
-        if (shop.owner_email) {
-          fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'approve',
-              email: shop.owner_email,
-              shopName: shop.name,
-              slug: shop.slug,
-              pairingCode: shop.pairing_code,
-              selectedPlan: `${chosenPlan.name} (RENEWED: ${paymentRef})`
-            })
-          });
-        }
-
-        setShowUpgradeModal(false);
-        await loadShopData();
-        alert(
-          `🎉 Subscription Activated!\n\nYour shop "${shop.name}" is now ACTIVE for ${chosenPlan.days} days (${chosenPlan.name}).`
-        );
-      };
 
       if (orderData.provider === 'cashfree' && orderData.paymentSessionId) {
         const cfLoaded = await loadCashfreeScript();
@@ -1268,7 +1429,7 @@ export default function AdminPage() {
       setUpgradingSubscription(false);
     }
   };
-
+  // ======================== AdminPage.tsx — PART 2 OF 2 ========================
   const handleToggleQrOnlyMode = () => {
     const nextQrOnly = !qrOnlyEnabled;
     setQrOnlyEnabled(nextQrOnly);
@@ -1741,7 +1902,7 @@ export default function AdminPage() {
         .update({ status: 'paid' })
         .eq('id', orderRow.id);
 
-      if (shop) {
+      if (shop && orderRow.payment_ref !== 'counter_direct / paid_at_counter') {
         await supabase.from('shop_transactions').insert([
           {
             shop_id: shop.id,
@@ -2134,7 +2295,7 @@ export default function AdminPage() {
             <div class="steps">
               <div><strong>1. Scan QR</strong> using phone camera or Google Lens</div>
               ${isPinProtected ? `<div><strong>2. Enter PIN (${counterPin})</strong> to unlock document upload</div>` : ''}
-              <div><strong>${isPinProtected ? '3' : '2'}. Select & Upload</strong> documents (${scanSessionMinutes} min session)</div>
+              <div><strong>${isPinProtected ? '3' : '2'}. Select &amp; Upload</strong> documents (${scanSessionMinutes} min session)</div>
               <div><strong>${isPinProtected ? '4' : '3'}. Collect Prints</strong> at this counter</div>
             </div>
             <div class="footer">Powered by RTS Smart Print</div>
@@ -2273,8 +2434,7 @@ export default function AdminPage() {
       </div>
     );
   }
-// ======================== END OF PART 1 OF 2 ========================
-  // ======================== AdminPage.tsx — PART 2 OF 2 ========================
+
   const downloadsUsed = shop.download_count || 0;
   const maxDownloads = shop.max_downloads || 3;
   const isDownloadLocked = !(shop.download_allowed ?? true) || downloadsUsed >= maxDownloads;
@@ -2290,9 +2450,11 @@ export default function AdminPage() {
   const approvalDateMs = shop.approved_at
     ? new Date(shop.approved_at).getTime()
     : new Date(shop.created_at || Date.now()).getTime();
-  const elapsedSubscriptionDays = Math.floor((Date.now() - approvalDateMs) / (1000 * 60 * 60 * 24));
-  const remainingSubscriptionDays = Math.max(0, (shop.subscription_days || 7) - elapsedSubscriptionDays);
-  const isSubscriptionExpired = remainingSubscriptionDays <= 0 || shop.subscription_status === 'suspended';
+  const totalMs = Math.max(0, Number(shop.subscription_days || 7)) * 24 * 60 * 60 * 1000;
+  const remainingMs = approvalDateMs + totalMs - nowTick;
+  const remainingSubscriptionDays = Math.max(0, Math.floor(remainingMs / (1000 * 60 * 60 * 24)));
+  const remainingHours = Math.max(0, Math.floor((remainingMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));
+  const isSubscriptionExpired = remainingMs <= 0 || shop.subscription_status === 'suspended';
 
   const isPlanIdLocked = shop.plan_id_card_allowed === false;
   const isPlanPassportLocked = shop.plan_passport_allowed === false;
@@ -2301,8 +2463,10 @@ export default function AdminPage() {
   const isPlanDuplexLocked = shop.plan_duplex_allowed === false;
   const isPlanSelfPgLocked = shop.plan_self_pg_allowed === false;
   const isPlanPinGateLocked = shop.plan_pin_gate_allowed === false;
+  const isPlanDirectPrintLocked = shop.plan_direct_print_allowed === false;
 
   const isEasySplitVerified = splitVendorStatus === 'approved' && Boolean(cashfreeVendorId.trim());
+  const canShowAutopayOption = autopayEnabled && shop.autopay_allowed !== false;
 
   const staffPreviewToken = qrScanToken || shop.qr_scan_token || '';
   const staffKioskHref = staffPreviewToken
@@ -2329,19 +2493,24 @@ export default function AdminPage() {
               <h1 className="font-black text-white text-base sm:text-lg">{shop.name}</h1>
               <span className={`text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase border shadow-sm ${
                 isSubscriptionExpired ? 'bg-rose-100 text-rose-800 border-rose-300' :
-                remainingSubscriptionDays <= 2 ? 'bg-amber-100 text-amber-800 border-amber-300' :
+                remainingSubscriptionDays <= 7 ? 'bg-amber-100 text-amber-800 border-amber-300' :
                 'bg-emerald-100 text-emerald-900 border-emerald-300'
               }`}>
-                ⏳ {isSubscriptionExpired ? 'Expired (Kiosk Paused)' : `${remainingSubscriptionDays} Days Left`}
+                ⏳ {isSubscriptionExpired ? 'Expired (Kiosk Paused)' : `${remainingSubscriptionDays}d ${remainingHours}h Left`}
               </span>
-              {isSubscriptionExpired && (
+              {isReconnecting && (
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 animate-pulse">
+                  Reconnecting...
+                </span>
+              )}
+              {(isSubscriptionExpired || remainingSubscriptionDays <= 7) && (
                 <button
                   type="button"
                   onClick={() => setShowUpgradeModal(true)}
                   className="text-[10px] font-black px-3 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 uppercase shadow transition flex items-center gap-1"
                 >
                   <Zap className="w-3 h-3" />
-                  <span>🚀 Upgrade Plan</span>
+                  <span>🚀 {isSubscriptionExpired ? 'Upgrade Plan' : 'Renew / AutoPay'}</span>
                 </button>
               )}
             </div>
@@ -2350,6 +2519,25 @@ export default function AdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (isPlanDirectPrintLocked) {
+                setShowUpgradeModal(true);
+              } else {
+                setDirectPrintOpen(true);
+              }
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow ${
+              isPlanDirectPrintLocked
+                ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold'
+                : 'bg-sky-500 hover:bg-sky-400 text-slate-950 font-black'
+            }`}
+          >
+            {isPlanDirectPrintLocked ? <Lock className="w-3.5 h-3.5" /> : <UploadCloud className="w-3.5 h-3.5" />}
+            <span>{isPlanDirectPrintLocked ? 'Direct Print (Premium)' : 'Direct Print Kiosk'}</span>
+          </button>
+
           <button
             onClick={handlePrintStandee}
             className="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30"
@@ -2596,7 +2784,7 @@ export default function AdminPage() {
                 <div className="flex items-center gap-2">
                   <Camera className="w-4 h-4 text-pink-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">📸 Passport Photo (4 & 8 Pics)</span>
+                    <span className="font-bold text-slate-800 block">📸 Passport Photo (4 &amp; 8 Pics)</span>
                     {isPlanPassportLocked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
@@ -2636,7 +2824,7 @@ export default function AdminPage() {
                 <div className="flex items-center gap-2">
                   <UploadCloud className="w-4 h-4 text-amber-600 shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">📄 Scan & PDF Tools</span>
+                    <span className="font-bold text-slate-800 block">📄 Scan &amp; PDF Tools</span>
                     {isPlanScanLocked && <span className="text-[9px] font-black text-amber-700">🔒 Upgrade Plan to Unlock</span>}
                   </div>
                 </div>
@@ -3215,7 +3403,7 @@ export default function AdminPage() {
               {pricing.map((rule) => (
                 <div key={rule.id} className={`p-3 rounded-2xl border shadow-sm space-y-1.5 ${rule.is_color ? 'bg-gradient-to-br from-pink-50/70 to-amber-50/70 border-pink-200' : 'bg-white border-slate-200'}`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold text-slate-800">{rule.is_color ? '🌈' : '⬛'} {rule.paper_size} {rule.is_color ? 'Color' : 'B&W'}</span>
+                    <span className="text-[11px] font-extrabold text-slate-800">{rule.is_color ? '🌈' : '⬛'} {rule.paper_size} {rule.is_color ? 'Color' : 'B&amp;W'}</span>
                     {savedRuleId === rule.id && <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">✓ Saved</span>}
                   </div>
                   <span className="text-[10px] text-slate-500 block">{rule.is_double_sided ? '🔄 Double-sided' : '📄 Single-sided'}</span>
@@ -3266,8 +3454,131 @@ export default function AdminPage() {
         </div>
       </main>
 
-      {/* UPGRADE MODAL */}
-      {showUpgradeModal && isSubscriptionExpired && (
+      {/* DIRECT PRINT KIOSK MODAL (PREMIUM STAFF PC UPLOAD) */}
+      {directPrintOpen && !isPlanDirectPrintLocked && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border-2 border-sky-300">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <UploadCloud className="w-5 h-5 text-sky-600" />
+                  <span>Direct Print Kiosk (Counter PC)</span>
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Upload walk-in files straight into <strong>RTS Print Agent</strong> without customer QR payment.
+                </p>
+              </div>
+              <button type="button" onClick={() => setDirectPrintOpen(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitDirectPrintJob} className="space-y-3 text-xs">
+              <input
+                ref={directPrintInputRef}
+                type="file"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => {
+                  if (e.target.files) {
+                    setDirectPrintFiles(Array.from(e.target.files));
+                  }
+                }}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                onClick={() => directPrintInputRef.current?.click()}
+                className="w-full py-5 border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100/70 rounded-2xl text-center space-y-1 transition"
+              >
+                <p className="font-black text-sky-900 text-sm">
+                  {directPrintFiles.length > 0
+                    ? `${directPrintFiles.length} file(s) selected`
+                    : 'Click to Browse Computer Files (PDF / JPG / PNG)'}
+                </p>
+                {directPrintFiles.length > 0 && (
+                  <p className="text-[11px] text-slate-600 truncate px-4">
+                    {directPrintFiles.map((f) => f.name).join(', ')}
+                  </p>
+                )}
+              </button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Customer / Token Note</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Walk-in — Raju"
+                    value={directPrintLabel}
+                    onChange={(e) => setDirectPrintLabel(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Copies &amp; Paper</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={directPrintCopies}
+                      onChange={(e) => setDirectPrintCopies(Number(e.target.value))}
+                      className="w-20 px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold text-center"
+                    />
+                    <select
+                      value={directPrintPaper}
+                      onChange={(e) => setDirectPrintPaper(e.target.value)}
+                      className="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 font-bold bg-white"
+                    >
+                      <option value="A4">A4</option>
+                      <option value="Letter">Letter</option>
+                      <option value="Legal">Legal</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDirectPrintColor(!directPrintColor)}
+                  className={`flex-1 py-2 rounded-xl font-bold border ${
+                    directPrintColor ? 'bg-pink-600 text-white border-pink-600' : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {directPrintColor ? '🌈 Color' : '⬛ B&W'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDirectPrintDuplex(!directPrintDuplex)}
+                  className={`flex-1 py-2 rounded-xl font-bold border ${
+                    directPrintDuplex ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {directPrintDuplex ? '🔄 2-Sided Duplex' : '📄 1-Sided'}
+                </button>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => setDirectPrintOpen(false)} className="w-1/3 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600">
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingDirectPrint || directPrintFiles.length === 0}
+                  className="w-2/3 py-2.5 bg-sky-600 hover:bg-sky-500 disabled:bg-slate-300 text-white font-black rounded-xl shadow"
+                >
+                  {submittingDirectPrint ? '⏳ Sending...' : '🖨️ Send to Print Queue'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* UPGRADE / AUTOPAY MODAL */}
+      {showUpgradeModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-emerald-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -3281,10 +3592,48 @@ export default function AdminPage() {
                 </option>
               ))}
             </select>
+
+            {canShowAutopayOption && (
+              <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-sky-950">🔁 Cashfree UPI AutoPay Mandate</span>
+                  <button
+                    type="button"
+                    onClick={() => setUseAutopayInUpgrade(!useAutopayInUpgrade)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                      useAutopayInUpgrade ? 'bg-sky-600 text-white' : 'bg-white text-slate-700 border border-slate-300'
+                    }`}
+                  >
+                    {useAutopayInUpgrade ? 'AutoPay ON' : 'One-Time Only'}
+                  </button>
+                </div>
+                {useAutopayInUpgrade && (
+                  <>
+                    <p className="text-[10px] text-sky-900 leading-relaxed">
+                      RBI e-Mandate disclosure: One-time mandate approval in your UPI app; debits up to ₹15,000 require no repeat PIN; 24-hour pre-debit alert before each charge; pause or revoke anytime in your UPI app.
+                    </p>
+                    <label className="flex items-start gap-2 text-[11px] font-bold text-slate-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rbiMandateAccepted}
+                        onChange={(e) => setRbiMandateAccepted(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-sky-600"
+                      />
+                      <span>I accept the RBI e-Mandate terms for monthly AutoPay.</span>
+                    </label>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="flex gap-2">
               <button type="button" onClick={() => setShowUpgradeModal(false)} className="w-1/3 py-3 rounded-xl border border-slate-200 font-bold text-xs text-slate-600">Cancel</button>
               <button type="button" disabled={upgradingSubscription} onClick={handleProceedUpgradePayment} className="w-2/3 py-3 bg-emerald-600 text-white font-black rounded-xl text-xs">
-                {upgradingSubscription ? '⏳ Opening...' : `💳 Pay ₹${activeUpgradePlanObj?.offer_price || 199} →`}
+                {upgradingSubscription
+                  ? '⏳ Opening...'
+                  : canShowAutopayOption && useAutopayInUpgrade
+                  ? `🔁 Enable AutoPay (₹${activeUpgradePlanObj?.offer_price || 199}) →`
+                  : `💳 Pay ₹${activeUpgradePlanObj?.offer_price || 199} →`}
               </button>
             </div>
           </div>
@@ -3363,7 +3712,7 @@ export default function AdminPage() {
         )}
         <button type="button" onClick={() => setSupportOpen(!supportOpen)} className="px-4 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-extrabold text-xs shadow-xl flex items-center gap-2">
           <MessageCircle className="w-4 h-4" />
-          <span>💬 Shop Help & Super Admin Chat</span>
+          <span>💬 Shop Help &amp; Super Admin Chat</span>
         </button>
       </div>
     </div>

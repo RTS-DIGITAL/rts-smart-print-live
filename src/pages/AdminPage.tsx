@@ -3495,8 +3495,6 @@ export default function AdminPage() {
           </div>
         </div>
       )}
-                className="hidden"
-              />
 
               <button
                 type="button"

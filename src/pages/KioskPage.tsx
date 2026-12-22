@@ -395,7 +395,7 @@ function loadHeic2AnyAsset(): Promise<any> {
     }
     const script = document.createElement('script');
     script.src = HEIC2ANY_JS_URL;
-    script.onload = () => resolve((window as any).heic2any));
+    script.onload = () => resolve((window as any).heic2any);
     script.onerror = () => resolve(null);
     document.body.appendChild(script);
   });

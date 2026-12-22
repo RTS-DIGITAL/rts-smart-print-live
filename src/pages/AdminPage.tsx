@@ -3469,7 +3469,11 @@ export default function AdminPage() {
                   Upload walk-in files straight into <strong>RTS Print Agent</strong> without customer QR payment.
                 </p>
               </div>
-              <button type="button" onClick={() => setDirectPrintOpen(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-600">
+              <button
+                type="button"
+                onClick={() => setDirectPrintOpen(false)}
+                className="p-1.5 rounded-xl bg-slate-100 text-slate-600"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>

@@ -51,6 +51,17 @@ const CASHFREE_JS_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MM_TO_PT = 72 / 25.4;
 
+const STANDARD_RATIOS: Record<ImageLayoutType, number | undefined> = {
+  id_card: 85.6 / 54,     // Standard CR80 ID card (~1.585)
+  passport_4: 35 / 45,    // Standard passport photo (~0.778)
+  passport_8: 35 / 45,    // Standard passport photo (~0.778)
+  half_a4: 190 / 133,
+  fit_a4: undefined,
+  duplex_a4: undefined,
+  grid_4: undefined,
+  actual_size: undefined,
+};
+
 const DOC_SLOTS: Record<1 | 2 | 4, Slot[]> = {
   1: [{ x: 10, y: 10, w: 190, h: 277 }],
   2: [
@@ -204,7 +215,7 @@ const KIOSK_TEXTS = {
     proceedPayBtn: '💳 Pay & Print Now',
     sendCashBtn: '🖨️ Send to Print (Pay Cash at Counter)',
     submitStaffBtn: '📤 Send to Counter',
-    cropGuidance: '✂️ Drag any corner freely to crop, then tap Save Crop.',
+    cropGuidance: '✂️ Drag any corner to crop, then tap Save Crop.',
     useThisCrop: 'Save Crop',
     resetCrop: 'Reset',
     manualVerifyNote: 'Counter staff will verify payment before releasing your print.',
@@ -256,7 +267,7 @@ const KIOSK_TEXTS = {
     proceedPayBtn: '💳 പണമടച്ച് പ്രിന്റ് ചെയ്യുക',
     sendCashBtn: '🖨️ പ്രിന്റ് നൽകുക (കൗണ്ടറിൽ പണം നൽകാം)',
     submitStaffBtn: '📤 കൗണ്ടറിലേക്ക് അയക്കുക',
-    cropGuidance: '✂️ ഏത് ഭാഗവും സ്വതന്ത്രമായി വലിച്ച് ക്രോപ്പ് ചെയ്ത് Save Crop അമർത്തുക.',
+    cropGuidance: '✂️ ഏത് ഭാഗവും ക്രോപ്പ് ചെയ്ത് Save Crop അമർത്തുക.',
     useThisCrop: 'Save Crop',
     resetCrop: 'റീസെറ്റ്',
     manualVerifyNote: 'കൗണ്ടറിൽ പേയ്‌മെന്റ് പരിശോധിച്ച് പ്രിന്റ് നൽകുന്നതാണ്.',
@@ -996,7 +1007,7 @@ export default function KioskPage() {
   const [contrast, setContrast] = useState<number>(110);
   const [applyingStudio, setApplyingStudio] = useState<boolean>(false);
   const [isRotatingFile, setIsRotatingFile] = useState<boolean>(false);
-  const [freeCropMode, setFreeCropMode] = useState<boolean>(true);
+  const [freeCropMode, setFreeCropMode] = useState<boolean>(false);
 
   const isFreshUploadRef = useRef<boolean>(false);
 
@@ -1675,7 +1686,11 @@ export default function KioskPage() {
     if (initialLayout === 'half_a4' && !allowHalfA4) initialLayout = 'fit_a4';
     if (initialLayout === 'duplex_a4' && !allowDuplex) initialLayout = 'fit_a4';
 
+    const shouldLockRatio =
+      initialLayout === 'id_card' || initialLayout === 'passport_4' || initialLayout === 'passport_8';
+
     setStudioLayout(initialLayout);
+    setFreeCropMode(!shouldLockRatio);
     setOrientationMode('auto');
     setActiveCropSide('front');
     setFrontRotation(0);
@@ -1708,15 +1723,24 @@ export default function KioskPage() {
     if (useFree) {
       cropperInstanceRef.current.setAspectRatio(NaN);
     } else {
-      const spec = slotSpec(layout, Boolean(backFile));
-      const slot = spec?.slots[activeCropSide === 'back' ? Math.min(1, spec.slots.length - 1) : 0];
-      cropperInstanceRef.current.setAspectRatio(slot ? slot.w / slot.h : NaN);
+      const lockedRatio = STANDARD_RATIOS[layout];
+      if (lockedRatio) {
+        cropperInstanceRef.current.setAspectRatio(lockedRatio);
+      } else {
+        const spec = slotSpec(layout, Boolean(backFile));
+        const slot = spec?.slots[activeCropSide === 'back' ? Math.min(1, spec.slots.length - 1) : 0];
+        cropperInstanceRef.current.setAspectRatio(slot ? slot.w / slot.h : NaN);
+      }
     }
     cropperInstanceRef.current.reset();
   };
 
   const handleSelectStudioLayout = (layout: ImageLayoutType) => {
+    const shouldLockRatio =
+      layout === 'id_card' || layout === 'passport_4' || layout === 'passport_8';
+
     setStudioLayout(layout);
+    setFreeCropMode(!shouldLockRatio);
     setCroppedFrontBlob(null);
     setCroppedBackBlob(null);
 
@@ -1737,7 +1761,11 @@ export default function KioskPage() {
     }
 
     setTimeout(() => {
-      applyCropperRatioForCurrentState(layout, freeCropMode);
+      const ratio = shouldLockRatio ? STANDARD_RATIOS[layout] : NaN;
+      if (cropperInstanceRef.current && isCropperReady) {
+        cropperInstanceRef.current.setAspectRatio(ratio ?? NaN);
+        cropperInstanceRef.current.reset();
+      }
     }, 30);
   };
 
@@ -1787,11 +1815,12 @@ export default function KioskPage() {
       const CropperClass = (window as any).Cropper;
       if (!CropperClass) return;
 
-      const initialSpec = !freeCropMode ? slotSpec(studioLayout, Boolean(backFile)) : null;
+      const initialRatio = !freeCropMode ? STANDARD_RATIOS[studioLayout] : undefined;
+      const initialSpec = !freeCropMode && !initialRatio ? slotSpec(studioLayout, Boolean(backFile)) : null;
       const initialSlot = initialSpec?.slots[activeCropSide === 'back' ? Math.min(1, initialSpec.slots.length - 1) : 0];
 
       cropperInstanceRef.current = new CropperClass(cropperImageRef.current, {
-        aspectRatio: initialSlot ? initialSlot.w / initialSlot.h : NaN,
+        aspectRatio: initialRatio ?? (initialSlot ? initialSlot.w / initialSlot.h : NaN),
         viewMode: 1,
         dragMode: 'none',
         movable: false,
@@ -1828,11 +1857,21 @@ export default function KioskPage() {
 
   const extractCurrentCropperBlob = async (): Promise<Blob | null> => {
     if (!cropperInstanceRef.current || !isCropperReady) return null;
+
+    const targetDims =
+      studioLayout === 'id_card'
+        ? { width: 1011, height: 638 } // ~85.6x54mm at 300 DPI
+        : studioLayout === 'passport_4' || studioLayout === 'passport_8'
+        ? { width: 413, height: 531 } // ~35x45mm at 300 DPI
+        : null;
+
     const slot = activeSlot();
     const px = (mm: number, full: number, ref: number) => Math.round((mm * full) / ref);
 
     const croppedCanvas = cropperInstanceRef.current.getCroppedCanvas({
-      ...(slot
+      ...(targetDims
+        ? targetDims
+        : slot
         ? {
             width: px(slot.w, A4_300DPI_PX.w, A4_MM.w),
             height: px(slot.h, A4_300DPI_PX.h, A4_MM.h),
@@ -3871,7 +3910,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3883,7 +3922,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -4063,7 +4102,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-                  1. {frontFile ? frontFile.name : 'None'}
+1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -4089,7 +4128,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

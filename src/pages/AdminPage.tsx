@@ -1,5 +1,5 @@
 // ======================== AdminPage.tsx — PART 1 OF 2 ========================
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { PrintStudioEngine } from '@/components/PrintStudioEngine';
@@ -380,16 +380,8 @@ export default function AdminPage() {
   const [useAutopayInUpgrade, setUseAutopayInUpgrade] = useState<boolean>(false);
   const [rbiMandateAccepted, setRbiMandateAccepted] = useState<boolean>(false);
 
-  // Direct Print Kiosk (Premium staff-only PC upload)
+  // Direct Print Kiosk (Premium staff-only PC upload via PrintStudioEngine)
   const [directPrintOpen, setDirectPrintOpen] = useState<boolean>(false);
-  const [directPrintFiles, setDirectPrintFiles] = useState<File[]>([]);
-  const [directPrintLabel, setDirectPrintLabel] = useState<string>('');
-  const [directPrintCopies, setDirectPrintCopies] = useState<number>(1);
-  const [directPrintColor, setDirectPrintColor] = useState<boolean>(false);
-  const [directPrintDuplex, setDirectPrintDuplex] = useState<boolean>(false);
-  const [directPrintPaper, setDirectPrintPaper] = useState<string>('A4');
-  const [submittingDirectPrint, setSubmittingDirectPrint] = useState<boolean>(false);
-  const directPrintInputRef = useRef<HTMLInputElement>(null);
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlans, setUpgradePlans] = useState<UpgradePlanOption[]>([
@@ -473,7 +465,6 @@ export default function AdminPage() {
   const [bankAccountNumber, setBankAccountNumber] = useState('');
   const [bankIfsc, setBankIfsc] = useState('');
   const [vendorDocUrls, setVendorDocUrls] = useState<string[]>([]);
-  const [uploadingVendorDocs, setUploadingVendorDocs] = useState(false);
   const [vendorPolicyAccepted, setVendorPolicyAccepted] = useState(false);
   const [vendorPolicyAcceptedAt, setVendorPolicyAcceptedAt] = useState<string | null>(null);
   const [showPolicySummary, setShowPolicySummary] = useState(false);
@@ -568,7 +559,7 @@ export default function AdminPage() {
     lastShopMsgCountRef.current = 0;
   };
 
-  const loadShopData = async () => {
+  const loadShopData = useCallback(async () => {
     try {
       const { data: shopRes, error: shopErr } = await supabase
         .from('shops')
@@ -857,7 +848,7 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeSlug]);
 
   useEffect(() => {
     loadShopData();
@@ -874,7 +865,7 @@ export default function AdminPage() {
       window.removeEventListener('focus', handleTabWake);
       document.removeEventListener('visibilitychange', handleTabWake);
     };
-  }, [activeSlug]);
+  }, [loadShopData]);
 
   useEffect(() => {
     if (!shop?.id) return;
@@ -906,23 +897,9 @@ export default function AdminPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [shop?.id]);
+  }, [shop?.id, loadShopData]);
 
-  useEffect(() => {
-    if (!shop || !dailyStatementEnabled || !shop.owner_email) return;
-
-    const checkEightPmDigest = () => {
-      const now = new Date();
-      const todayKey = `rts_8pm_statement_${shop.id}_${now.toISOString().slice(0, 10)}`;
-      if (now.getHours() >= 20 && !localStorage.getItem(todayKey)) {
-        localStorage.setItem(todayKey, 'sent');
-        handleSendStatementEmail(true);
-      }
-    };
-
-    const digestInterval = setInterval(checkEightPmDigest, 60000);
-    return () => clearInterval(digestInterval);
-  }, [shop, dailyStatementEnabled, transactions]);
+  const digestRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     if (!shopChatSessionId || !shopChatStartedAt) return;
@@ -992,66 +969,6 @@ export default function AdminPage() {
   useEffect(() => {
     shopChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [shopChatMessages, supportOpen, supportTab]);
-
-  const handleSubmitDirectPrintJob = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!shop) return;
-    if (shop.plan_direct_print_allowed === false) {
-      alert('Direct Print Kiosk is a Premium plan feature. Please upgrade your subscription to unlock it.');
-      setShowUpgradeModal(true);
-      return;
-    }
-    if (directPrintFiles.length === 0) {
-      alert('Please pick at least one PDF or image file from your computer.');
-      return;
-    }
-
-    setSubmittingDirectPrint(true);
-    try {
-      const orderNumber = `DIR-${Math.floor(100000 + Math.random() * 900000)}`;
-      const tagPrefix = directPrintLabel.trim() ? `[${directPrintLabel.trim()}] ` : '[Counter Direct] ';
-      const initialStatus = autoPrintEnabled ? 'paid' : 'pending';
-
-      for (let i = 0; i < directPrintFiles.length; i++) {
-        const f = directPrintFiles[i];
-        const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const storagePath = `${shop.id}/direct_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}.${ext || 'bin'}`;
-
-        const { error: upErr } = await supabase.storage
-          .from('print-files')
-          .upload(storagePath, f, { contentType: f.type || 'application/octet-stream', upsert: false });
-        if (upErr) throw upErr;
-
-        const { error: ordErr } = await supabase.from('print_orders').insert([
-          {
-            shop_id: shop.id,
-            order_number: orderNumber,
-            file_name: `${tagPrefix}${f.name}`,
-            file_url: storagePath,
-            page_count: 1,
-            copies: Math.max(1, directPrintCopies),
-            is_color: directPrintColor,
-            is_double_sided: directPrintDuplex,
-            paper_size: directPrintPaper,
-            total_amount: 0,
-            status: initialStatus,
-            payment_ref: 'counter_direct / paid_at_counter'
-          }
-        ]);
-        if (ordErr) throw ordErr;
-      }
-
-      setDirectPrintFiles([]);
-      setDirectPrintLabel('');
-      setDirectPrintOpen(false);
-      await loadShopData();
-      alert(`✅ Sent ${directPrintFiles.length} file(s) to Live Print Queue (${orderNumber})!`);
-    } catch (err: any) {
-      alert('Direct Print upload failed: ' + (err?.message || 'Check storage bucket'));
-    } finally {
-      setSubmittingDirectPrint(false);
-    }
-  };
 
   const handleSubmitVendorOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -2137,6 +2054,24 @@ export default function AdminPage() {
       setSendingStatementEmail(false);
     }
   };
+
+  digestRef.current = () => handleSendStatementEmail(true);
+
+  useEffect(() => {
+    if (!shop || !dailyStatementEnabled || !shop.owner_email) return;
+
+    const checkEightPmDigest = () => {
+      const now = new Date();
+      const todayKey = `rts_8pm_statement_${shop.id}_${now.toISOString().slice(0, 10)}`;
+      if (now.getHours() >= 20 && !localStorage.getItem(todayKey)) {
+        localStorage.setItem(todayKey, 'sent');
+        void digestRef.current();
+      }
+    };
+
+    const digestInterval = setInterval(checkEightPmDigest, 60000);
+    return () => clearInterval(digestInterval);
+  }, [shop, dailyStatementEnabled]);
 
   const handleShareStatementWhatsApp = () => {
     if (!shop) return;
@@ -3431,6 +3366,36 @@ export default function AdminPage() {
                 <button type="button" disabled={sendingStatementEmail} onClick={() => handleSendStatementEmail(false)} className="px-3 py-1.5 bg-emerald-600 text-white font-bold rounded-xl text-[11px]">📧 Email</button>
                 <button type="button" onClick={handleShareStatementWhatsApp} className="px-3 py-1.5 bg-emerald-500 text-slate-950 font-black rounded-xl text-[11px]">💬 WhatsApp</button>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              {(['today', '7days', '30days', 'custom'] as const).map((range) => (
+                <button
+                  key={range}
+                  type="button"
+                  onClick={() => setStatementRange(range)}
+                  className={`px-2.5 py-1 rounded-lg font-bold ${
+                    statementRange === range ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {range === 'today' ? 'Today' : range === '7days' ? '7 Days' : range === '30days' ? '30 Days' : 'Custom'}
+                </button>
+              ))}
+              {statementRange === 'custom' && (
+                <>
+                  <input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)} className="px-2 py-1 border rounded-lg text-[11px]" />
+                  <input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} className="px-2 py-1 border rounded-lg text-[11px]" />
+                </>
+              )}
+              <select
+                value={statementChannelFilter}
+                onChange={(e) => setStatementChannelFilter(e.target.value as any)}
+                className="ml-auto px-2.5 py-1 border rounded-lg font-bold text-slate-700 bg-white"
+              >
+                <option value="ALL">All Channels</option>
+                <option value="DIRECT_SHOP">Direct Shop</option>
+                <option value="EASY_SPLIT">Easy Split</option>
+              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">

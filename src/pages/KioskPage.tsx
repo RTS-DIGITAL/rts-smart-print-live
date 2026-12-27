@@ -944,6 +944,7 @@ export default function KioskPage() {
   const completingCashfreeRef = useRef<boolean>(false);
   const verifyingCashfreeRef = useRef<boolean>(false);
 
+  const [showOrderSummaryPopup, setShowOrderSummaryPopup] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -2604,6 +2605,7 @@ export default function KioskPage() {
         if (!(await isFilePdfByBytes(fileToUpload))) {
           throw new Error(`"${item.name}" is not a valid PDF file. Please try again.`);
         }
+
         const storagePath = `${shop.id}/${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 6)}.pdf`;
 
         const { error: uploadError } = await supabase.storage
@@ -3084,6 +3086,7 @@ export default function KioskPage() {
                   setItems([]);
                   setSelectedServiceCategory(null);
                   setShowCheckout(false);
+                  setShowOrderSummaryPopup(false);
                 }}
                 className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white flex items-center gap-1 transition shrink-0"
               >
@@ -3649,17 +3652,7 @@ export default function KioskPage() {
 
                         <button
                           type="button"
-                          onClick={() => {
-                            if (hasActiveEasySplit) {
-                              handlePayWithEasySplit();
-                            } else if (!shop.require_payment) {
-                              handleProceedOrder();
-                            } else if (hasActiveShopGateway) {
-                              handlePayWithShopGateway();
-                            } else {
-                              setShowCheckout(true);
-                            }
-                          }}
+                          onClick={() => setShowOrderSummaryPopup(true)}
                           disabled={submittingOrder || launchingGateway}
                           className="w-full min-h-[50px] py-3.5 bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black rounded-2xl shadow-xl shadow-emerald-500/25 transition flex items-center justify-center gap-2 text-xs sm:text-sm"
                         >
@@ -3787,6 +3780,148 @@ export default function KioskPage() {
                   />
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PRE-PRINT / PRE-PAYMENT CONFIRMATION POPUP */}
+      {showOrderSummaryPopup && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl border-2 border-emerald-300 my-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center">
+                  <Printer className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-slate-900 text-base">
+                    {lang === 'ml' ? 'പ്രിന്റ് ഓർഡർ ഉറപ്പാക്കുക' : 'Confirm Your Print Order'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {lang === 'ml'
+                      ? 'പേയ്‌മെന്റിന് മുമ്പ് ഫയലുകളും കോപ്പികളും പരിശോധിക്കുക'
+                      : 'Check files, copies & color before proceeding'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOrderSummaryPopup(false)}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+              {items.map((item, idx) => {
+                const itemTotal = calculateItemPrice(item);
+                const sheetsCount = calculateSheetsForItem(item);
+                const layoutLabel =
+                  item.layoutMode === 'duplex_a4'
+                    ? 'Front+Back 2-Sided'
+                    : item.layoutMode === 'id_card'
+                    ? item.hasBackImage
+                      ? 'ID Card Front+Back'
+                      : 'ID Card 1-Side'
+                    : item.layoutMode === 'passport_4'
+                    ? 'Passport 4 Pics'
+                    : item.layoutMode === 'passport_8'
+                    ? 'Passport 8 Pics'
+                    : item.layoutMode === 'half_a4'
+                    ? '2-in-1 Half A4'
+                    : item.layoutMode === 'grid_4'
+                    ? '4-Per-Page Grid'
+                    : 'Full A4';
+
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-start justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-extrabold text-slate-900 truncate">
+                        {idx + 1}. {item.name}
+                      </p>
+                      <p className="text-[11px] text-slate-600">
+                        {layoutLabel} •{' '}
+                        <strong className={item.isColor ? 'text-pink-600' : 'text-slate-800'}>
+                          {item.isColor ? 'Color' : 'B&W'}
+                        </strong>{' '}
+                        • {item.isDoubleSided ? '2-Sided' : '1-Sided'}
+                      </p>
+                      <p className="text-[11px] font-bold text-emerald-700">
+                        {item.pages} {item.pages === 1 ? 'pg' : 'pgs'} × {item.copies}{' '}
+                        {item.copies === 1 ? 'copy' : 'copies'} = {sheetsCount} A4{' '}
+                        {sheetsCount === 1 ? 'sheet' : 'sheets'}
+                      </p>
+                    </div>
+                    <div className="font-black font-mono text-emerald-700 text-sm shrink-0">
+                      ₹{itemTotal.toFixed(2)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-1.5 text-xs">
+              <div className="flex justify-between text-slate-300">
+                <span>{t.totalDocPages}</span>
+                <span className="font-bold text-white">{totalPages}</span>
+              </div>
+              <div className="flex justify-between text-cyan-300">
+                <span>{t.actualSheetsNeeded}</span>
+                <span className="font-black text-white font-mono">
+                  {totalSheetsNeeded} A4 {totalSheetsNeeded === 1 ? 'Sheet' : 'Sheets'}
+                </span>
+              </div>
+              <div className="flex justify-between items-baseline border-t border-slate-700 pt-2">
+                <span className="font-bold text-sm">{t.totalBill}</span>
+                <span className="font-black font-mono text-2xl text-emerald-400">
+                  ₹{formattedAmount}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowOrderSummaryPopup(false)}
+                className="w-1/2 min-h-[46px] py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-2xl text-xs transition flex items-center justify-center gap-1"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{lang === 'ml' ? 'തിരുത്തുക' : 'Back / Edit'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={submittingOrder || launchingGateway}
+                onClick={() => {
+                  setShowOrderSummaryPopup(false);
+                  if (hasActiveEasySplit) {
+                    handlePayWithEasySplit();
+                  } else if (!shop.require_payment) {
+                    handleProceedOrder();
+                  } else if (hasActiveShopGateway) {
+                    handlePayWithShopGateway();
+                  } else {
+                    setShowCheckout(true);
+                  }
+                }}
+                className="w-1/2 min-h-[46px] py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-2xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"
+              >
+                <Check className="w-4 h-4" />
+                <span>
+                  {shop.require_payment || hasActiveEasySplit
+                    ? lang === 'ml'
+                      ? 'പണമടയ്ക്കുക →'
+                      : 'Confirm & Pay →'
+                    : lang === 'ml'
+                    ? 'പ്രിന്റ് ചെയ്യുക →'
+                    : 'Confirm & Print →'}
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -3927,7 +4062,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3939,7 +4074,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -4143,7 +4278,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-1. {frontFile ? frontFile.name : 'None'}
+                  1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -4169,7 +4304,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -4470,4 +4605,4 @@ export default function KioskPage() {
     </div>
   );
 }
-// ======================== END OF PART 2 OF 2 =========================
+// ======================== END OF PART 2 OF 2 ========================

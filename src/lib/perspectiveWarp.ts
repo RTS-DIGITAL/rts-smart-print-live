@@ -180,3 +180,12 @@ export async function warpFourPointsToBlob(
 
   return blob;
 }
+
+export async function warpPerspective(
+  sourceFile: File | Blob,
+  normPins: [Point, Point, Point, Point],
+  outW = 1600,
+  outH = 1000
+): Promise<Blob> {
+  return warpFourPointsToBlob(sourceFile, normPins, outW, outH);
+}

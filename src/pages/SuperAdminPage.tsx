@@ -116,6 +116,9 @@ interface ShopTenant {
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
   plan_direct_print_allowed?: boolean;
+  plan_voice_alerts_allowed?: boolean;
+  voice_alerts_enabled?: boolean;
+  voice_alerts_lang?: 'en' | 'ml' | string | null;
   // AutoPay & Billing Summary Fields
   autopay_allowed?: boolean;
   autopay_status?: string | null;
@@ -262,6 +265,7 @@ function getDefaultPlanEntitlements(planSlug?: string) {
     plan_self_pg_allowed: isPremiumTier,
     plan_pin_gate_allowed: true,
     plan_direct_print_allowed: isPremiumTier,
+    plan_voice_alerts_allowed: isPremiumTier,
     autopay_allowed: isPremiumTier
   };
 }
@@ -406,7 +410,6 @@ export const SuperAdminPage: React.FC = () => {
 
       const { error: annErr } = await supabase.from('site_announcements').upsert(payload);
       if (annErr) {
-        // Fallback if autopay_enabled column hasn't been migrated yet
         const { error: fallbackErr } = await supabase.from('site_announcements').upsert({
           id: 1,
           free_trial_enabled: freeTrialEnabled,
@@ -1092,6 +1095,9 @@ export const SuperAdminPage: React.FC = () => {
       plan_self_pg_allowed: shop.plan_self_pg_allowed ?? planDefaults.plan_self_pg_allowed,
       plan_pin_gate_allowed: shop.plan_pin_gate_allowed ?? planDefaults.plan_pin_gate_allowed,
       plan_direct_print_allowed: shop.plan_direct_print_allowed ?? planDefaults.plan_direct_print_allowed,
+      plan_voice_alerts_allowed: shop.plan_voice_alerts_allowed ?? planDefaults.plan_voice_alerts_allowed,
+      voice_alerts_enabled: Boolean(shop.voice_alerts_enabled ?? false),
+      voice_alerts_lang: shop.voice_alerts_lang || 'en',
       autopay_allowed: shop.autopay_allowed ?? planDefaults.autopay_allowed,
       autopay_status: shop.autopay_status ?? 'manual',
       cashfree_subscription_id: shop.cashfree_subscription_id ?? '',
@@ -1203,6 +1209,9 @@ export const SuperAdminPage: React.FC = () => {
           plan_self_pg_allowed: planDefaults.plan_self_pg_allowed,
           plan_pin_gate_allowed: planDefaults.plan_pin_gate_allowed,
           plan_direct_print_allowed: planDefaults.plan_direct_print_allowed,
+          plan_voice_alerts_allowed: planDefaults.plan_voice_alerts_allowed,
+          voice_alerts_enabled: false,
+          voice_alerts_lang: 'en',
           autopay_allowed: planDefaults.autopay_allowed,
           autopay_status: 'manual',
           duplex_supported: planDefaults.plan_duplex_allowed
@@ -1393,6 +1402,7 @@ export const SuperAdminPage: React.FC = () => {
       const allowSelfPg = Boolean(editingShop.plan_self_pg_allowed ?? true);
       const allowPinGate = Boolean(editingShop.plan_pin_gate_allowed ?? true);
       const allowDirectPrint = Boolean(editingShop.plan_direct_print_allowed ?? false);
+      const allowVoiceAlerts = Boolean(editingShop.plan_voice_alerts_allowed ?? false);
       const allowAutopay = Boolean(editingShop.autopay_allowed ?? false);
       const isSplitApprovedAndActive =
         cleanVendorStatus === 'approved' &&
@@ -1444,6 +1454,9 @@ export const SuperAdminPage: React.FC = () => {
         plan_self_pg_allowed: allowSelfPg,
         plan_pin_gate_allowed: allowPinGate,
         plan_direct_print_allowed: allowDirectPrint,
+        plan_voice_alerts_allowed: allowVoiceAlerts,
+        voice_alerts_enabled: allowVoiceAlerts ? Boolean(editingShop.voice_alerts_enabled ?? false) : false,
+        voice_alerts_lang: editingShop.voice_alerts_lang === 'ml' ? 'ml' : 'en',
         autopay_allowed: allowAutopay,
         autopay_status: allowAutopay
           ? (editingShop.autopay_status || (editingShop.cashfree_subscription_id ? 'active' : 'pending'))
@@ -1737,7 +1750,7 @@ export const SuperAdminPage: React.FC = () => {
               }`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Statements & Split</span>
+              <span>Statements &amp; Split</span>
             </button>
 
             <button
@@ -1747,7 +1760,7 @@ export const SuperAdminPage: React.FC = () => {
               }`}
             >
               <Star className="w-3.5 h-3.5" />
-              <span>Reviews & Likes</span>
+              <span>Reviews &amp; Likes</span>
               {pendingReviews.length > 0 && (
                 <span className="ml-1 bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full text-[9px] font-black">
                   {pendingReviews.length}
@@ -1791,7 +1804,7 @@ export const SuperAdminPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
-                  Select a customer on the left to view their Name, Phone, Email & messages. Customer chat box auto-resets after the timer set on the right!
+                  Select a customer on the left to view their Name, Phone, Email &amp; messages. Customer chat box auto-resets after the timer set on the right!
                 </p>
               </div>
 
@@ -1854,7 +1867,7 @@ export const SuperAdminPage: React.FC = () => {
               <div className="md:col-span-4 border-r border-slate-200 bg-slate-50/70 overflow-y-auto max-h-[420px] divide-y divide-slate-200">
                 {supportChats.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400">
-                    No customer chats yet. When a visitor submits their Name, Phone & Email in the Business Page chat box, they will appear here live.
+                    No customer chats yet. When a visitor submits their Name, Phone &amp; Email in the Business Page chat box, they will appear here live.
                   </div>
                 ) : (
                   supportChats.map((chat) => {
@@ -2009,10 +2022,10 @@ export const SuperAdminPage: React.FC = () => {
               <div>
                 <h2 className="text-lg font-black text-white flex items-center gap-2">
                   <Star className="w-5 h-5 text-amber-400" />
-                  Public Landing Page Reviews & Moderation
+                  Public Landing Page Reviews &amp; Moderation
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Control what customers see on the Business Page. Toggle visibility or edit likes/dislikes, then click <strong>Save Reviews & Likes Settings</strong> to publish changes.
+                  Control what customers see on the Business Page. Toggle visibility or edit likes/dislikes, then click <strong>Save Reviews &amp; Likes Settings</strong> to publish changes.
                 </p>
               </div>
 
@@ -2046,7 +2059,7 @@ export const SuperAdminPage: React.FC = () => {
               <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
                 <h3 className="text-sm font-black text-white flex items-center gap-2">
                   <ThumbsUp className="w-4 h-4 text-emerald-400" />
-                  Manual Likes & Dislikes Override
+                  Manual Likes &amp; Dislikes Override
                 </h3>
                 <p className="text-xs text-slate-400">
                   Override the counts displayed on the landing page manually to combat spam dislikes.
@@ -2103,14 +2116,14 @@ export const SuperAdminPage: React.FC = () => {
                           <span className="font-extrabold text-white text-xs">{rev.author_name}</span>
                           <span className="text-amber-400 text-[10px] font-black">{'⭐'.repeat(rev.rating)}</span>
                         </div>
-                        <p className="text-[11px] text-slate-300 mt-1 italic">"{rev.comment_text}"</p>
+                        <p className="text-[11px] text-slate-300 mt-1 italic">&ldquo;{rev.comment_text}&rdquo;</p>
                         <div className="flex gap-2 justify-end mt-2 pt-2 border-t border-amber-500/20">
                           <button
                             type="button"
                             onClick={() => handleApproveReview(rev.id)}
                             className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-bold transition flex items-center gap-1"
                           >
-                            <Check className="w-3 h-3" /> Approve & Publish
+                            <Check className="w-3 h-3" /> Approve &amp; Publish
                           </button>
                           <button
                             type="button"
@@ -2139,7 +2152,7 @@ export const SuperAdminPage: React.FC = () => {
                       <span className="font-extrabold text-white text-xs">{rev.author_name}</span>
                       <span className="text-amber-400 text-[9px] font-black">{'⭐'.repeat(rev.rating)}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-1 italic">"{rev.comment_text}"</p>
+                    <p className="text-[11px] text-slate-400 mt-1 italic">&ldquo;{rev.comment_text}&rdquo;</p>
                     <div className="flex justify-between items-center mt-2 pt-2 border-t border-slate-800">
                       <span className="text-[9px] text-slate-500 font-mono">
                         {new Date(rev.created_at).toLocaleDateString()}
@@ -2366,8 +2379,8 @@ export const SuperAdminPage: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800">
                     <tr>
-                      <th className="py-3 px-4">Shop & ID</th>
-                      <th className="py-3 px-4">Pairing Code & Agent</th>
+                      <th className="py-3 px-4">Shop &amp; ID</th>
+                      <th className="py-3 px-4">Pairing Code &amp; Agent</th>
                       <th className="py-3 px-4">Software Downloads</th>
                       <th className="py-3 px-4">Subscribed Plan</th>
                       <th className="py-3 px-4">Reverse Countdown</th>
@@ -2396,6 +2409,11 @@ export const SuperAdminPage: React.FC = () => {
                             {shop.plan_direct_print_allowed && (
                               <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-md">
                                 🖨️ Direct Print ON
+                              </span>
+                            )}
+                            {shop.plan_voice_alerts_allowed && (
+                              <span className="inline-block mt-1 mr-1 text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                                🔊 Voice {(shop.voice_alerts_lang || 'en').toUpperCase()}
                               </span>
                             )}
                             {shop.autopay_allowed && (
@@ -2706,7 +2724,7 @@ export const SuperAdminPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <CreditCard className="w-5 h-5 text-indigo-400" />
                     <h2 className="text-base font-black text-white">
-                      Registration Free-Trial Mode & Direct Subscription Gateway
+                      Registration Free-Trial Mode &amp; Direct Subscription Gateway
                     </h2>
                     <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
                       freeTrialEnabled
@@ -2813,7 +2831,7 @@ export const SuperAdminPage: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-black text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-emerald-400" />
-                    Public Business Landing Page — Live Offer & Update Message Box
+                    Public Business Landing Page — Live Offer &amp; Update Message Box
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Whatever you type here appears immediately at the top of the Business Landing Page (`rtsprint.online`).
@@ -2857,7 +2875,7 @@ export const SuperAdminPage: React.FC = () => {
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
               <h2 className="text-base font-black text-white flex items-center gap-2">
                 <Tag className="w-4 h-4 text-emerald-400" />
-                Public Landing Page Pricing & Promotional Offers
+                Public Landing Page Pricing &amp; Promotional Offers
               </h2>
 
               <div className="grid md:grid-cols-2 gap-4 pt-2">
@@ -3138,7 +3156,7 @@ export const SuperAdminPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-1">
-                    Keep this paused in "Coming Soon" mode until your Current Account & Cashfree/Razorpay Split API keys are ready. Meanwhile, shops can use their own QR Scanner or their own Self Gateway keys.
+                    Keep this paused in &ldquo;Coming Soon&rdquo; mode until your Current Account &amp; Cashfree/Razorpay Split API keys are ready. Meanwhile, shops can use their own QR Scanner or their own Self Gateway keys.
                   </p>
                 </div>
 
@@ -3364,8 +3382,8 @@ export const SuperAdminPage: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800 sticky top-0">
                     <tr>
-                      <th className="py-3 px-4">Date & Time</th>
-                      <th className="py-3 px-4">Shop Name & Code</th>
+                      <th className="py-3 px-4">Date &amp; Time</th>
+                      <th className="py-3 px-4">Shop Name &amp; Code</th>
                       <th className="py-3 px-4">Order #</th>
                       <th className="py-3 px-4">Payment Mode</th>
                       <th className="py-3 px-4">Collection Channel</th>
@@ -3679,7 +3697,7 @@ export const SuperAdminPage: React.FC = () => {
             <div className="flex justify-between items-center pb-2 border-b border-slate-800">
               <div>
                 <h3 className="text-base font-black text-white">Remote Shop Manager: {editingShop.name}</h3>
-                <p className="text-[11px] text-slate-400">Configure credentials, Easy Split vendor status, plan features, QR security & notices</p>
+                <p className="text-[11px] text-slate-400">Configure credentials, Easy Split vendor status, plan features, QR security &amp; notices</p>
               </div>
               <button
                 type="button"
@@ -3926,7 +3944,7 @@ export const SuperAdminPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold text-rose-300 flex items-center gap-1.5">
                     <QrCode className="w-3.5 h-3.5 text-rose-400" />
-                    QR-Only Kiosk Access & Session Limits
+                    QR-Only Kiosk Access &amp; Session Limits
                   </span>
                   <button
                     type="button"
@@ -4020,6 +4038,7 @@ export const SuperAdminPage: React.FC = () => {
                         plan_self_pg_allowed: defs.plan_self_pg_allowed,
                         plan_pin_gate_allowed: defs.plan_pin_gate_allowed,
                         plan_direct_print_allowed: defs.plan_direct_print_allowed,
+                        plan_voice_alerts_allowed: defs.plan_voice_alerts_allowed,
                         autopay_allowed: defs.autopay_allowed
                       });
                     }}
@@ -4139,6 +4158,28 @@ export const SuperAdminPage: React.FC = () => {
                     <Printer className="w-3.5 h-3.5" />
                     <span>Direct Print Kiosk</span>
                     <span className="uppercase">{(editingShop.plan_direct_print_allowed ?? false) ? 'ALLOWED' : 'LOCKED'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingShop({
+                        ...editingShop,
+                        plan_voice_alerts_allowed: !(editingShop.plan_voice_alerts_allowed ?? false),
+                        voice_alerts_enabled: !(editingShop.plan_voice_alerts_allowed ?? false)
+                          ? (editingShop.voice_alerts_enabled ?? false)
+                          : false
+                      })
+                    }
+                    className={`p-2 rounded-xl border font-bold flex flex-col items-center gap-1 transition ${
+                      (editingShop.plan_voice_alerts_allowed ?? false)
+                        ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                    }`}
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>Voice Alerts</span>
+                    <span className="uppercase">{(editingShop.plan_voice_alerts_allowed ?? false) ? 'ALLOWED' : 'LOCKED'}</span>
                   </button>
 
                   <button
@@ -4396,6 +4437,7 @@ export const SuperAdminPage: React.FC = () => {
                           plan_self_pg_allowed: defs.plan_self_pg_allowed,
                           plan_pin_gate_allowed: defs.plan_pin_gate_allowed,
                           plan_direct_print_allowed: defs.plan_direct_print_allowed,
+                          plan_voice_alerts_allowed: defs.plan_voice_alerts_allowed,
                           autopay_allowed: defs.autopay_allowed
                         });
                       }}

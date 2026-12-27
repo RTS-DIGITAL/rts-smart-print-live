@@ -14,5 +14,7 @@ jobs:
           curl --fail-with-body -X POST \
             "https://ofceclxxygsqfuaxnqfj.supabase.co/functions/v1/shop-gateway-checkout" \
             -H "Content-Type: application/json" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "x-cron-secret: ${{ secrets.CLEANUP_CRON_SECRET }}" \
             -d '{"action":"cleanup_print_files"}'

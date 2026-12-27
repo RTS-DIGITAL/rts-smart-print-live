@@ -2273,7 +2273,7 @@ export default function KioskPage() {
         Boolean(finalBackBlob),
         frontRotation,
         backRotation,
-        !editingItem.isColor,
+        false, // Always keep PDF full-color; B&W/Color is controlled by the print button
         orientationMode
       );
 
@@ -2297,7 +2297,7 @@ export default function KioskPage() {
           false,
           backRotation,
           0,
-          !editingItem.isColor,
+          false, // Always keep PDF full-color
           orientationMode
         );
         const backJpegBlob: Blob = await new Promise((resolve, reject) => {
@@ -2563,7 +2563,7 @@ export default function KioskPage() {
             Boolean(item.croppedBackBlob),
             0,
             0,
-            !item.isColor,
+            false, // Always keep PDF full-color
             orientationMode
           );
           const jBlob: Blob | null = await new Promise((res) =>
@@ -2584,7 +2584,7 @@ export default function KioskPage() {
                 false,
                 0,
                 0,
-                !item.isColor,
+                false, // Always keep PDF full-color
                 orientationMode
               );
               const bjBlob: Blob | null = await new Promise((res) =>
@@ -2604,7 +2604,6 @@ export default function KioskPage() {
         if (!(await isFilePdfByBytes(fileToUpload))) {
           throw new Error(`"${item.name}" is not a valid PDF file. Please try again.`);
         }
-
         const storagePath = `${shop.id}/${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 6)}.pdf`;
 
         const { error: uploadError } = await supabase.storage

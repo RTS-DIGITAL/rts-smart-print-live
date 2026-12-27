@@ -4,6 +4,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
 import { A4_MM, A4_300DPI_PX, LAYOUTS, Slot, slotToPx } from '@/lib/printLayouts';
+import PinCropper from '@/components/PinCropper';
+import { warpFourPointsToBlob, Point } from '@/lib/perspectiveWarp';
 import {
   UploadCloud,
   FileText,
@@ -1000,6 +1002,13 @@ export default function KioskPage() {
   const [applyingStudio, setApplyingStudio] = useState<boolean>(false);
   const [isRotatingFile, setIsRotatingFile] = useState<boolean>(false);
   const [freeCropMode, setFreeCropMode] = useState<boolean>(false);
+  const [pinCropMode, setPinCropMode] = useState<boolean>(false);
+  const [pins, setPins] = useState<[Point, Point, Point, Point]>([
+    { x: 0.08, y: 0.08 },
+    { x: 0.92, y: 0.08 },
+    { x: 0.92, y: 0.92 },
+    { x: 0.08, y: 0.92 },
+  ]);
 
   const isFreshUploadRef = useRef<boolean>(false);
 
@@ -1683,6 +1692,7 @@ export default function KioskPage() {
 
     setStudioLayout(initialLayout);
     setFreeCropMode(!shouldLockRatio);
+    setPinCropMode(false);
     setOrientationMode('auto');
     setActiveCropSide('front');
     setFrontRotation(0);
@@ -1763,6 +1773,7 @@ export default function KioskPage() {
 
   const handleToggleFreeCrop = (nextFree: boolean) => {
     setFreeCropMode(nextFree);
+    setPinCropMode(false);
     setCroppedFrontBlob(null);
     setCroppedBackBlob(null);
     applyCropperRatioForCurrentState(studioLayout, nextFree);
@@ -1792,6 +1803,15 @@ export default function KioskPage() {
   }, [editingItem, activeCropSide, frontFile, backFile]);
 
   useEffect(() => {
+    if (pinCropMode) {
+      if (cropperInstanceRef.current) {
+        cropperInstanceRef.current.destroy();
+        cropperInstanceRef.current = null;
+      }
+      setIsCropperReady(false);
+      return;
+    }
+
     let mounted = true;
     async function initCropper() {
       if (!cropperSourceUrl || !cropperImageRef.current) return;
@@ -1845,11 +1865,9 @@ export default function KioskPage() {
         cropperInstanceRef.current = null;
       }
     };
-  }, [cropperSourceUrl]);
+  }, [cropperSourceUrl, pinCropMode]);
 
   const extractCurrentCropperBlob = async (): Promise<Blob | null> => {
-    if (!cropperInstanceRef.current || !isCropperReady) return null;
-
     const targetSlot =
       studioLayout === 'id_card'
         ? LAYOUTS.id_card_pair.slots[0]
@@ -1858,6 +1876,15 @@ export default function KioskPage() {
         : studioLayout === 'passport_8'
         ? LAYOUTS.passport_8.slots[0]
         : activeSlot();
+
+    if (pinCropMode) {
+      const activeFile = activeCropSide === 'front' ? frontFile : backFile;
+      if (!activeFile) return null;
+      const targetDims = targetSlot ? slotToPx(targetSlot) : { width: 1240, height: 1754 };
+      return warpFourPointsToBlob(activeFile, pins, targetDims.width, targetDims.height);
+    }
+
+    if (!cropperInstanceRef.current || !isCropperReady) return null;
 
     const croppedCanvas = cropperInstanceRef.current.getCroppedCanvas({
       ...(targetSlot
@@ -1902,7 +1929,14 @@ export default function KioskPage() {
   };
 
   const handleResetCropper = () => {
-    if (cropperInstanceRef.current && isCropperReady) {
+    if (pinCropMode) {
+      setPins([
+        { x: 0.08, y: 0.08 },
+        { x: 0.92, y: 0.08 },
+        { x: 0.92, y: 0.92 },
+        { x: 0.08, y: 0.92 },
+      ]);
+    } else if (cropperInstanceRef.current && isCropperReady) {
       cropperInstanceRef.current.reset();
     }
     if (activeCropSide === 'front') {
@@ -2051,7 +2085,7 @@ export default function KioskPage() {
     if (slotCtx) {
       slotCtx.fillStyle = '#ffffff';
       slotCtx.fillRect(0, 0, targetW, targetH);
-      if (fillSlotExactly && !freeCropMode) {
+      if (fillSlotExactly && (!freeCropMode || pinCropMode)) {
         slotCtx.drawImage(offCanvas, 0, 0, outW, outH, 0, 0, targetW, targetH);
       } else {
         const { w, h, dx, dy } = fitInside(outW, outH, targetW, targetH);
@@ -2202,7 +2236,8 @@ export default function KioskPage() {
     backRotation,
     brightness,
     contrast,
-    freeCropMode
+    freeCropMode,
+    pinCropMode
   ]);
 
   const handleApplyImageStudio = async () => {
@@ -3893,7 +3928,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3905,23 +3940,39 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleToggleFreeCrop(!freeCropMode)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition border ${
-                    freeCropMode
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                      : 'bg-slate-800 text-slate-300 border-slate-700'
-                  }`}
-                >
-                  {freeCropMode ? 'Free Crop: ON' : `Ratio: ${activeLayoutSpec.sizeMm}`}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPinCropMode((prev) => !prev)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition border ${
+                      pinCropMode
+                        ? 'bg-sky-500 text-white border-sky-400'
+                        : 'bg-slate-800 text-slate-300 border-slate-700'
+                    }`}
+                  >
+                    {pinCropMode ? '📌 Pin Crop: ON' : '📌 Pin Crop'}
+                  </button>
+
+                  {!pinCropMode && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFreeCrop(!freeCropMode)}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition border ${
+                        freeCropMode
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                          : 'bg-slate-800 text-slate-300 border-slate-700'
+                      }`}
+                    >
+                      {freeCropMode ? 'Free Crop: ON' : `Ratio: ${activeLayoutSpec.sizeMm}`}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {cropperSourceUrl ? (
@@ -3931,12 +3982,20 @@ export default function KioskPage() {
                       Rotating...
                     </div>
                   )}
-                  <img
-                    ref={cropperImageRef}
-                    src={cropperSourceUrl}
-                    alt="Crop Target"
-                    className="max-h-full max-w-full block"
-                  />
+                  {pinCropMode ? (
+                    <PinCropper
+                      imageUrl={cropperSourceUrl}
+                      pins={pins}
+                      onChange={setPins}
+                    />
+                  ) : (
+                    <img
+                      ref={cropperImageRef}
+                      src={cropperSourceUrl}
+                      alt="Crop Target"
+                      className="max-h-full max-w-full block"
+                    />
+                  )}
                 </div>
               ) : (
                 <div className="w-full h-56 bg-slate-950 rounded-xl border border-dashed border-slate-700 flex flex-col items-center justify-center gap-2 p-4 text-center">
@@ -3998,7 +4057,7 @@ export default function KioskPage() {
                     className="min-h-[42px] px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs shadow flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>✅ {t.useThisCrop}</span>
+                    <span>✅ {pinCropMode ? 'Straighten & Save' : t.useThisCrop}</span>
                   </button>
                 </div>
               )}
@@ -4085,7 +4144,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-                  1. {frontFile ? frontFile.name : 'None'}
+1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -4111,7 +4170,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

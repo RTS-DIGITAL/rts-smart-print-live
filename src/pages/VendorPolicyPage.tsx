@@ -34,7 +34,7 @@ export const VendorPolicyPage: React.FC = () => {
           <h2 className="text-base font-black text-emerald-400">1. Overview &amp; Onboarding</h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>No Payment Gateway Required:</strong> Partner print shops (&ldquo;Vendors&rdquo;) do not need their own payment gateway or merchant account. Customer payments are collected through RTS Print Online&apos;s authorized payment gateway (Cashfree Payments) and split automatically.
+              <strong>No Payment Gateway Required:</strong> Partner print shops (&ldquo;Vendors&rdquo;) do not need their own payment gateway or merchant account. Customer payments are collected through RTS Print Online&apos;s authorized payment gateway (Cashfree Payments or another approved payment partner) and settled per the agreed split schedule.
             </li>
             <li>
               <strong>Accurate Bank / UPI Details:</strong> Vendors must provide valid, active bank account details (Account Number, IFSC, Account Holder Name) or a verified UPI ID, along with valid business/KYC details. RTS Print Online is not responsible for failed or delayed settlements caused by incorrect bank or UPI details submitted by the Vendor.
@@ -53,7 +53,7 @@ export const VendorPolicyPage: React.FC = () => {
               </ul>
             </li>
             <li>
-              <strong>Settlement Cycle:</strong> Vendor payouts are settled automatically to the Vendor&apos;s registered bank account or UPI ID within T+1 to T+2 business days after order completion (excluding bank/public holidays).
+              <strong>Settlement Cycle:</strong> Vendor payouts are typically settled within T+1 to T+2 business days after order completion (excluding bank/public holidays), subject to payment gateway settlement timelines and verification.
             </li>
             <li>
               <strong>Deferred / Held Settlements:</strong> RTS Print Online reserves the right to temporarily defer or hold a Vendor&apos;s settlement if:
@@ -67,13 +67,16 @@ export const VendorPolicyPage: React.FC = () => {
         </section>
 
         <section className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
-          <h2 className="text-base font-black text-emerald-400">3. Order Execution &amp; Quality Standards</h2>
+          <h2 className="text-base font-black text-emerald-400">3. Order Execution, Privacy &amp; Auto-Deletion</h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               Vendors must print documents strictly according to the customer&apos;s selected specifications (page count, color/B&amp;W, paper size, single/double-sided, binding) within the promised turnaround time.
             </li>
             <li>
               Vendors must protect customer privacy and delete/shred any downloaded customer files or misprints after order fulfillment—customer documents must never be stored, shared, or reused.
+            </li>
+            <li>
+              <strong>Automated Cloud Cleanup:</strong> RTS Print Online also automatically deletes uploaded print files from cloud storage once an order is marked printed/completed or after the shop&apos;s configured retention period (default 6 hours).
             </li>
           </ul>
         </section>
@@ -83,7 +86,7 @@ export const VendorPolicyPage: React.FC = () => {
           <p>When a customer requests a cancellation or refund, the split adjustment follows these rules:</p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>Before Printing Starts (Customer Cancellation):</strong> If an order is cancelled before the Vendor begins printing, a 100% refund is issued to the customer, and the Vendor&apos;s unsettled split for that order is reversed to ₹0.
+              <strong>Before Printing Starts (Customer Cancellation):</strong> If an order is cancelled before the Vendor begins printing, a 100% refund is issued to the customer, and the Vendor&apos;s unsettled split for that order is reversed to ₹0. Any non-refundable payment gateway processing charges are borne or adjusted per the platform onboarding terms.
             </li>
             <li>
               <strong>After Printing Starts (Customer Cancellation):</strong> Once a print job is already printed or in progress, customer-initiated cancellations are generally non-refundable unless approved by RTS Print Online.

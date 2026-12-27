@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
-import { A4_MM, A4_300DPI_PX, LAYOUTS, Slot } from '@/lib/printLayouts';
+import { A4_MM, A4_300DPI_PX, LAYOUTS, Slot, slotToPx } from '@/lib/printLayouts';
 import {
   UploadCloud,
   FileText,
@@ -52,28 +52,20 @@ const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MM_TO_PT = 72 / 25.4;
 
 const STANDARD_RATIOS: Record<ImageLayoutType, number | undefined> = {
-  id_card: 85.6 / 54,     // Standard CR80 ID card (~1.585)
-  passport_4: 35 / 45,    // Standard passport photo (~0.778)
-  passport_8: 35 / 45,    // Standard passport photo (~0.778)
-  half_a4: 190 / 133,
+  id_card: LAYOUTS.id_card_pair.cropAspectRatio,
+  passport_4: LAYOUTS.passport_4.cropAspectRatio,
+  passport_8: LAYOUTS.passport_8.cropAspectRatio,
+  half_a4: LAYOUTS.half_page_pair.cropAspectRatio,
   fit_a4: undefined,
   duplex_a4: undefined,
   grid_4: undefined,
   actual_size: undefined,
 };
 
-const DOC_SLOTS: Record<1 | 2 | 4, Slot[]> = {
-  1: [{ x: 10, y: 10, w: 190, h: 277 }],
-  2: [
-    { x: 10, y: 10, w: 190, h: 133 },
-    { x: 10, y: 153, w: 190, h: 133 },
-  ],
-  4: [
-    { x: 10, y: 10, w: 93, h: 133 },
-    { x: 107, y: 10, w: 93, h: 133 },
-    { x: 10, y: 153, w: 93, h: 133 },
-    { x: 107, y: 153, w: 93, h: 133 },
-  ],
+const DOC_SLOTS: Record<1 | 2 | 4, readonly Slot[]> = {
+  1: LAYOUTS.fit_a4.slots,
+  2: LAYOUTS.half_page_pair.slots,
+  4: LAYOUTS.grid_4.slots,
 };
 
 interface ShopConfig {
@@ -1858,24 +1850,18 @@ export default function KioskPage() {
   const extractCurrentCropperBlob = async (): Promise<Blob | null> => {
     if (!cropperInstanceRef.current || !isCropperReady) return null;
 
-    const targetDims =
+    const targetSlot =
       studioLayout === 'id_card'
-        ? { width: 1011, height: 638 } // ~85.6x54mm at 300 DPI
-        : studioLayout === 'passport_4' || studioLayout === 'passport_8'
-        ? { width: 413, height: 531 } // ~35x45mm at 300 DPI
-        : null;
-
-    const slot = activeSlot();
-    const px = (mm: number, full: number, ref: number) => Math.round((mm * full) / ref);
+        ? LAYOUTS.id_card_pair.slots[0]
+        : studioLayout === 'passport_4'
+        ? LAYOUTS.passport_4.slots[0]
+        : studioLayout === 'passport_8'
+        ? LAYOUTS.passport_8.slots[0]
+        : activeSlot();
 
     const croppedCanvas = cropperInstanceRef.current.getCroppedCanvas({
-      ...(targetDims
-        ? targetDims
-        : slot
-        ? {
-            width: px(slot.w, A4_300DPI_PX.w, A4_MM.w),
-            height: px(slot.h, A4_300DPI_PX.h, A4_MM.h),
-          }
+      ...(targetSlot
+        ? slotToPx(targetSlot)
         : {
             maxWidth: A4_300DPI_PX.w,
             maxHeight: A4_300DPI_PX.h,
@@ -3551,9 +3537,6 @@ export default function KioskPage() {
                                   className="min-h-[36px] px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-xl text-[11px] font-extrabold text-slate-800 outline-none"
                                 >
                                   <option value="A4">A4</option>
-                                  <option value="A5">A5</option>
-                                  <option value="Legal">Legal</option>
-                                  <option value="Letter">Letter</option>
                                 </select>
 
                                 <div className="flex items-center gap-1">
@@ -3910,7 +3893,7 @@ export default function KioskPage() {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
+                    1. {studioLayout === 'half_a4' ? 'Top Photo' : studioLayout === 'duplex_a4' ? 'Front Side' : 'Front'} {croppedFrontBlob ? '✓' : ''}
                   </button>
                   {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                     <button
@@ -3922,7 +3905,7 @@ export default function KioskPage() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
+                      2. {studioLayout === 'half_a4' ? 'Bottom Photo' : studioLayout === 'duplex_a4' ? 'Back Side' : 'Back'}{' '}
                       {croppedBackBlob ? '✓' : backFile ? '✓' : '(+ Add)'}
                     </button>
                   )}
@@ -4102,7 +4085,7 @@ export default function KioskPage() {
             <div className="space-y-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-extrabold text-slate-800 truncate max-w-[160px]">
-1. {frontFile ? frontFile.name : 'None'}
+                  1. {frontFile ? frontFile.name : 'None'}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -4128,7 +4111,7 @@ export default function KioskPage() {
               {(studioLayout === 'id_card' || studioLayout === 'half_a4' || studioLayout === 'duplex_a4') && (
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
                   <span className="font-extrabold text-indigo-950 truncate max-w-[160px]">
-2. {backFile ? backFile.name : 'Optional 2nd Photo'}
+                    2. {backFile ? backFile.name : 'Optional 2nd Photo'}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

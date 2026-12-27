@@ -38,7 +38,9 @@ import {
   UserSquare,
   Camera,
   ArrowLeft,
-  QrCode
+  QrCode,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -52,6 +54,29 @@ const HEIC2ANY_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/h
 const CASHFREE_JS_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MM_TO_PT = 72 / 25.4;
+
+type VoiceLang = 'en' | 'ml';
+
+function speakKioskVoice(text: string, lang: VoiceLang) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const targetTag = lang === 'ml' ? 'ml' : 'en';
+    const matched =
+      voices.find((v) => v.lang.toLowerCase().startsWith(`${targetTag}-in`)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(targetTag)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+
+    utter.lang = matched?.lang || (lang === 'ml' ? 'ml-IN' : 'en-IN');
+    if (matched) utter.voice = matched;
+    utter.rate = 0.98;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Ignore speech synthesis errors on restricted devices
+  }
+}
 
 const STANDARD_RATIOS: Record<ImageLayoutType, number | undefined> = {
   id_card: LAYOUTS.id_card_pair.cropAspectRatio,
@@ -112,6 +137,9 @@ interface ShopConfig {
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
   plan_direct_print_allowed?: boolean;
+  plan_voice_alerts_allowed?: boolean;
+  voice_alerts_enabled?: boolean;
+  voice_alerts_lang?: VoiceLang | string | null;
   autopay_allowed?: boolean;
   autopay_status?: string | null;
   qr_only_enabled?: boolean;
@@ -912,6 +940,7 @@ export default function KioskPage() {
 
   // Default kiosk language is English ('en'); users can switch to Malayalam with the header toggle
   const [lang, setLang] = useState<'en' | 'ml'>('en');
+  const [voiceMuted, setVoiceMuted] = useState(false);
   const t = KIOSK_TEXTS[lang];
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -949,6 +978,17 @@ export default function KioskPage() {
   const [utrNumber, setUtrNumber] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
+
+  const isShopVoiceActive = Boolean(
+    shop?.plan_voice_alerts_allowed && shop?.voice_alerts_enabled && !voiceMuted
+  );
+  const activeVoiceLang: VoiceLang =
+    shop?.voice_alerts_lang === 'ml' ? 'ml' : lang === 'ml' ? 'ml' : 'en';
+
+  const announce = (enText: string, mlText: string) => {
+    if (!isShopVoiceActive) return;
+    speakKioskVoice(activeVoiceLang === 'ml' ? mlText : enText, activeVoiceLang);
+  };
 
   // Memory-safe file preview modal state
   const [previewItem, setPreviewItem] = useState<{
@@ -1507,6 +1547,10 @@ export default function KioskPage() {
     if (enteredPin.trim() === (shop.counter_pin || '1234').trim()) {
       setIsUnlocked(true);
       setPinError(false);
+      announce(
+        `Welcome to ${shop.name}. Please upload your document or photo.`,
+        `${shop.name}-ലേക്ക് സ്വാഗതം. ദയവായി നിങ്ങളുടെ ഡോക്യുമെന്റോ ഫോട്ടോയോ അപ്‌ലോഡ് ചെയ്യുക.`
+      );
     } else {
       setPinError(true);
       setEnteredPin('');
@@ -1543,6 +1587,10 @@ export default function KioskPage() {
 
   const handleCategoryClick = (category: ServiceCategory) => {
     setSelectedServiceCategory(category);
+    announce(
+      'Please choose your file to upload.',
+      'ദയവായി അപ്‌ലോഡ് ചെയ്യാനുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക.'
+    );
     setTimeout(() => {
       if (fileInputRef.current) fileInputRef.current.click();
     }, 60);
@@ -1647,12 +1695,24 @@ export default function KioskPage() {
       setItems((prev) => [...prev, ...newPdfItems, pairedItem, ...extraImages]);
       isFreshUploadRef.current = true;
       openImageStudio(pairedItem, newImageItems[1].originalFile);
+      announce(
+        'File uploaded. Please crop and review your layout.',
+        'ഫയൽ അപ്‌ലോഡ് ചെയ്തു. ദയവായി ക്രോപ്പും ലേഔട്ടും പരിശോധിക്കുക.'
+      );
     } else if (newImageItems.length > 0) {
       setItems((prev) => [...prev, ...newPdfItems, ...newImageItems]);
       isFreshUploadRef.current = true;
       openImageStudio(newImageItems[0]);
+      announce(
+        'File uploaded. Please crop and review your layout.',
+        'ഫയൽ അപ്‌ലോഡ് ചെയ്തു. ദയവായി ക്രോപ്പും ലേഔട്ടും പരിശോധിക്കുക.'
+      );
     } else if (newPdfItems.length > 0) {
       setItems((prev) => [...prev, ...newPdfItems]);
+      announce(
+        'PDF uploaded successfully. Choose copies, color, and print.',
+        'PDF ഫയൽ അപ്‌ലോഡ് ചെയ്തു. കോപ്പികളും കളറും തിരഞ്ഞെടുക്കുക.'
+      );
     }
 
     setIsProcessingFiles(false);
@@ -1926,6 +1986,10 @@ export default function KioskPage() {
         lang === 'en' ? '✅ Bottom / Back crop saved!' : '✅ താഴത്തെ / പിൻവശം ക്രോപ്പ് സേവ് ചെയ്തു!'
       );
     }
+    announce(
+      'Crop saved. Review your preview.',
+      'ക്രോപ്പ് സേവ് ചെയ്തു. പ്രിവ്യൂ പരിശോധിക്കുക.'
+    );
     setTimeout(() => setCropAppliedToast(null), 2000);
   };
 
@@ -2721,6 +2785,18 @@ export default function KioskPage() {
         }
       }
 
+      if (isCashMode) {
+        announce(
+          `Order ${orderNumber} received. Please pay cash at the counter.`,
+          `ഓർഡർ ${orderNumber} ലഭിച്ചു. ദയവായി കൗണ്ടറിൽ ക്യാഷ് നൽകുക.`
+        );
+      } else {
+        announce(
+          `Payment received for order ${orderNumber}. Sending to printer. Thank you.`,
+          `ഓർഡർ ${orderNumber} പേയ്‌മെന്റ് ലഭിച്ചു. പ്രിന്റ് ചെയ്യുന്നു. നന്ദി.`
+        );
+      }
+
       navigate(`/shop/${shop.slug}/order/${orderNumber}`, { replace: true });
       return orderNumber;
     } catch (err: any) {
@@ -3051,6 +3127,9 @@ export default function KioskPage() {
     shop?.plan_half_a4_allowed !== false && shop?.half_a4_enabled !== false;
   const isScanPdfEnabled =
     shop?.plan_scan_pdf_allowed !== false && shop?.scan_pdf_enabled !== false;
+  const canShowVoiceButton = Boolean(
+    shop?.plan_voice_alerts_allowed && shop?.voice_alerts_enabled
+  );
 
   const activeLayoutSpec =
     studioLayout === 'duplex_a4'
@@ -3109,6 +3188,28 @@ export default function KioskPage() {
                 <Clock className="w-3 h-3 text-slate-900" />
                 <span>{formattedSessionTimer}</span>
               </span>
+            )}
+
+            {canShowVoiceButton && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextMuted = !voiceMuted;
+                  setVoiceMuted(nextMuted);
+                  if (!nextMuted) {
+                    speakKioskVoice(
+                      activeVoiceLang === 'ml'
+                        ? `${shop.name} വോയ്സ് ഗൈഡ് ഓൺ ചെയ്തു.`
+                        : `${shop.name} voice guide enabled.`,
+                      activeVoiceLang
+                    );
+                  }
+                }}
+                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition shadow-sm"
+                title={voiceMuted ? 'Unmute Voice Guide' : 'Mute Voice Guide'}
+              >
+                {voiceMuted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-emerald-300" />}
+              </button>
             )}
 
             <button
@@ -3652,7 +3753,13 @@ export default function KioskPage() {
 
                         <button
                           type="button"
-                          onClick={() => setShowOrderSummaryPopup(true)}
+                          onClick={() => {
+                            setShowOrderSummaryPopup(true);
+                            announce(
+                              `Please confirm your ${totalPages} pages and total amount ${formattedAmount} rupees.`,
+                              `${totalPages} പേജുകളും ആകെ തുക ${formattedAmount} രൂപയും ഉറപ്പാക്കുക.`
+                            );
+                          }}
                           disabled={submittingOrder || launchingGateway}
                           className="w-full min-h-[50px] py-3.5 bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black rounded-2xl shadow-xl shadow-emerald-500/25 transition flex items-center justify-center gap-2 text-xs sm:text-sm"
                         >
@@ -3849,7 +3956,7 @@ export default function KioskPage() {
                         <strong className={item.isColor ? 'text-pink-600' : 'text-slate-800'}>
                           {item.isColor ? 'Color' : 'B&W'}
                         </strong>{' '}
-                        • {item.isDoubleSided ? '2-Sided' : '1-Sided'}
+                        - {item.isDoubleSided ? '2-Sided' : '1-Sided'}
                       </p>
                       <p className="text-[11px] font-bold text-emerald-700">
                         {item.pages} {item.pages === 1 ? 'pg' : 'pgs'} × {item.copies}{' '}
@@ -3907,6 +4014,10 @@ export default function KioskPage() {
                     handlePayWithShopGateway();
                   } else {
                     setShowCheckout(true);
+                    announce(
+                      `Please complete payment of ${formattedAmount} rupees using UPI.`,
+                      `ദയവായി UPI വഴി ${formattedAmount} രൂപ പേയ്‌മെന്റ് പൂർത്തിയാക്കുക.`
+                    );
                   }
                 }}
                 className="w-1/2 min-h-[46px] py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-2xl text-xs shadow-lg transition flex items-center justify-center gap-1.5"

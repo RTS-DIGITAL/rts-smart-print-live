@@ -43,10 +43,12 @@ import {
   ChevronDown,
   ChevronUp,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Volume2
 } from 'lucide-react';
 
 type ActivePaymentChannel = 'cash' | 'upi_qr' | 'easy_split' | 'own_gateway';
+type VoiceLang = 'en' | 'ml';
 
 interface ShopData {
   id: string;
@@ -117,6 +119,9 @@ interface ShopData {
   plan_self_pg_allowed?: boolean;
   plan_pin_gate_allowed?: boolean;
   plan_direct_print_allowed?: boolean;
+  plan_voice_alerts_allowed?: boolean;
+  voice_alerts_enabled?: boolean;
+  voice_alerts_lang?: VoiceLang | string | null;
   autopay_allowed?: boolean;
   autopay_status?: string | null;
   cashfree_subscription_id?: string | null;
@@ -228,6 +233,27 @@ function loadCashfreeScript(): Promise<boolean> {
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
+}
+
+function speakShopVoice(text: string, lang: VoiceLang) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const targetTag = lang === 'ml' ? 'ml' : 'en';
+    const matched =
+      voices.find((v) => v.lang.toLowerCase().startsWith(`${targetTag}-in`)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(targetTag)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+
+    utter.lang = matched?.lang || (lang === 'ml' ? 'ml-IN' : 'en-IN');
+    if (matched) utter.voice = matched;
+    utter.rate = 0.98;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Ignore speech synthesis errors on restricted devices
+  }
 }
 
 const COMMON_PRINTERS = [
@@ -375,6 +401,12 @@ export default function AdminPage() {
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [isReconnecting, setIsReconnecting] = useState(false);
 
+  // Voice Alerts (Premium Plan gated)
+  const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState<boolean>(false);
+  const [voiceAlertsLang, setVoiceAlertsLang] = useState<VoiceLang>('en');
+  const [voicesReady, setVoicesReady] = useState<boolean>(false);
+  const announcedOrderStatusRef = useRef<Record<string, string>>({});
+
   // Global AutoPay toggle from site_announcements
   const [autopayEnabled, setAutopayEnabled] = useState<boolean>(false);
   const [useAutopayInUpgrade, setUseAutopayInUpgrade] = useState<boolean>(false);
@@ -513,6 +545,14 @@ export default function AdminPage() {
   const lastShopMsgCountRef = useRef<number>(0);
   const shopChatEndRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const handleVoices = () => setVoicesReady(window.speechSynthesis.getVoices().length > 0);
+    handleVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', handleVoices);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', handleVoices);
+  }, []);
+
   const playReplyChime = () => {
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -636,6 +676,10 @@ export default function AdminPage() {
       setUpiId(shopRes.upi_id || '');
       setUpiName(shopRes.upi_name || '');
 
+      const planAllowsVoice = Boolean(shopRes.plan_voice_alerts_allowed ?? false);
+      setVoiceAlertsEnabled(planAllowsVoice ? Boolean(shopRes.voice_alerts_enabled ?? false) : false);
+      setVoiceAlertsLang(shopRes.voice_alerts_lang === 'ml' ? 'ml' : 'en');
+
       const syncedPrinters = Array.isArray(shopRes.available_printers)
         ? shopRes.available_printers.filter((p: any) => typeof p === 'string' && p.trim() !== '')
         : [];
@@ -725,7 +769,39 @@ export default function AdminPage() {
         .order('created_at', { ascending: false })
         .limit(30);
 
-      if (ordersRes) setOrders(ordersRes);
+      if (ordersRes) {
+        setOrders(ordersRes);
+        const canSpeak = isLoggedIn && planAllowsVoice && Boolean(shopRes.voice_alerts_enabled);
+        const lang: VoiceLang = shopRes.voice_alerts_lang === 'ml' ? 'ml' : 'en';
+        for (const row of ordersRes) {
+          const prevStatus = announcedOrderStatusRef.current[row.id];
+          if (prevStatus && prevStatus !== row.status) {
+            if (canSpeak && row.status === 'printing') {
+              speakShopVoice(
+                lang === 'ml'
+                  ? `ഓർഡർ ${row.order_number} പ്രിന്റിംഗ് ആരംഭിച്ചു.`
+                  : `Printing started for order ${row.order_number}.`,
+                lang
+              );
+            } else if (canSpeak && row.status === 'completed') {
+              speakShopVoice(
+                lang === 'ml'
+                  ? `ഓർഡർ ${row.order_number} പ്രിന്റ് തയ്യാറാണ്.`
+                  : `Order ${row.order_number} print is ready.`,
+                lang
+              );
+            }
+          } else if (!prevStatus && canSpeak && (row.status === 'waiting_counter_approval' || row.status === 'pending')) {
+            speakShopVoice(
+              lang === 'ml'
+                ? `പുതിയ പ്രിന്റ് ഓർഡർ എത്തി. ക്യൂ പരിശോധിക്കുക.`
+                : `New print order received. Please check the queue.`,
+              lang
+            );
+          }
+          announcedOrderStatusRef.current[row.id] = row.status;
+        }
+      }
 
       const { data: txRes } = await supabase
         .from('shop_transactions')
@@ -848,7 +924,7 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeSlug]);
+  }, [activeSlug, isLoggedIn]);
 
   useEffect(() => {
     loadShopData();
@@ -1135,7 +1211,8 @@ export default function AdminPage() {
               plan_half_a4_allowed: true,
               plan_self_pg_allowed: isYearlyOrPro,
               plan_pin_gate_allowed: true,
-              plan_direct_print_allowed: isYearlyOrPro
+              plan_direct_print_allowed: isYearlyOrPro,
+              plan_voice_alerts_allowed: isYearlyOrPro
             })
             .eq('id', shop.id);
         } catch {
@@ -1538,6 +1615,15 @@ export default function AdminPage() {
       setIsLoggedIn(true);
       localStorage.setItem(`rts_auth_${activeSlug}`, 'true');
       setLoginError('');
+      if (currentShop.plan_voice_alerts_allowed && currentShop.voice_alerts_enabled) {
+        const lang: VoiceLang = currentShop.voice_alerts_lang === 'ml' ? 'ml' : 'en';
+        speakShopVoice(
+          lang === 'ml'
+            ? `${currentShop.name} കൗണ്ടർ ഡാഷ്‌ബോർഡിലേക്ക് സ്വാഗതം.`
+            : `Welcome to ${currentShop.name} counter dashboard.`,
+          lang
+        );
+      }
     } else {
       setLoginError('Invalid User ID or 6-digit PIN');
     }
@@ -1729,6 +1815,7 @@ export default function AdminPage() {
 
       const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
       const effectivePinGate = shop.plan_pin_gate_allowed === false ? false : isPinProtected;
+      const effectiveVoiceEnabled = shop.plan_voice_alerts_allowed === false ? false : voiceAlertsEnabled;
 
       const corePayload: Record<string, any> = {
         name: shopName,
@@ -1775,7 +1862,9 @@ export default function AdminPage() {
             scan_pdf_enabled: shop.plan_scan_pdf_allowed === false ? false : scanPdfEnabled,
             passport_bw_price: Number(passportBwPrice || 20),
             passport_color_price: Number(passportColorPrice || 40),
-            photo_printer_name: photoPrinter.trim() || null
+            photo_printer_name: photoPrinter.trim() || null,
+            voice_alerts_enabled: effectiveVoiceEnabled,
+            voice_alerts_lang: voiceAlertsLang
           })
           .eq('id', shop.id);
       } catch {
@@ -1802,6 +1891,12 @@ export default function AdminPage() {
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
+      if (shop.plan_voice_alerts_allowed && effectiveVoiceEnabled) {
+        speakShopVoice(
+          voiceAlertsLang === 'ml' ? 'കടയുടെ ക്രമീകരണങ്ങൾ സേവ് ചെയ്തു.' : 'Shop settings saved.',
+          voiceAlertsLang
+        );
+      }
       loadShopData();
     } catch (err: any) {
       alert('Failed to save settings: ' + err.message);
@@ -1839,6 +1934,15 @@ export default function AdminPage() {
             status: 'paid'
           }
         ]);
+      }
+
+      if (shop?.plan_voice_alerts_allowed && voiceAlertsEnabled) {
+        speakShopVoice(
+          voiceAlertsLang === 'ml'
+            ? `ഓർഡർ ${orderRow.order_number} പ്രിന്റിംഗ് ആരംഭിച്ചു.`
+            : `Printing started for order ${orderRow.order_number}.`,
+          voiceAlertsLang
+        );
       }
 
       setSelectedOrderIds((prev) => prev.filter((id) => id !== orderRow.id));
@@ -1886,6 +1990,12 @@ export default function AdminPage() {
         .eq('id', orderRow.id);
 
       if (error) throw error;
+      if (shop?.plan_voice_alerts_allowed && voiceAlertsEnabled) {
+        speakShopVoice(
+          voiceAlertsLang === 'ml' ? 'പ്രിന്റ് ഓർഡർ റദ്ദാക്കി.' : 'Print job cancelled.',
+          voiceAlertsLang
+        );
+      }
       setSelectedOrderIds((prev) => prev.filter((id) => id !== orderRow.id));
       await loadShopData();
     } catch (err: any) {
@@ -1911,6 +2021,12 @@ export default function AdminPage() {
         .in('status', ['paid', 'printing']);
 
       if (error) throw error;
+      if (shop.plan_voice_alerts_allowed && voiceAlertsEnabled) {
+        speakShopVoice(
+          voiceAlertsLang === 'ml' ? 'എല്ലാ പ്രിന്റ് ജോബുകളും നിർത്തി.' : 'Emergency stop activated. Print jobs cancelled.',
+          voiceAlertsLang
+        );
+      }
       setSelectedOrderIds([]);
       alert(
         '🛑 All active print jobs cancelled! If pages are still coming out, cancel the remaining spooler queue on Windows or turn the printer off for 10 seconds.'
@@ -2400,6 +2516,7 @@ export default function AdminPage() {
   const isPlanSelfPgLocked = shop.plan_self_pg_allowed === false;
   const isPlanPinGateLocked = shop.plan_pin_gate_allowed === false;
   const isPlanDirectPrintLocked = shop.plan_direct_print_allowed === false;
+  const isPlanVoiceLocked = shop.plan_voice_alerts_allowed !== true;
 
   const isEasySplitVerified = splitVendorStatus === 'approved' && Boolean(cashfreeVendorId.trim());
   const canShowAutopayOption = autopayEnabled && shop.autopay_allowed !== false;
@@ -2825,6 +2942,64 @@ export default function AdminPage() {
                   <label className="block font-bold text-slate-700 mb-1">📧 Owner Email (Statements)</label>
                   <input type="email" placeholder="shop@gmail.com" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none" />
                 </div>
+              </div>
+
+              {/* VOICE NOTIFICATIONS (PREMIUM PLAN GATED) */}
+              <div className="p-3.5 bg-gradient-to-br from-emerald-50/80 to-teal-50/80 border border-emerald-200 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-extrabold text-emerald-950 flex items-center gap-1.5 text-xs">
+                      <Volume2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>🔊 Voice Notifications (Shop &amp; Kiosk)</span>
+                    </span>
+                    <span className="text-[10px] text-emerald-900 block">
+                      {isPlanVoiceLocked
+                        ? '🔒 Premium Plan feature — contact Super Admin to unlock.'
+                        : 'Reads order alerts, printing start, and completion aloud.'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPlanVoiceLocked}
+                    onClick={() => setVoiceAlertsEnabled(!voiceAlertsEnabled)}
+                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition shrink-0 ${
+                      isPlanVoiceLocked
+                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        : voiceAlertsEnabled
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {isPlanVoiceLocked ? 'LOCKED' : voiceAlertsEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+
+                {!isPlanVoiceLocked && (
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-200/80">
+                    <select
+                      value={voiceAlertsLang}
+                      onChange={(e) => setVoiceAlertsLang(e.target.value === 'ml' ? 'ml' : 'en')}
+                      className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white font-bold text-slate-900 text-[11px] outline-none"
+                    >
+                      <option value="en">English (en-IN)</option>
+                      <option value="ml">Malayalam (ml-IN)</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakShopVoice(
+                          voiceAlertsLang === 'ml'
+                            ? `${shop.name} വോയ്സ് അലർട്ട് സജ്ജമാണ്.`
+                            : `${shop.name} voice alert test successful.`,
+                          voiceAlertsLang
+                        )
+                      }
+                      className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-300 rounded-xl text-[10px] font-black transition shrink-0"
+                    >
+                      {voicesReady ? '🔊 Test Voice' : '🔊 Test (Default)'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* QR-ONLY CONTROLS */}

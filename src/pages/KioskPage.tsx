@@ -6,6 +6,7 @@ import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
 import { A4_MM, A4_300DPI_PX, LAYOUTS, Slot, slotToPx } from '@/lib/printLayouts';
 import PinCropper from '@/components/PinCropper';
 import { warpFourPointsToBlob, Point } from '@/lib/perspectiveWarp';
+import { speakTextWithFallback, VoiceLang } from '@/lib/voiceAnnouncer';
 import {
   UploadCloud,
   FileText,
@@ -54,29 +55,6 @@ const HEIC2ANY_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/h
 const CASHFREE_JS_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MM_TO_PT = 72 / 25.4;
-
-type VoiceLang = 'en' | 'ml';
-
-function speakKioskVoice(text: string, lang: VoiceLang) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const targetTag = lang === 'ml' ? 'ml' : 'en';
-    const matched =
-      voices.find((v) => v.lang.toLowerCase().startsWith(`${targetTag}-in`)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetTag)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-
-    utter.lang = matched?.lang || (lang === 'ml' ? 'ml-IN' : 'en-IN');
-    if (matched) utter.voice = matched;
-    utter.rate = 0.98;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // Ignore speech synthesis errors on restricted devices
-  }
-}
 
 const STANDARD_RATIOS: Record<ImageLayoutType, number | undefined> = {
   id_card: LAYOUTS.id_card_pair.cropAspectRatio,
@@ -987,7 +965,7 @@ export default function KioskPage() {
 
   const announce = (enText: string, mlText: string) => {
     if (!isShopVoiceActive) return;
-    speakKioskVoice(activeVoiceLang === 'ml' ? mlText : enText, activeVoiceLang);
+    speakTextWithFallback(enText, mlText, activeVoiceLang, { fallbackChimeIfNoMl: true });
   };
 
   // Memory-safe file preview modal state
@@ -2792,8 +2770,8 @@ export default function KioskPage() {
         );
       } else {
         announce(
-          `Payment received for order ${orderNumber}. Sending to printer. Thank you.`,
-          `ഓർഡർ ${orderNumber} പേയ്‌മെന്റ് ലഭിച്ചു. പ്രിന്റ് ചെയ്യുന്നു. നന്ദി.`
+          `Payment confirmed for order ${orderNumber}. Your order is sent for printing.`,
+          `ഓർഡർ ${orderNumber} പേയ്‌മെന്റ് ഉറപ്പായി. ഓർഡർ പ്രിന്റിംഗിലേക്ക് അയച്ചു.`
         );
       }
 
@@ -3197,11 +3175,11 @@ export default function KioskPage() {
                   const nextMuted = !voiceMuted;
                   setVoiceMuted(nextMuted);
                   if (!nextMuted) {
-                    speakKioskVoice(
-                      activeVoiceLang === 'ml'
-                        ? `${shop.name} വോയ്സ് ഗൈഡ് ഓൺ ചെയ്തു.`
-                        : `${shop.name} voice guide enabled.`,
-                      activeVoiceLang
+                    speakTextWithFallback(
+                      `${shop.name} voice guide enabled.`,
+                      `${shop.name} വോയ്സ് ഗൈഡ് ഓൺ ചെയ്തു.`,
+                      activeVoiceLang,
+                      { fallbackChimeIfNoMl: true }
                     );
                   }
                 }}

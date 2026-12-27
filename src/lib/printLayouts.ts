@@ -102,3 +102,4 @@ export const LAYOUTS = {
     slots: [{ x: 10, y: 10, w: 190, h: 277 }],
   },
 } as const;
+ 

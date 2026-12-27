@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { PrintStudioEngine } from '@/components/PrintStudioEngine';
 import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
+import { speakTextWithFallback, VoiceLang } from '@/lib/voiceAnnouncer';
 import {
   Printer,
   Settings,
@@ -48,7 +49,6 @@ import {
 } from 'lucide-react';
 
 type ActivePaymentChannel = 'cash' | 'upi_qr' | 'easy_split' | 'own_gateway';
-type VoiceLang = 'en' | 'ml';
 
 interface ShopData {
   id: string;
@@ -235,25 +235,8 @@ function loadCashfreeScript(): Promise<boolean> {
   });
 }
 
-function speakShopVoice(text: string, lang: VoiceLang) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const targetTag = lang === 'ml' ? 'ml' : 'en';
-    const matched =
-      voices.find((v) => v.lang.toLowerCase().startsWith(`${targetTag}-in`)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetTag)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-
-    utter.lang = matched?.lang || (lang === 'ml' ? 'ml-IN' : 'en-IN');
-    if (matched) utter.voice = matched;
-    utter.rate = 0.98;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // Ignore speech synthesis errors on restricted devices
-  }
+function speakShopVoice(textEn: string, textMl: string, lang: VoiceLang) {
+  speakTextWithFallback(textEn, textMl, lang, { fallbackChimeIfNoMl: true });
 }
 
 const COMMON_PRINTERS = [
@@ -405,7 +388,7 @@ export default function AdminPage() {
   const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState<boolean>(false);
   const [voiceAlertsLang, setVoiceAlertsLang] = useState<VoiceLang>('en');
   const [voicesReady, setVoicesReady] = useState<boolean>(false);
-  const announcedOrderStatusRef = useRef<Record<string, string>>({});
+  const readyAnnouncedRef = useRef<Record<string, boolean>>({});
 
   // Global AutoPay toggle from site_announcements
   const [autopayEnabled, setAutopayEnabled] = useState<boolean>(false);
@@ -774,32 +757,14 @@ export default function AdminPage() {
         const canSpeak = isLoggedIn && planAllowsVoice && Boolean(shopRes.voice_alerts_enabled);
         const lang: VoiceLang = shopRes.voice_alerts_lang === 'ml' ? 'ml' : 'en';
         for (const row of ordersRes) {
-          const prevStatus = announcedOrderStatusRef.current[row.id];
-          if (prevStatus && prevStatus !== row.status) {
-            if (canSpeak && row.status === 'printing') {
-              speakShopVoice(
-                lang === 'ml'
-                  ? `ഓർഡർ ${row.order_number} പ്രിന്റിംഗ് ആരംഭിച്ചു.`
-                  : `Printing started for order ${row.order_number}.`,
-                lang
-              );
-            } else if (canSpeak && row.status === 'completed') {
-              speakShopVoice(
-                lang === 'ml'
-                  ? `ഓർഡർ ${row.order_number} പ്രിന്റ് തയ്യാറാണ്.`
-                  : `Order ${row.order_number} print is ready.`,
-                lang
-              );
-            }
-          } else if (!prevStatus && canSpeak && (row.status === 'waiting_counter_approval' || row.status === 'pending')) {
+          if (canSpeak && row.status === 'completed' && !readyAnnouncedRef.current[row.id]) {
+            readyAnnouncedRef.current[row.id] = true;
             speakShopVoice(
-              lang === 'ml'
-                ? `പുതിയ പ്രിന്റ് ഓർഡർ എത്തി. ക്യൂ പരിശോധിക്കുക.`
-                : `New print order received. Please check the queue.`,
+              `Your print is ready. Please collect order ${row.order_number} from the counter.`,
+              `നിങ്ങളുടെ പ്രിന്റ് തയ്യാറാണ്. ഓർഡർ ${row.order_number} കൗണ്ടറിൽ നിന്ന് എടുക്കുക.`,
               lang
             );
           }
-          announcedOrderStatusRef.current[row.id] = row.status;
         }
       }
 
@@ -1618,9 +1583,8 @@ export default function AdminPage() {
       if (currentShop.plan_voice_alerts_allowed && currentShop.voice_alerts_enabled) {
         const lang: VoiceLang = currentShop.voice_alerts_lang === 'ml' ? 'ml' : 'en';
         speakShopVoice(
-          lang === 'ml'
-            ? `${currentShop.name} കൗണ്ടർ ഡാഷ്‌ബോർഡിലേക്ക് സ്വാഗതം.`
-            : `Welcome to ${currentShop.name} counter dashboard.`,
+          `Welcome to ${currentShop.name} counter dashboard.`,
+          `${currentShop.name} കൗണ്ടർ ഡാഷ്‌ബോർഡിലേക്ക് സ്വാഗതം.`,
           lang
         );
       }
@@ -1892,10 +1856,7 @@ export default function AdminPage() {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
       if (shop.plan_voice_alerts_allowed && effectiveVoiceEnabled) {
-        speakShopVoice(
-          voiceAlertsLang === 'ml' ? 'കടയുടെ ക്രമീകരണങ്ങൾ സേവ് ചെയ്തു.' : 'Shop settings saved.',
-          voiceAlertsLang
-        );
+        speakShopVoice('Shop settings saved.', 'കടയുടെ ക്രമീകരണങ്ങൾ സേവ് ചെയ്തു.', voiceAlertsLang);
       }
       loadShopData();
     } catch (err: any) {
@@ -1934,15 +1895,6 @@ export default function AdminPage() {
             status: 'paid'
           }
         ]);
-      }
-
-      if (shop?.plan_voice_alerts_allowed && voiceAlertsEnabled) {
-        speakShopVoice(
-          voiceAlertsLang === 'ml'
-            ? `ഓർഡർ ${orderRow.order_number} പ്രിന്റിംഗ് ആരംഭിച്ചു.`
-            : `Printing started for order ${orderRow.order_number}.`,
-          voiceAlertsLang
-        );
       }
 
       setSelectedOrderIds((prev) => prev.filter((id) => id !== orderRow.id));
@@ -1990,12 +1942,6 @@ export default function AdminPage() {
         .eq('id', orderRow.id);
 
       if (error) throw error;
-      if (shop?.plan_voice_alerts_allowed && voiceAlertsEnabled) {
-        speakShopVoice(
-          voiceAlertsLang === 'ml' ? 'പ്രിന്റ് ഓർഡർ റദ്ദാക്കി.' : 'Print job cancelled.',
-          voiceAlertsLang
-        );
-      }
       setSelectedOrderIds((prev) => prev.filter((id) => id !== orderRow.id));
       await loadShopData();
     } catch (err: any) {
@@ -2021,12 +1967,6 @@ export default function AdminPage() {
         .in('status', ['paid', 'printing']);
 
       if (error) throw error;
-      if (shop.plan_voice_alerts_allowed && voiceAlertsEnabled) {
-        speakShopVoice(
-          voiceAlertsLang === 'ml' ? 'എല്ലാ പ്രിന്റ് ജോബുകളും നിർത്തി.' : 'Emergency stop activated. Print jobs cancelled.',
-          voiceAlertsLang
-        );
-      }
       setSelectedOrderIds([]);
       alert(
         '🛑 All active print jobs cancelled! If pages are still coming out, cancel the remaining spooler queue on Windows or turn the printer off for 10 seconds.'
@@ -2955,7 +2895,7 @@ export default function AdminPage() {
                     <span className="text-[10px] text-emerald-900 block">
                       {isPlanVoiceLocked
                         ? '🔒 Premium Plan feature — contact Super Admin to unlock.'
-                        : 'Reads order alerts, printing start, and completion aloud.'}
+                        : 'Announces order start through payment confirmation, then print ready.'}
                     </span>
                   </div>
                   <button
@@ -2975,29 +2915,33 @@ export default function AdminPage() {
                 </div>
 
                 {!isPlanVoiceLocked && (
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-200/80">
-                    <select
-                      value={voiceAlertsLang}
-                      onChange={(e) => setVoiceAlertsLang(e.target.value === 'ml' ? 'ml' : 'en')}
-                      className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white font-bold text-slate-900 text-[11px] outline-none"
-                    >
-                      <option value="en">English (en-IN)</option>
-                      <option value="ml">Malayalam (ml-IN)</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        speakShopVoice(
-                          voiceAlertsLang === 'ml'
-                            ? `${shop.name} വോയ്സ് അലർട്ട് സജ്ജമാണ്.`
-                            : `${shop.name} voice alert test successful.`,
-                          voiceAlertsLang
-                        )
-                      }
-                      className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-300 rounded-xl text-[10px] font-black transition shrink-0"
-                    >
-                      {voicesReady ? '🔊 Test Voice' : '🔊 Test (Default)'}
-                    </button>
+                  <div className="space-y-1.5 pt-1 border-t border-emerald-200/80">
+                    <div className="flex items-center justify-between gap-2">
+                      <select
+                        value={voiceAlertsLang}
+                        onChange={(e) => setVoiceAlertsLang(e.target.value === 'ml' ? 'ml' : 'en')}
+                        className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white font-bold text-slate-900 text-[11px] outline-none"
+                      >
+                        <option value="en">English (en-IN)</option>
+                        <option value="ml">Malayalam (ml-IN)</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakShopVoice(
+                            `${shop.name} voice alert test successful.`,
+                            `${shop.name} വോയ്സ് അലർട്ട് സജ്ജമാണ്.`,
+                            voiceAlertsLang
+                          )
+                        }
+                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-300 rounded-xl text-[10px] font-black transition shrink-0"
+                      >
+                        {voicesReady ? '🔊 Test Voice' : '🔊 Test (Default)'}
+                      </button>
+                    </div>
+                    <p className="text-[9px] text-emerald-900/80">
+                      Malayalam uses device voice; falls back to chime + English if missing.
+                    </p>
                   </div>
                 )}
               </div>

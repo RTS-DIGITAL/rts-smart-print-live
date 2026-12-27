@@ -1,12 +1,21 @@
 export const A4_MM = { w: 210, h: 297 };
-export const DPI_300_SCALE = 11.8110236; // 300 / 25.4 -> 2480 x 3508 px
+export const DPI_300_SCALE = 300 / 25.4; // 11.8110236 -> 2480 x 3508 px
 export const A4_300DPI_PX = {
   w: Math.round(A4_MM.w * DPI_300_SCALE), // 2480 px
   h: Math.round(A4_MM.h * DPI_300_SCALE), // 3508 px
 };
 export const MM_TO_PT = 72 / 25.4; // PDF points (595.28 x 841.89 pt)
 
+export const ID_TOP_MARGIN_MM = 30; // Change to 10 to save top paper space
+
 export type Slot = { x: number; y: number; w: number; h: number };
+
+export function slotToPx(slot: Slot) {
+  return {
+    width: Math.round(slot.w * DPI_300_SCALE),
+    height: Math.round(slot.h * DPI_300_SCALE),
+  };
+}
 
 export function buildGrid(
   cols: number,
@@ -44,15 +53,15 @@ export const LAYOUTS = {
     cropAspectRatio: 85.6 / 54,
     sizeMm: '85.6 × 54 mm',
     slots: [
-      { x: 14.4, y: 30, w: 85.6, h: 54 },
-      { x: 110, y: 30, w: 85.6, h: 54 },
+      { x: 14.4, y: ID_TOP_MARGIN_MM, w: 85.6, h: 54 },
+      { x: 110, y: ID_TOP_MARGIN_MM, w: 85.6, h: 54 },
     ],
   },
   id_card_single: {
     label: 'ID Card Single (One Side)',
     cropAspectRatio: 85.6 / 54,
     sizeMm: '85.6 × 54 mm',
-    slots: [{ x: 62.2, y: 30, w: 85.6, h: 54 }],
+    slots: [{ x: 62.2, y: ID_TOP_MARGIN_MM, w: 85.6, h: 54 }],
   },
   half_page_pair: {
     label: 'Two Images Top & Bottom (½ A4 Each)',
@@ -64,7 +73,7 @@ export const LAYOUTS = {
     ],
   },
   grid_4: {
-    label: '4 Per Page Grid (2×2)',
+    label: '4 Per Page Grid (2×2, 4 mm gap)',
     cropAspectRatio: 93 / 133,
     sizeMm: '93 × 133 mm',
     slots: [
@@ -86,14 +95,8 @@ export const LAYOUTS = {
     sizeMm: '35 × 45 mm',
     slots: buildGrid(4, 2, 35, 45, 5, 10),
   },
-  visa_2x2_4: {
-    label: '2×2 Inch Photo — 4 Per Sheet (51 × 51 mm)',
-    cropAspectRatio: 1,
-    sizeMm: '51 × 51 mm',
-    slots: buildGrid(2, 2, 51, 51, 6, 10),
-  },
   fit_a4: {
-    label: 'Full A4 Page (10 mm Safe Margin)',
+    label: 'Full A4 Page (printable area 190 × 277 mm)',
     cropAspectRatio: NaN,
     sizeMm: '190 × 277 mm',
     slots: [{ x: 10, y: 10, w: 190, h: 277 }],

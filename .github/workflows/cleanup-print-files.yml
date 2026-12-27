@@ -1,0 +1,18 @@
+name: Cleanup Expired Print Files
+
+on:
+  schedule:
+    - cron: "0 * * * *" # Every hour at :00 UTC
+  workflow_dispatch: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger cleanup_print_files
+        run: |
+          curl --fail-with-body -X POST \
+            "https://ofceclxxygsqfuaxnqfj.supabase.co/functions/v1/shop-gateway-checkout" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.CLEANUP_CRON_SECRET }}" \
+            -d '{"action":"cleanup_print_files"}'

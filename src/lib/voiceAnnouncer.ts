@@ -2,13 +2,19 @@ export type VoiceLang = 'en' | 'ml' | 'both';
 
 export type KioskVoiceCue =
   | 'welcome'
+  | 'enter_pin'
+  | 'pin_incorrect'
   | 'pick_file'
   | 'file_uploaded'
   | 'crop_saved'
   | 'confirm_order'
   | 'pay_upi'
   | 'pay_cash'
-  | 'payment_confirmed';
+  | 'payment_confirmed'
+  | 'session_warning_2m'
+  | 'session_expired'
+  | 'session_used'
+  | 'thank_you_visit_again';
 
 export type StudioGuideKey =
   | 'fit_a4'
@@ -18,7 +24,17 @@ export type StudioGuideKey =
   | 'passport_4'
   | 'passport_8'
   | 'pin_crop'
-  | 'save_crop';
+  | 'free_crop'
+  | 'rotate'
+  | 'reset_crop'
+  | 'save_crop'
+  | 'apply_a4'
+  | 'preview_file'
+  | 'remove_file'
+  | 'color_mode'
+  | 'bw_mode'
+  | 'single_sided'
+  | 'double_sided';
 
 interface QueuedUtterance {
   text: string;
@@ -34,6 +50,14 @@ const KIOSK_CUE_TEXT: Record<KioskVoiceCue, { en: string; ml: string }> = {
   welcome: {
     en: 'Welcome. Please choose what you want to print.',
     ml: 'സ്വാഗതം. പ്രിന്റ് ചെയ്യേണ്ടത് തിരഞ്ഞെടുക്കുക.',
+  },
+  enter_pin: {
+    en: 'Please enter the counter PIN shown below the scanner.',
+    ml: 'സ്കാനറിന് താഴെ കാണുന്ന കൗണ്ടർ പിൻ നൽകുക.',
+  },
+  pin_incorrect: {
+    en: 'Incorrect PIN. Please check the counter standee and try again.',
+    ml: 'തെറ്റായ പിൻ. കൗണ്ടറിൽ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
   },
   pick_file: {
     en: 'Please select your file to upload.',
@@ -60,8 +84,24 @@ const KIOSK_CUE_TEXT: Record<KioskVoiceCue, { en: string; ml: string }> = {
     ml: 'ഓർഡർ ലഭിച്ചു. കൗണ്ടറിൽ ക്യാഷ് നൽകുക.',
   },
   payment_confirmed: {
-    en: 'Payment confirmed. Your order is sent to the counter.',
-    ml: 'പേയ്‌മെന്റ് ഉറപ്പായി. ഓർഡർ കൗണ്ടറിലേക്ക് അയച്ചു.',
+    en: 'Payment confirmed. Your order is sent to the counter. Thank you, visit again.',
+    ml: 'പേയ്‌മെന്റ് ഉറപ്പായി. ഓർഡർ കൗണ്ടറിലേക്ക് അയച്ചു. നന്ദി, വീണ്ടും സന്ദർശിക്കുക.',
+  },
+  session_warning_2m: {
+    en: 'Only 2 minutes left. Please complete your order quickly.',
+    ml: '2 മിനിറ്റ് മാത്രമേ ബാക്കിയുള്ളൂ. ദയവായി ഓർഡർ വേഗം പൂർത്തിയാക്കുക.',
+  },
+  session_expired: {
+    en: 'This window has expired. Please scan the counter QR code once more.',
+    ml: 'ഈ സെഷൻ അവസാനിച്ചു. ദയവായി കൗണ്ടറിലെ QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
+  },
+  session_used: {
+    en: 'This session is already used. Please scan the counter QR code once more for a new order.',
+    ml: 'ഈ സെഷൻ ഉപയോഗിച്ചുകഴിഞ്ഞു. പുതിയ ഓർഡറിനായി QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.',
+  },
+  thank_you_visit_again: {
+    en: 'Thank you for printing with us. Please visit again.',
+    ml: 'ഞങ്ങളോടൊപ്പം പ്രിന്റ് ചെയ്തതിന് നന്ദി. വീണ്ടും സന്ദർശിക്കുക.',
   },
 };
 
@@ -94,9 +134,49 @@ const STUDIO_GUIDES: Record<StudioGuideKey, { en: string; ml: string }> = {
     en: 'Pin crop enabled. Drag the four corners to straighten.',
     ml: 'പിൻ ക്രോപ്പ് ഓൺ ചെയ്തു. നാല് മൂലകളും വലിച്ച് നേരെയാക്കുക.',
   },
+  free_crop: {
+    en: 'Free crop mode enabled.',
+    ml: 'ഫ്രീ ക്രോപ്പ് ഓൺ ചെയ്തു.',
+  },
+  rotate: {
+    en: 'Image rotated.',
+    ml: 'ഫോട്ടോ തിരിച്ചു.',
+  },
+  reset_crop: {
+    en: 'Crop reset.',
+    ml: 'ക്രോപ്പ് റീസെറ്റ് ചെയ്തു.',
+  },
   save_crop: {
     en: 'Crop saved. Check the A4 preview below.',
     ml: 'ക്രോപ്പ് സേവ് ചെയ്തു. താഴെയുള്ള പ്രിവ്യൂ പരിശോധിക്കുക.',
+  },
+  apply_a4: {
+    en: 'Applied to A4 sheet.',
+    ml: 'A4 ഷീറ്റിലേക്ക് സേവ് ചെയ്തു.',
+  },
+  preview_file: {
+    en: 'Opening file preview.',
+    ml: 'ഫയൽ പ്രിവ്യൂ തുറക്കുന്നു.',
+  },
+  remove_file: {
+    en: 'File removed.',
+    ml: 'ഫയൽ നീക്കം ചെയ്തു.',
+  },
+  color_mode: {
+    en: 'Color print selected.',
+    ml: 'കളർ പ്രിന്റ് തിരഞ്ഞെടുത്തു.',
+  },
+  bw_mode: {
+    en: 'Black and white print selected.',
+    ml: 'ബ്ലാക്ക് ആൻഡ് വൈറ്റ് പ്രിന്റ് തിരഞ്ഞെടുത്തു.',
+  },
+  single_sided: {
+    en: 'One-sided print selected.',
+    ml: 'ഒരു വശം പ്രിന്റ് തിരഞ്ഞെടുത്തു.',
+  },
+  double_sided: {
+    en: 'Two-sided print selected.',
+    ml: 'രണ്ട് വശം പ്രിന്റ് തിരഞ്ഞെടുത്തു.',
   },
 };
 
@@ -174,10 +254,6 @@ export function clearVoiceQueue() {
   }
 }
 
-/**
- * Call once inside a user tap/click handler on mobile (iOS Safari / Android Chrome)
- * to unlock Web Speech API audio.
- */
 export function unlockBrowserVoice() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
@@ -226,9 +302,17 @@ export function speakTextWithFallback(
   processQueue();
 }
 
-export function speakKioskCue(cue: KioskVoiceCue, lang: VoiceLang, volume?: number) {
+export function speakKioskCue(
+  cue: KioskVoiceCue,
+  lang: VoiceLang,
+  options?: { volume?: number; interrupt?: boolean }
+) {
   const entry = KIOSK_CUE_TEXT[cue];
-  speakTextWithFallback(entry.en, entry.ml, lang, { fallbackChimeIfNoMl: true, volume });
+  speakTextWithFallback(entry.en, entry.ml, lang, {
+    fallbackChimeIfNoMl: true,
+    volume: options?.volume,
+    interrupt: options?.interrupt,
+  });
 }
 
 export function speakStudioGuide(
@@ -257,8 +341,8 @@ export function speakPrintReadyOnce(
   announcedMapRef.current[orderKey] = true;
 
   speakTextWithFallback(
-    `Your print is ready. Please collect order ${orderNumber} from the counter.`,
-    `നിങ്ങളുടെ പ്രിന്റ് തയ്യാറാണ്. ഓർഡർ ${orderNumber} കൗണ്ടറിൽ നിന്ന് എടുക്കുക.`,
+    `Your print is ready. Please collect order ${orderNumber} from the counter. Thank you, visit again.`,
+    `നിങ്ങളുടെ പ്രിന്റ് തയ്യാറാണ്. ഓർഡർ ${orderNumber} കൗണ്ടറിൽ നിന്ന് എടുക്കുക. നന്ദി, വീണ്ടും സന്ദർശിക്കുക.`,
     lang,
     { fallbackChimeIfNoMl: true, volume }
   );

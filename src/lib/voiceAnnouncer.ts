@@ -1,4 +1,4 @@
-export type VoiceLang = 'en' | 'ml';
+export type VoiceLang = 'en' | 'ml' | 'both';
 
 export type KioskVoiceCue =
   | 'welcome'
@@ -20,6 +20,16 @@ export type StudioGuideKey =
   | 'pin_crop'
   | 'save_crop';
 
+interface QueuedUtterance {
+  text: string;
+  langTag: string;
+  volume: number;
+  rate: number;
+}
+
+const speechQueue: QueuedUtterance[] = [];
+let isSpeaking = false;
+
 const KIOSK_CUE_TEXT: Record<KioskVoiceCue, { en: string; ml: string }> = {
   welcome: {
     en: 'Welcome. Please choose what you want to print.',
@@ -30,7 +40,7 @@ const KIOSK_CUE_TEXT: Record<KioskVoiceCue, { en: string; ml: string }> = {
     ml: 'അപ്‌ലോഡ് ചെയ്യാനുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക.',
   },
   file_uploaded: {
-    en: 'File uploaded. Check layout, copies, and color.',
+    en: 'File uploaded. Check copies, color, and layout.',
     ml: 'ഫയൽ അപ്‌ലോഡ് ചെയ്തു. കോപ്പിയും കളറും പരിശോധിക്കുക.',
   },
   crop_saved: {
@@ -50,15 +60,15 @@ const KIOSK_CUE_TEXT: Record<KioskVoiceCue, { en: string; ml: string }> = {
     ml: 'ഓർഡർ ലഭിച്ചു. കൗണ്ടറിൽ ക്യാഷ് നൽകുക.',
   },
   payment_confirmed: {
-    en: 'Payment confirmed. Your order is sent for printing.',
-    ml: 'പേയ്‌മെന്റ് ഉറപ്പായി. ഓർഡർ പ്രിന്റിംഗിലേക്ക് അയച്ചു.',
+    en: 'Payment confirmed. Your order is sent to the counter.',
+    ml: 'പേയ്‌മെന്റ് ഉറപ്പായി. ഓർഡർ കൗണ്ടറിലേക്ക് അയച്ചു.',
   },
 };
 
 const STUDIO_GUIDES: Record<StudioGuideKey, { en: string; ml: string }> = {
   fit_a4: {
-    en: 'Full A4 sheet selected. Fits one page on A4.',
-    ml: 'ഫുൾ A4 ഷീറ്റ് തിരഞ്ഞെടുത്തു. ഒരു പേജ് A4-ൽ വരും.',
+    en: 'Full A4 sheet selected.',
+    ml: 'ഫുൾ A4 ഷീറ്റ് തിരഞ്ഞെടുത്തു.',
   },
   duplex_a4: {
     en: 'Front and back A4 selected for two-sided printing.',
@@ -92,8 +102,7 @@ const STUDIO_GUIDES: Record<StudioGuideKey, { en: string; ml: string }> = {
 
 export function hasMalayalamVoice(): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  return window
-    .speechSynthesis
+  return window.speechSynthesis
     .getVoices()
     .some((v) => v.lang.toLowerCase().startsWith('ml'));
 }
@@ -120,68 +129,129 @@ function playSoftChime() {
   }
 }
 
+function processQueue() {
+  if (isSpeaking || speechQueue.length === 0) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    speechQueue.length = 0;
+    return;
+  }
+
+  const next = speechQueue.shift()!;
+  const voices = window.speechSynthesis.getVoices();
+  const isMl = next.langTag.toLowerCase().startsWith('ml');
+  const chosenVoice = isMl
+    ? voices.find((v) => v.lang.toLowerCase().startsWith('ml'))
+    : voices.find((v) => v.lang.toLowerCase() === 'en-in') ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+
+  isSpeaking = true;
+  try {
+    const utter = new SpeechSynthesisUtterance(next.text);
+    utter.voice = chosenVoice || null;
+    utter.lang = chosenVoice?.lang || next.langTag;
+    utter.volume = Math.max(0, Math.min(1, next.volume));
+    utter.rate = next.rate;
+
+    const done = () => {
+      isSpeaking = false;
+      processQueue();
+    };
+    utter.onend = done;
+    utter.onerror = done;
+
+    window.speechSynthesis.speak(utter);
+  } catch {
+    isSpeaking = false;
+    processQueue();
+  }
+}
+
+export function clearVoiceQueue() {
+  speechQueue.length = 0;
+  isSpeaking = false;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+/**
+ * Call once inside a user tap/click handler on mobile (iOS Safari / Android Chrome)
+ * to unlock Web Speech API audio.
+ */
+export function unlockBrowserVoice() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const silent = new SpeechSynthesisUtterance('');
+    silent.volume = 0;
+    window.speechSynthesis.speak(silent);
+  } catch {
+    // Ignore
+  }
+}
+
 export function speakTextWithFallback(
   textEn: string,
   textMl: string,
   lang: VoiceLang,
-  options?: { fallbackChimeIfNoMl?: boolean }
+  options?: { fallbackChimeIfNoMl?: boolean; volume?: number; rate?: number; interrupt?: boolean }
 ) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
-  const voices = window.speechSynthesis.getVoices();
-  const mlVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ml'));
-  const enVoice =
-    voices.find((v) => v.lang.toLowerCase() === 'en-in') ||
-    voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+  const volume = options?.volume ?? 0.9;
+  const rate = options?.rate ?? 0.96;
+  const mlAvailable = hasMalayalamVoice();
 
-  let phrase = textEn;
-  let chosenVoice = enVoice;
+  if (options?.interrupt) {
+    clearVoiceQueue();
+  }
 
-  if (lang === 'ml') {
-    if (mlVoice) {
-      phrase = textMl;
-      chosenVoice = mlVoice;
+  if (lang === 'both') {
+    speechQueue.push({ text: textEn, langTag: 'en-IN', volume, rate });
+    if (mlAvailable) {
+      speechQueue.push({ text: textMl, langTag: 'ml-IN', volume, rate });
     } else if (options?.fallbackChimeIfNoMl) {
       playSoftChime();
     }
+  } else if (lang === 'ml') {
+    if (mlAvailable) {
+      speechQueue.push({ text: textMl, langTag: 'ml-IN', volume, rate });
+    } else {
+      if (options?.fallbackChimeIfNoMl) playSoftChime();
+      speechQueue.push({ text: textEn, langTag: 'en-IN', volume, rate });
+    }
+  } else {
+    speechQueue.push({ text: textEn, langTag: 'en-IN', volume, rate });
   }
 
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(phrase);
-    if (chosenVoice) {
-      utter.voice = chosenVoice;
-      utter.lang = chosenVoice.lang;
-    } else {
-      utter.lang = 'en-IN';
-    }
-    utter.rate = 0.96;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // Ignore TTS error
-  }
+  processQueue();
 }
 
-export function speakKioskCue(cue: KioskVoiceCue, lang: VoiceLang) {
+export function speakKioskCue(cue: KioskVoiceCue, lang: VoiceLang, volume?: number) {
   const entry = KIOSK_CUE_TEXT[cue];
-  speakTextWithFallback(entry.en, entry.ml, lang, { fallbackChimeIfNoMl: true });
+  speakTextWithFallback(entry.en, entry.ml, lang, { fallbackChimeIfNoMl: true, volume });
 }
 
 export function speakStudioGuide(
   key: StudioGuideKey,
   lang: VoiceLang,
-  enabled: boolean
+  enabled: boolean,
+  volume?: number
 ) {
   if (!enabled) return;
   const g = STUDIO_GUIDES[key];
-  speakTextWithFallback(g.en, g.ml, lang, { fallbackChimeIfNoMl: true });
+  speakTextWithFallback(g.en, g.ml, lang, {
+    fallbackChimeIfNoMl: true,
+    volume,
+    interrupt: true,
+  });
 }
 
 export function speakPrintReadyOnce(
   orderNumber: string,
   lang: VoiceLang,
   announcedMapRef: { current: Record<string, boolean> },
-  orderKey: string
+  orderKey: string,
+  volume?: number
 ) {
   if (announcedMapRef.current[orderKey]) return;
   announcedMapRef.current[orderKey] = true;
@@ -190,6 +260,6 @@ export function speakPrintReadyOnce(
     `Your print is ready. Please collect order ${orderNumber} from the counter.`,
     `നിങ്ങളുടെ പ്രിന്റ് തയ്യാറാണ്. ഓർഡർ ${orderNumber} കൗണ്ടറിൽ നിന്ന് എടുക്കുക.`,
     lang,
-    { fallbackChimeIfNoMl: true }
+    { fallbackChimeIfNoMl: true, volume }
   );
 }

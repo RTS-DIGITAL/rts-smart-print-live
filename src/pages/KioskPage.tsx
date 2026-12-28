@@ -6,7 +6,14 @@ import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
 import { A4_MM, A4_300DPI_PX, LAYOUTS, Slot, slotToPx } from '@/lib/printLayouts';
 import PinCropper from '@/components/PinCropper';
 import { warpFourPointsToBlob, Point } from '@/lib/perspectiveWarp';
-import { speakTextWithFallback, VoiceLang } from '@/lib/voiceAnnouncer';
+import {
+  speakTextWithFallback,
+  speakKioskCue,
+  speakStudioGuide,
+  unlockBrowserVoice,
+  VoiceLang,
+  StudioGuideKey
+} from '@/lib/voiceAnnouncer';
 import {
   UploadCloud,
   FileText,
@@ -957,6 +964,10 @@ export default function KioskPage() {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
 
+  const warned2MinRef = useRef(false);
+  const announcedPinRef = useRef(false);
+  const announcedLockReasonRef = useRef<string | null>(null);
+
   const isShopVoiceActive = Boolean(
     shop?.plan_voice_alerts_allowed && shop?.voice_alerts_enabled && !voiceMuted
   );
@@ -992,6 +1003,7 @@ export default function KioskPage() {
       kind,
       summary,
     });
+    speakStudioGuide('preview_file', activeVoiceLang, isShopVoiceActive);
   };
 
   const closeFilePreview = () => {
@@ -1518,6 +1530,51 @@ export default function KioskPage() {
   ]);
   // ======================== END OF PART 1 OF 2 ========================
   // ======================== KioskPage.tsx — PART 2 OF 2 ========================
+  const isPinGateActive =
+    shop?.plan_pin_gate_allowed !== false && Boolean(shop?.is_pin_protected);
+
+  // Voice Alert: Prompt for Counter PIN below scanner
+  useEffect(() => {
+    if (!isShopVoiceActive || !shop) return;
+    if (isPinGateActive && !isUnlocked && scanUnlocked && !announcedPinRef.current) {
+      announcedPinRef.current = true;
+      speakKioskCue('enter_pin', activeVoiceLang);
+    }
+  }, [isShopVoiceActive, shop, isPinGateActive, isUnlocked, scanUnlocked, activeVoiceLang]);
+
+  // Voice Alert: 2-minute window expiry warning
+  useEffect(() => {
+    if (!isShopVoiceActive || !shop?.qr_only_enabled || !scanUnlocked) return;
+    if (
+      sessionSecondsLeft !== null &&
+      sessionSecondsLeft <= 120 &&
+      sessionSecondsLeft > 0 &&
+      !warned2MinRef.current
+    ) {
+      warned2MinRef.current = true;
+      speakKioskCue('session_warning_2m', activeVoiceLang);
+    }
+    if (sessionSecondsLeft !== null && sessionSecondsLeft > 120) {
+      warned2MinRef.current = false;
+    }
+  }, [isShopVoiceActive, shop?.qr_only_enabled, scanUnlocked, sessionSecondsLeft, activeVoiceLang]);
+
+  // Voice Alert: Expired / Already-used window on refresh (when link sharing is OFF)
+  useEffect(() => {
+    if (!isShopVoiceActive || !shop?.qr_only_enabled || scanUnlocked) {
+      announcedLockReasonRef.current = null;
+      return;
+    }
+    if (announcedLockReasonRef.current === scanLockReason) return;
+    announcedLockReasonRef.current = scanLockReason;
+
+    if (scanLockReason === 'used') {
+      speakKioskCue('session_used', activeVoiceLang);
+    } else {
+      speakKioskCue('session_expired', activeVoiceLang);
+    }
+  }, [isShopVoiceActive, shop?.qr_only_enabled, scanUnlocked, scanLockReason, activeVoiceLang]);
+
   const handleVerifyPin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!shop) return;
@@ -1532,6 +1589,9 @@ export default function KioskPage() {
     } else {
       setPinError(true);
       setEnteredPin('');
+      if (isShopVoiceActive) {
+        speakKioskCue('pin_incorrect', activeVoiceLang);
+      }
     }
   };
 
@@ -1565,10 +1625,9 @@ export default function KioskPage() {
 
   const handleCategoryClick = (category: ServiceCategory) => {
     setSelectedServiceCategory(category);
-    announce(
-      'Please choose your file to upload.',
-      'ദയവായി അപ്‌ലോഡ് ചെയ്യാനുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക.'
-    );
+    if (isShopVoiceActive) {
+      speakKioskCue('pick_file', activeVoiceLang);
+    }
     setTimeout(() => {
       if (fileInputRef.current) fileInputRef.current.click();
     }, 60);
@@ -1673,24 +1732,15 @@ export default function KioskPage() {
       setItems((prev) => [...prev, ...newPdfItems, pairedItem, ...extraImages]);
       isFreshUploadRef.current = true;
       openImageStudio(pairedItem, newImageItems[1].originalFile);
-      announce(
-        'File uploaded. Please crop and review your layout.',
-        'ഫയൽ അപ്‌ലോഡ് ചെയ്തു. ദയവായി ക്രോപ്പും ലേഔട്ടും പരിശോധിക്കുക.'
-      );
+      if (isShopVoiceActive) speakKioskCue('file_uploaded', activeVoiceLang);
     } else if (newImageItems.length > 0) {
       setItems((prev) => [...prev, ...newPdfItems, ...newImageItems]);
       isFreshUploadRef.current = true;
       openImageStudio(newImageItems[0]);
-      announce(
-        'File uploaded. Please crop and review your layout.',
-        'ഫയൽ അപ്‌ലോഡ് ചെയ്തു. ദയവായി ക്രോപ്പും ലേഔട്ടും പരിശോധിക്കുക.'
-      );
+      if (isShopVoiceActive) speakKioskCue('file_uploaded', activeVoiceLang);
     } else if (newPdfItems.length > 0) {
       setItems((prev) => [...prev, ...newPdfItems]);
-      announce(
-        'PDF uploaded successfully. Choose copies, color, and print.',
-        'PDF ഫയൽ അപ്‌ലോഡ് ചെയ്തു. കോപ്പികളും കളറും തിരഞ്ഞെടുക്കുക.'
-      );
+      if (isShopVoiceActive) speakKioskCue('file_uploaded', activeVoiceLang);
     }
 
     setIsProcessingFiles(false);
@@ -1785,6 +1835,17 @@ export default function KioskPage() {
     setCroppedFrontBlob(null);
     setCroppedBackBlob(null);
 
+    if (
+      layout === 'fit_a4' ||
+      layout === 'duplex_a4' ||
+      layout === 'half_a4' ||
+      layout === 'id_card' ||
+      layout === 'passport_4' ||
+      layout === 'passport_8'
+    ) {
+      speakStudioGuide(layout as StudioGuideKey, activeVoiceLang, isShopVoiceActive);
+    }
+
     let nextBack = backFile;
     if ((layout === 'id_card' || layout === 'half_a4' || layout === 'duplex_a4') && !nextBack && editingItem) {
       const candidate = items.find(
@@ -1816,6 +1877,9 @@ export default function KioskPage() {
     setCroppedFrontBlob(null);
     setCroppedBackBlob(null);
     applyCropperRatioForCurrentState(studioLayout, nextFree);
+    if (nextFree) {
+      speakStudioGuide('free_crop', activeVoiceLang, isShopVoiceActive);
+    }
   };
 
   useEffect(() => {
@@ -1964,10 +2028,7 @@ export default function KioskPage() {
         lang === 'en' ? '✅ Bottom / Back crop saved!' : '✅ താഴത്തെ / പിൻവശം ക്രോപ്പ് സേവ് ചെയ്തു!'
       );
     }
-    announce(
-      'Crop saved. Review your preview.',
-      'ക്രോപ്പ് സേവ് ചെയ്തു. പ്രിവ്യൂ പരിശോധിക്കുക.'
-    );
+    speakStudioGuide('save_crop', activeVoiceLang, isShopVoiceActive);
     setTimeout(() => setCropAppliedToast(null), 2000);
   };
 
@@ -1989,6 +2050,7 @@ export default function KioskPage() {
       setCroppedBackBlob(null);
       setBackRotation(0);
     }
+    speakStudioGuide('reset_crop', activeVoiceLang, isShopVoiceActive);
   };
 
   const handleRotateCropper = async (deg: number) => {
@@ -2008,6 +2070,7 @@ export default function KioskPage() {
         setCroppedBackBlob(null);
         setBackRotation(0);
       }
+      speakStudioGuide('rotate', activeVoiceLang, isShopVoiceActive);
     } catch (err) {
       console.error('Physical rotation error:', err);
     } finally {
@@ -2385,6 +2448,7 @@ export default function KioskPage() {
       setLastEditedItemId(editingItem.id);
       setEditingItem(null);
       setShowEditConfirmPopup(true);
+      speakStudioGuide('apply_a4', activeVoiceLang, isShopVoiceActive);
     } catch (err: any) {
       alert('Failed to apply layout: ' + (err?.message || String(err)));
     } finally {
@@ -2394,6 +2458,7 @@ export default function KioskPage() {
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
+    speakStudioGuide('remove_file', activeVoiceLang, isShopVoiceActive);
   };
 
   const updateItem = (id: string, updates: Partial<UploadedItem>) => {
@@ -2467,8 +2532,6 @@ export default function KioskPage() {
     : (shop?.gateway_provider || 'cashfree').toLowerCase();
   const isDuplexSupported =
     shop?.plan_duplex_allowed !== false && (shop?.duplex_supported ?? true);
-  const isPinGateActive =
-    shop?.plan_pin_gate_allowed !== false && Boolean(shop?.is_pin_protected);
 
   const upiQrPayload = cleanUpiId
     ? `upi://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(payeeName)}&am=${formattedAmount}&cu=INR`
@@ -2764,15 +2827,13 @@ export default function KioskPage() {
       }
 
       if (isCashMode) {
+        if (isShopVoiceActive) speakKioskCue('pay_cash', activeVoiceLang);
         announce(
-          `Order ${orderNumber} received. Please pay cash at the counter.`,
-          `ഓർഡർ ${orderNumber} ലഭിച്ചു. ദയവായി കൗണ്ടറിൽ ക്യാഷ് നൽകുക.`
+          'Thank you for printing with us. Please visit again.',
+          'ഞങ്ങളോടൊപ്പം പ്രിന്റ് ചെയ്തതിന് നന്ദി. വീണ്ടും സന്ദർശിക്കുക.'
         );
       } else {
-        announce(
-          `Payment confirmed for order ${orderNumber}. Your order is sent for printing.`,
-          `ഓർഡർ ${orderNumber} പേയ്‌മെന്റ് ഉറപ്പായി. ഓർഡർ പ്രിന്റിംഗിലേക്ക് അയച്ചു.`
-        );
+        if (isShopVoiceActive) speakKioskCue('payment_confirmed', activeVoiceLang);
       }
 
       navigate(`/shop/${shop.slug}/order/${orderNumber}`, { replace: true });
@@ -2833,6 +2894,7 @@ export default function KioskPage() {
         await markOrderPaidLocally(shop.id, targetPrintNo, cfOrderId, isSplit);
         clearPendingCashfreeSession(shop.id);
         setShowCheckout(false);
+        if (isShopVoiceActive) speakKioskCue('payment_confirmed', activeVoiceLang);
         navigate(`/shop/${shop.slug}/order/${targetPrintNo || cfOrderId}`, { replace: true });
       } else {
         setPendingCashfreeOrderId(cfOrderId);
@@ -3175,6 +3237,7 @@ export default function KioskPage() {
                   const nextMuted = !voiceMuted;
                   setVoiceMuted(nextMuted);
                   if (!nextMuted) {
+                    unlockBrowserVoice();
                     speakTextWithFallback(
                       `${shop.name} voice guide enabled.`,
                       `${shop.name} വോയ്സ് ഗൈഡ് ഓൺ ചെയ്തു.`,
@@ -3658,7 +3721,10 @@ export default function KioskPage() {
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
-                                    onClick={() => updateItem(item.id, { isColor: false })}
+                                    onClick={() => {
+                                      updateItem(item.id, { isColor: false });
+                                      speakStudioGuide('bw_mode', activeVoiceLang, isShopVoiceActive);
+                                    }}
                                     className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
                                       !item.isColor ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-600'
                                     }`}
@@ -3667,7 +3733,10 @@ export default function KioskPage() {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => updateItem(item.id, { isColor: true })}
+                                    onClick={() => {
+                                      updateItem(item.id, { isColor: true });
+                                      speakStudioGuide('color_mode', activeVoiceLang, isShopVoiceActive);
+                                    }}
                                     className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
                                       item.isColor ? 'bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow' : 'bg-slate-100 text-slate-600'
                                     }`}
@@ -3680,7 +3749,10 @@ export default function KioskPage() {
                                   <div className="flex items-center gap-1">
                                     <button
                                       type="button"
-                                      onClick={() => updateItem(item.id, { isDoubleSided: false })}
+                                      onClick={() => {
+                                        updateItem(item.id, { isDoubleSided: false });
+                                        speakStudioGuide('single_sided', activeVoiceLang, isShopVoiceActive);
+                                      }}
                                       className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
                                         !item.isDoubleSided ? 'bg-blue-600 text-white shadow' : 'bg-slate-100 text-slate-600'
                                       }`}
@@ -3689,7 +3761,10 @@ export default function KioskPage() {
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => updateItem(item.id, { isDoubleSided: true })}
+                                      onClick={() => {
+                                        updateItem(item.id, { isDoubleSided: true });
+                                        speakStudioGuide('double_sided', activeVoiceLang, isShopVoiceActive);
+                                      }}
                                       className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
                                         item.isDoubleSided ? 'bg-blue-600 text-white shadow' : 'bg-slate-100 text-slate-600'
                                       }`}
@@ -4172,7 +4247,13 @@ export default function KioskPage() {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPinCropMode((prev) => !prev)}
+                    onClick={() => {
+                      const nextPin = !pinCropMode;
+                      setPinCropMode(nextPin);
+                      if (nextPin) {
+                        speakStudioGuide('pin_crop', activeVoiceLang, isShopVoiceActive);
+                      }
+                    }}
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition border ${
                       pinCropMode
                         ? 'bg-sky-500 text-white border-sky-400'

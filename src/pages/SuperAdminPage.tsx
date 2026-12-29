@@ -4854,14 +4854,20 @@ export const SuperAdminPage: React.FC = () => {
                 adminPopup.type === 'success' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
               }`}
             >
-              OK
+              <button
+                type="button"
+                onClick={() => setAdminPopup(null)}
+                className={`w-full py-2.5 rounded-xl font-black text-xs text-white ${
+                  adminPopup.type === 'success' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
+                }`}
+              >
+                OK
               </button>
             </div>
           </div>
         )}
-      </main>
     </div>
   );
+};
 
 export default SuperAdminPage;
-// ======================== END OF PART 2 OF 2 ========================

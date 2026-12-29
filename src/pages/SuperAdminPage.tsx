@@ -1969,8 +1969,7 @@ export const SuperAdminPage: React.FC = () => {
             </button>
           </div>
         </div>
-// ======================== END OF PART 1 OF 2 ========================
-        // ======================== SuperAdminPage.tsx — PART 2 OF 2 ========================
+
         {showLiveChatInbox && (
           <div className="bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
             <div className="bg-gradient-to-r from-[#1a1c4b] via-[#0f3443] to-[#0b3b42] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">

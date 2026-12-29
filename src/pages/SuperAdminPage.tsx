@@ -4862,7 +4862,6 @@ export const SuperAdminPage: React.FC = () => {
       </main>
     </div>
   );
-};
 
 export default SuperAdminPage;
 // ======================== END OF PART 2 OF 2 ========================

@@ -97,7 +97,6 @@ interface ShopTenant {
   bank_ifsc?: string | null;
   daily_statement_enabled?: boolean;
   duplex_supported?: boolean;
-  // Cashfree Easy Split Vendor Fields
   split_vendor_status?: 'none' | 'pending' | 'approved' | 'rejected' | string | null;
   cashfree_vendor_id?: string | null;
   vendor_business_type?: string | null;
@@ -109,7 +108,6 @@ interface ShopTenant {
   vendor_policy_accepted_at?: string | null;
   split_commission_percent?: number | null;
   split_fixed_fee?: number | null;
-  // Plan-Based Feature Controls
   plan_id_card_allowed?: boolean;
   plan_passport_allowed?: boolean;
   plan_scan_pdf_allowed?: boolean;
@@ -121,14 +119,12 @@ interface ShopTenant {
   plan_voice_alerts_allowed?: boolean;
   voice_alerts_enabled?: boolean;
   voice_alerts_lang?: 'en' | 'ml' | string | null;
-  // AutoPay & Billing Summary Fields
   autopay_allowed?: boolean;
   autopay_status?: string | null;
   cashfree_subscription_id?: string | null;
   last_paid_at?: string | null;
   last_paid_amount?: number | null;
   next_billing_at?: string | null;
-  // QR-Only Anti-Fraud Session Controls
   qr_only_enabled?: boolean;
   scan_session_minutes?: number | null;
   qr_scan_token?: string | null;
@@ -308,7 +304,6 @@ export const SuperAdminPage: React.FC = () => {
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [adminPopup, setAdminPopup] = useState<AdminResultPopup | null>(null);
 
-  // Agent Update Alert Broadcast State
   const [agentUpdateEnabled, setAgentUpdateEnabled] = useState<boolean>(false);
   const [agentUpdateVersion, setAgentUpdateVersion] = useState<string>('1.0.9.0');
   const [agentUpdateMessage, setAgentUpdateMessage] = useState<string>(
@@ -325,7 +320,6 @@ export const SuperAdminPage: React.FC = () => {
   const [dispatchingAllStatements, setDispatchingAllStatements] = useState<boolean>(false);
   const [sendingSelectedShopEmail, setSendingSelectedShopEmail] = useState<boolean>(false);
 
-  // Free Trial Mode, AutoPay Toggle & Central Subscription Gateway States
   const [freeTrialEnabled, setFreeTrialEnabled] = useState<boolean>(true);
   const [autopayEnabled, setAutopayEnabled] = useState<boolean>(false);
   const [subGatewayProvider, setSubGatewayProvider] = useState<string>('cashfree');
@@ -333,7 +327,6 @@ export const SuperAdminPage: React.FC = () => {
   const [subGatewayKeySecret, setSubGatewayKeySecret] = useState<string>('');
   const [savingSubConfig, setSavingSubConfig] = useState<boolean>(false);
 
-  // Super Admin Reviews & Likes State
   const [reviewsList, setReviewsList] = useState<ReviewRow[]>([]);
   const [likesData, setLikesData] = useState({ likes: 150, dislikes: 2 });
   const [showReviewsPublicly, setShowReviewsPublicly] = useState<boolean>(true);
@@ -443,9 +436,7 @@ export const SuperAdminPage: React.FC = () => {
         if (shopErr) throw shopErr;
       }
 
-      if (clear) {
-        setAgentUpdateEnabled(false);
-      }
+      if (clear) setAgentUpdateEnabled(false);
 
       setAdminPopup({
         type: 'success',
@@ -493,7 +484,7 @@ export const SuperAdminPage: React.FC = () => {
           updated_at: new Date().toISOString()
         });
         if (fallbackErr) {
-          throw new Error(`Could not save to site_announcements: ${fallbackErr.message}. Run the SQL migration to add free_trial_enabled, autopay_enabled, subscription_gateway_provider, and subscription_gateway_key_id.`);
+          throw new Error(`Could not save to site_announcements: ${fallbackErr.message}.`);
         }
         setSchemaWarning(`Saved Free Trial & Gateway, but autopay_enabled column is missing: ${annErr.message}`);
       }
@@ -597,7 +588,7 @@ export const SuperAdminPage: React.FC = () => {
           })
         }).catch((err) => console.error('Activation email alert failed:', err));
         alert(`📧 Official activation email (with Microsoft Store link) sent successfully to ${email}!`);
-      } catch (err) {
+      } catch {
         alert('Failed to send automated email.');
       }
     } else {
@@ -752,8 +743,7 @@ export const SuperAdminPage: React.FC = () => {
       });
     }
   };
-  // ======================== END OF PART 1 OF 2 ========================
-  // ======================== SuperAdminPage.tsx — PART 2 OF 2 ========================
+
   const handleOpenVendorDoc = async (docPath: string) => {
     try {
       const { data, error } = await supabase.storage
@@ -1789,7 +1779,8 @@ export const SuperAdminPage: React.FC = () => {
 
   const pendingReviews = reviewsList.filter(r => !r.is_approved);
   const approvedReviews = reviewsList.filter(r => r.is_approved);
-
+// ======================== END OF PART 1 OF 2 ========================
+  // ======================== SuperAdminPage.tsx — PART 2 OF 2 ========================
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 pb-16">
       <header className="bg-slate-900/85 backdrop-blur border-b border-slate-800 px-6 py-4 sticky top-0 z-40 flex flex-wrap justify-between items-center gap-3">
@@ -1888,7 +1879,6 @@ export const SuperAdminPage: React.FC = () => {
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Statements &amp; Split</span>
             </button>
-
             <button
               onClick={() => setActiveTab('reviews')}
               className={`px-4 py-1.5 rounded-xl font-bold transition flex items-center gap-1 ${
@@ -1980,21 +1970,370 @@ export const SuperAdminPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Keep all existing JSX sections from your Part 2 below, plus the popup */}
+        {showLiveChatInbox && (
+          <div className="bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1a1c4b] via-[#0f3443] to-[#0b3b42] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <MessageCircle className="w-5 h-5 text-emerald-400" />
+                  <h2 className="text-base font-black text-white">Live Customer Support Chat Inbox</h2>
+                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    Real-Time Sync + First Submit Email Alert
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 mt-1">
+                  Select a customer on the left to view their Name, Phone, Email &amp; messages.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextState = !soundEnabled;
+                    setSoundEnabled(nextState);
+                    soundEnabledRef.current = nextState;
+                    if (nextState) playChatAlertSound();
+                  }}
+                  className="px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 border bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                >
+                  {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
+                </button>
+                <div className="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1">
+                  <Clock className="w-3.5 h-3.5 text-amber-300" />
+                  <select
+                    value={chatTimeoutMinutes}
+                    disabled={savingTimeout}
+                    onChange={(e) => handleUpdateChatTimeout(Number(e.target.value))}
+                    className="bg-slate-900 text-amber-300 font-extrabold text-xs rounded-lg px-2 py-0.5 outline-none border border-slate-700"
+                  >
+                    <option value={5}>5 Min</option>
+                    <option value={10}>10 Min</option>
+                    <option value={15}>15 Min</option>
+                    <option value={20}>20 Min</option>
+                  </select>
+                </div>
+                <button type="button" onClick={fetchChatsOnly} className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs">
+                  Refresh Chats
+                </button>
+                <button type="button" onClick={() => setShowLiveChatInbox(false)} className="p-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 min-h-[340px]">
+              <div className="md:col-span-4 border-r border-slate-200 bg-slate-50/70 overflow-y-auto max-h-[380px] divide-y divide-slate-200">
+                {supportChats.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">No customer chats yet.</div>
+                ) : (
+                  supportChats.map((chat) => (
+                    <div
+                      key={chat.id}
+                      onClick={() => handleSelectCustomerChat(chat)}
+                      className={`p-4 cursor-pointer transition relative group ${
+                        chat.id === selectedChatId ? 'bg-teal-50/90 border-l-4 border-teal-600' : 'hover:bg-slate-100/80'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-extrabold text-xs text-slate-900">{chat.customer_name}</span>
+                        {chat.unread_admin && <span className="px-2 py-0.5 bg-rose-500 text-white text-[9px] font-black rounded-full">NEW</span>}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">📞 {chat.customer_phone} • ✉️ {chat.customer_email}</p>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteCustomerChat(chat.id, e)}
+                        className="opacity-0 group-hover:opacity-100 absolute top-3 right-3 p-1 text-slate-400 hover:text-rose-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-8 flex flex-col justify-between bg-white">
+                <div className="p-5 flex-1 overflow-y-auto max-h-[260px] space-y-2.5 bg-slate-50/40 text-xs">
+                  {!activeSupportChat ? (
+                    <div className="h-40 flex items-center justify-center text-slate-400">Select a conversation on the left.</div>
+                  ) : (
+                    (activeSupportChat.messages || []).map((msg) => (
+                      <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`rounded-2xl px-3.5 py-2 max-w-[78%] ${
+                          msg.sender === 'admin' ? 'bg-[#0b5c58] text-white' : 'bg-white border border-slate-200 text-slate-900'
+                        }`}>
+                          <p className="whitespace-pre-line">{msg.text}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <form onSubmit={handleSendAdminChatReply} className="p-3.5 bg-white border-t border-slate-200 flex items-center gap-3">
+                  <input
+                    type="text"
+                    disabled={!activeSupportChat || sendingAdminReply}
+                    placeholder="Type your reply..."
+                    value={adminReplyText}
+                    onChange={(e) => setAdminReplyText(e.target.value)}
+                    className="flex-1 px-4 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none text-slate-800"
+                  />
+                  <button type="submit" disabled={!activeSupportChat || sendingAdminReply || !adminReplyText.trim()} className="px-5 py-2 bg-[#0b5c58] text-white font-extrabold rounded-xl text-xs">
+                    Send Reply →
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'shops' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-lg flex flex-col md:flex-row items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-amber-400 shrink-0">
+                <Megaphone className="w-4 h-4" />
+                <span>Broadcast Notice (All Shops):</span>
+              </div>
+              <input
+                type="text"
+                placeholder="Type an announcement for all shop admin panels..."
+                value={broadcastText}
+                onChange={(e) => setBroadcastText(e.target.value)}
+                className="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none"
+              />
+              <button type="button" disabled={sendingBroadcast} onClick={() => handleSendGlobalBroadcast(false)} className="px-3.5 py-2 bg-amber-500 text-slate-950 font-black rounded-xl text-xs">
+                Send to All
+              </button>
+              <button type="button" disabled={sendingBroadcast} onClick={() => handleSendGlobalBroadcast(true)} className="px-3 py-2 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs">
+                Clear All
+              </button>
+            </div>
+
+            <div className="flex justify-between items-center gap-4">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by shop name, slug, or pairing code..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-2xl pl-10 pr-4 py-2 text-xs text-white outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800">
+                    <tr>
+                      <th className="py-3 px-4">Shop &amp; ID</th>
+                      <th className="py-3 px-4">Pairing Code &amp; Device</th>
+                      <th className="py-3 px-4">Downloads</th>
+                      <th className="py-3 px-4">Plan</th>
+                      <th className="py-3 px-4">Countdown</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                    {filteredShops.map((shop) => {
+                      const isSuspended = shop.subscription_status === 'suspended';
+                      const { days, isExpired } = calculateDaysRemaining(shop.approved_at, shop.subscription_days || 7);
+                      const usedDl = shop.download_count || 0;
+                      const maxDl = shop.max_downloads || 3;
+                      const seenMs = shop.agent_last_seen ? new Date(shop.agent_last_seen).getTime() : 0;
+                      const agentOnline = seenMs > 0 && Date.now() - seenMs < 90_000;
+
+                      return (
+                        <tr key={shop.id} className="hover:bg-slate-800/30">
+                          <td className="py-3.5 px-4">
+                            <span className="font-extrabold text-white text-sm block">{shop.name}</span>
+                            <span className="text-[11px] font-mono text-emerald-400">/shop/{shop.slug}</span>
+                          </td>
+                          <td className="py-3.5 px-4 space-y-1">
+                            <span className="font-mono font-black text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20 text-xs inline-block">
+                              {shop.pairing_code || '---'}
+                            </span>
+                            <span className={`block w-fit text-[9px] font-black px-2 py-0.5 rounded-full ${
+                              agentOnline ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                            }`}>
+                              {agentOnline ? '🟢 Online' : '⚪ Offline'}
+                            </span>
+                            {shop.active_agent_device_name && (
+                              <span className="block text-[9px] text-slate-400 font-mono">💻 {shop.active_agent_device_name}</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className="font-mono font-bold text-blue-300">{usedDl}/{maxDl}</span>
+                            {shop.download_requested && (
+                              <button type="button" onClick={() => handleQuickUnlockDownload(shop)} className="ml-2 px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold">
+                                Unlock
+                              </button>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-white">{shop.selected_plan}</td>
+                          <td className="py-3.5 px-4 font-mono font-black text-xs">
+                            <span className={isExpired ? 'text-rose-400' : days <= 7 ? 'text-amber-400' : 'text-emerald-400'}>
+                              {formatCountdownLabel(shop.approved_at, shop.subscription_days || 7)}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 uppercase text-[10px] font-black">{shop.subscription_status}</td>
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {shop.active_agent_device_id && (
+                                <button type="button" onClick={() => handleResetShopDeviceLock(shop)} className="px-2 py-1.5 bg-amber-950/70 text-amber-300 border border-amber-700/60 rounded-xl text-[10px] font-bold">
+                                  Reset PC
+                                </button>
+                              )}
+                              <button type="button" onClick={() => openVendorWindow(shop)} className="px-2.5 py-1.5 bg-teal-950/70 text-teal-300 border border-teal-700/60 rounded-xl text-[10px] font-bold">
+                                Vendor
+                              </button>
+                              {isSuspended ? (
+                                <button type="button" onClick={() => handleReactivateShop(shop)} className="px-2.5 py-1.5 bg-emerald-600 text-white rounded-xl text-[10px] font-bold">
+                                  Re-Approve
+                                </button>
+                              ) : (
+                                <button type="button" onClick={() => handleSuspendShop(shop)} className="px-2.5 py-1.5 bg-rose-950/70 text-rose-300 border border-rose-800/80 rounded-xl text-[10px] font-bold">
+                                  Suspend
+                                </button>
+                              )}
+                              <button type="button" onClick={() => openManageModal(shop)} className="px-2.5 py-1.5 bg-slate-800 text-slate-200 rounded-xl text-[10px] font-bold">
+                                Manage
+                              </button>
+                              <button type="button" onClick={() => handleDeleteShop(shop)} className="p-1.5 bg-rose-950/50 text-rose-400 rounded-xl">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                              <a href={`/shop/${shop.slug}/admin`} target="_blank" rel="noreferrer" className="p-1.5 bg-slate-800 text-slate-300 rounded-xl">
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'inquiries' && (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+            <h2 className="text-base font-black text-white">Pending Partner Inquiries ({inquiries.length})</h2>
+            <div className="divide-y divide-slate-800">
+              {inquiries.map((inq) => (
+                <div key={inq.id} className="py-4 flex flex-wrap justify-between items-center gap-3">
+                  <div>
+                    <h3 className="font-extrabold text-sm text-white">{inq.business_name}</h3>
+                    <p className="text-xs text-slate-400">{inq.owner_name} • {inq.phone} • {inq.email}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {inq.status !== 'approved' && (
+                      <button type="button" disabled={approvingInquiryId === inq.id} onClick={() => handleApproveAndCreateShop(inq)} className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl font-bold text-xs">
+                        {approvingInquiryId === inq.id ? 'Provisioning...' : 'Approve & Create Shop'}
+                      </button>
+                    )}
+                    <a href={getWhatsAppKitLink(inq)} target="_blank" rel="noreferrer" className="px-3 py-1.5 bg-emerald-500 text-slate-950 font-black rounded-xl text-xs">
+                      WhatsApp Kit
+                    </a>
+                    <button type="button" onClick={() => handleDeleteInquiry(inq)} className="p-1.5 bg-rose-950/50 text-rose-400 rounded-xl">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'pricing' && (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+            <h2 className="text-base font-black text-white">Subscription Mode &amp; Plans</h2>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setFreeTrialEnabled(!freeTrialEnabled)} className="px-4 py-2 rounded-xl font-black text-xs bg-emerald-600 text-white">
+                {freeTrialEnabled ? '🎁 Free Trial: ON' : '💳 Free Trial: OFF'}
+              </button>
+              <button type="button" onClick={() => setAutopayEnabled(!autopayEnabled)} className="px-4 py-2 rounded-xl font-black text-xs bg-sky-500 text-slate-950">
+                {autopayEnabled ? '🔁 AutoPay: ON' : '🔁 AutoPay: OFF'}
+              </button>
+              <button type="button" disabled={savingSubConfig} onClick={handleSaveSubscriptionConfig} className="px-4 py-2 rounded-xl font-black text-xs bg-indigo-600 text-white">
+                {savingSubConfig ? 'Saving...' : 'Save Subscription Settings'}
+              </button>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              {plans.map((plan) => (
+                <div key={plan.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-xs">
+                  <div className="font-black text-white">{plan.name}</div>
+                  <div className="text-emerald-400 font-mono">₹{plan.offer_price} / {plan.billing_period}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'statements' && (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <h2 className="text-base font-black text-white">Statements &amp; Split Ledger</h2>
+              <button type="button" disabled={dispatchingAllStatements} onClick={handleDispatchAllDailyStatements} className="px-4 py-2 bg-emerald-600 text-white font-black rounded-xl text-xs">
+                {dispatchingAllStatements ? 'Sending...' : 'Send Today 8:00 PM Statement Email to All Shops'}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                <span className="text-slate-400 block">Gross Volume</span>
+                <span className="text-xl font-black font-mono text-white">₹{adminTotalGross.toFixed(2)}</span>
+              </div>
+              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                <span className="text-slate-400 block">Direct Shop</span>
+                <span className="text-xl font-black font-mono text-emerald-400">₹{adminDirectShopTotal.toFixed(2)}</span>
+              </div>
+              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                <span className="text-slate-400 block">Est. Net Split Payout</span>
+                <span className="text-xl font-black font-mono text-teal-300">₹{adminSplitStats.estimatedNetPayout.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'reviews' && (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <h2 className="text-base font-black text-white">Reviews &amp; Likes</h2>
+              <button type="button" disabled={savingReviewsSettings} onClick={handleSaveReviewsAndLikes} className="px-4 py-2 bg-amber-500 text-slate-950 font-black rounded-xl text-xs">
+                {savingReviewsSettings ? 'Saving...' : 'Save Reviews & Likes Settings'}
+              </button>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              {reviewsList.map((rev) => (
+                <div key={rev.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs space-y-2">
+                  <div className="font-bold text-white">{rev.author_name} ({'⭐'.repeat(rev.rating)})</div>
+                  <p className="text-slate-300">{rev.comment_text}</p>
+                  <div className="flex gap-2">
+                    {!rev.is_approved && (
+                      <button type="button" onClick={() => handleApproveReview(rev.id)} className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold">
+                        Approve
+                      </button>
+                    )}
+                    <button type="button" onClick={() => handleDeleteReview(rev.id)} className="px-2.5 py-1 bg-rose-950 text-rose-300 rounded-lg text-[10px] font-bold">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* RESULT POPUP */}
         {adminPopup && (
           <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
             <div className={`bg-slate-900 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border-2 ${
               adminPopup.type === 'success' ? 'border-emerald-500/60' : 'border-rose-500/60'
             }`}>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  {adminPopup.type === 'success' ? (
-                    <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-                  ) : (
-                    <AlertTriangle className="w-6 h-6 text-rose-400" />
-                  )}
-                  <h3 className="text-base font-black text-white">{adminPopup.title}</h3>
-                </div>
+                <h3 className="text-base font-black text-white">{adminPopup.title}</h3>
                 <button type="button" onClick={() => setAdminPopup(null)} className="text-slate-400 hover:text-white">
                   <X className="w-4 h-4" />
                 </button>

@@ -4855,10 +4855,10 @@ export const SuperAdminPage: React.FC = () => {
               }`}
             >
               OK
-            </button>
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
       </main>
     </div>
   );

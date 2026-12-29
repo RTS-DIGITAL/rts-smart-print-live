@@ -134,6 +134,8 @@ interface ShopData {
   direct_link_until?: string | null;
   max_pages_per_session?: number | null;
   max_copies_per_session?: number | null;
+  active_agent_device_id?: string | null;
+  active_agent_device_name?: string | null;
 }
 
 interface OrderRow {
@@ -188,12 +190,30 @@ interface UpgradePlanOption {
   features: string[];
 }
 
+interface SaveResultPopup {
+  type: 'success' | 'error';
+  title: string;
+  changes: string[];
+  errorMessage?: string;
+}
+
 const AGENT_DOWNLOAD_URL = "https://github.com/RTS-DIGITAL/rts-smart-print-live/releases/download/v1.0.0/RTS-Print-Setup.exe";
 const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9P2C1QTM2853";
 const IS_STORE_CERTIFIED = true;
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbytAx6dxUypNjcrwCHWh537MguDjcvVYqdduYfe4k9_d3-x_HW8xPwc3vxt2NxTpNs/exec";
 const RAZORPAY_JS_URL = "https://checkout.razorpay.com/v1/checkout.js";
 const CASHFREE_JS_URL = "https://sdk.cashfree.com/js/v3/cashfree.js";
+
+function isVirtualPrinterName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.includes('microsoft print to pdf') ||
+    lower.includes('xps document writer') ||
+    lower.includes('onenote') ||
+    lower === 'fax' ||
+    lower.includes('microsoft fax')
+  );
+}
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -242,7 +262,6 @@ function speakShopVoice(textEn: string, textMl: string, lang: VoiceLang) {
 const COMMON_PRINTERS = [
   "Brother DCP-T830DW Printer",
   "Brother DCP-T730DW Printer",
-  "Microsoft Print to PDF",
   "Canon LBP2900",
   "Brother DCP-T720DW",
   "Brother DCP-T426W",
@@ -257,7 +276,8 @@ const COMMON_PRINTERS = [
   "Canon G2010 series",
   "Canon G3010 series",
   "POS-58-Series",
-  "POS-80-Printer"
+  "POS-80-Printer",
+  "Microsoft Print to PDF"
 ];
 
 const SHOP_ADMIN_FAQS = [
@@ -379,6 +399,8 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [savePopup, setSavePopup] = useState<SaveResultPopup | null>(null);
+  const [resettingDevice, setResettingDevice] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [requestingUnlock, setRequestingUnlock] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -1389,6 +1411,7 @@ export default function AdminPage() {
       setUpgradingSubscription(false);
     }
   };
+  // ======================== END OF PART 1 OF 2 ========================
   // ======================== AdminPage.tsx — PART 2 OF 2 ========================
   const handleToggleQrOnlyMode = () => {
     const nextQrOnly = !qrOnlyEnabled;
@@ -1397,6 +1420,50 @@ export default function AdminPage() {
       setDirectLinkUntil(new Date(Date.now() + 30 * 60 * 1000).toISOString());
     } else {
       setDirectLinkUntil(null);
+    }
+  };
+
+  const handleResetPairedDevice = async () => {
+    if (!shop) return;
+    if (
+      !window.confirm(
+        'Disconnect the currently paired PC/laptop?\n\nThis clears the active device lock so you can pair a new shop PC with your 6-digit code.'
+      )
+    ) {
+      return;
+    }
+
+    setResettingDevice(true);
+    try {
+      const { error } = await supabase
+        .from('shops')
+        .update({
+          active_agent_device_id: null,
+          active_agent_device_name: null
+        })
+        .eq('id', shop.id);
+
+      if (error) throw error;
+
+      setSavePopup({
+        type: 'success',
+        title: 'Paired PC Disconnected',
+        changes: [
+          'Cleared active PC/laptop lock for this shop code.',
+          'You can now enter your 6-digit code on the new PC.'
+        ]
+      });
+      await loadShopData();
+    } catch (err: any) {
+      setSavePopup({
+        type: 'error',
+        title: 'Could Not Disconnect PC',
+        changes: [],
+        errorMessage:
+          err?.message || 'Optional device lock columns may not be added to Supabase yet.'
+      });
+    } finally {
+      setResettingDevice(false);
     }
   };
 
@@ -1435,7 +1502,15 @@ export default function AdminPage() {
         // Ignore if scan_sessions table not migrated yet
       }
 
-      alert('✅ New QR Token generated and all previous scan sessions revoked! Click "Print Counter Standee" to print the new QR.');
+      setSavePopup({
+        type: 'success',
+        title: 'Counter QR Code Reset',
+        changes: [
+          'Generated a fresh Counter Standee QR token.',
+          'Closed all previous active scan sessions.',
+          'Click "Print Counter Standee" to print the new QR.'
+        ]
+      });
     } finally {
       setResettingQr(false);
     }
@@ -1745,17 +1820,32 @@ export default function AdminPage() {
     const effectiveUpiQr = activePaymentChannel === 'upi_qr';
 
     if (activePaymentChannel === 'easy_split' && !isEasySplitApproved) {
-      alert('Easy Split can be turned ON only after Super Admin approves your vendor onboarding and links your Cashfree Vendor ID.');
+      setSavePopup({
+        type: 'error',
+        title: 'Easy Split Not Approved Yet',
+        changes: [],
+        errorMessage: 'Easy Split can be turned ON only after Super Admin approves your vendor onboarding and links your Cashfree Vendor ID.'
+      });
       return;
     }
 
     if (effectiveUpiQr && !upiId.trim()) {
-      alert('Please enter your Shop UPI ID to activate Shop Direct UPI QR payment.');
+      setSavePopup({
+        type: 'error',
+        title: 'Missing Shop UPI ID',
+        changes: [],
+        errorMessage: 'Please enter your Shop UPI ID to activate Shop Direct UPI QR payment.'
+      });
       return;
     }
 
     if (effectiveSelfPg && !gatewayKeyId.trim()) {
-      alert('Please enter your Individual Payment Gateway Key ID / App ID.');
+      setSavePopup({
+        type: 'error',
+        title: 'Missing Gateway Key ID',
+        changes: [],
+        errorMessage: 'Please enter your Individual Payment Gateway Key ID / App ID.'
+      });
       return;
     }
 
@@ -1780,6 +1870,40 @@ export default function AdminPage() {
       const effectiveDuplex = shop.plan_duplex_allowed === false ? false : duplexSupported;
       const effectivePinGate = shop.plan_pin_gate_allowed === false ? false : isPinProtected;
       const effectiveVoiceEnabled = shop.plan_voice_alerts_allowed === false ? false : voiceAlertsEnabled;
+      const cleanPrimaryPrinter = targetPrinter.trim() || 'Microsoft Print to PDF';
+      const cleanPhotoPrinter = photoPrinter.trim() || '';
+
+      // Track what actually changed for the confirmation popup
+      const changes: string[] = [];
+      if (shopName !== (shop.name || '')) changes.push(`Shop Name → ${shopName}`);
+      if (cleanPrimaryPrinter !== (shop.target_printer_name || '')) changes.push(`Primary Printer → ${cleanPrimaryPrinter}`);
+      if (cleanPhotoPrinter !== (shop.photo_printer_name || '')) {
+        changes.push(`Photo / Color Printer → ${cleanPhotoPrinter || 'Same as Primary Printer'}`);
+      }
+      if (autoPrintEnabled !== Boolean(shop.auto_print_enabled ?? true)) {
+        changes.push(`Execution Mode → ${autoPrintEnabled ? 'Auto-Pilot' : 'Manual Approval'}`);
+      }
+      if (effectivePinGate !== Boolean(shop.is_pin_protected)) {
+        changes.push(`Counter PIN Gate → ${effectivePinGate ? 'ENABLED' : 'DISABLED'}`);
+      }
+      if (counterPinChanged) changes.push('Counter PIN updated');
+      if (cleanAdminPin !== (shop.admin_pin || '123456')) changes.push('Admin PIN updated');
+      if (Number(autoDeleteHours) !== Number(shop.auto_delete_hours || 24)) {
+        changes.push(`Auto-Delete Files → ${autoDeleteHours} Hours`);
+      }
+      if (counterNotice !== (shop.counter_notice || '')) changes.push('Counter Notice updated');
+      if (effectiveVoiceEnabled !== Boolean(shop.voice_alerts_enabled)) {
+        changes.push(`Voice Notifications → ${effectiveVoiceEnabled ? 'ON' : 'OFF'}`);
+      }
+      if (qrOnlyEnabled !== Boolean(shop.qr_only_enabled)) {
+        changes.push(`QR-Only Mode → ${qrOnlyEnabled ? 'ON (QR Only)' : 'OFF (Link Open 30 min)'}`);
+      }
+      if (upiId.trim() !== (shop.upi_id || '').trim()) {
+        changes.push(`Shop UPI ID → ${upiId.trim() || 'Cleared'}`);
+      }
+      if (changes.length === 0) {
+        changes.push('All current settings confirmed & synced.');
+      }
 
       const corePayload: Record<string, any> = {
         name: shopName,
@@ -1787,7 +1911,7 @@ export default function AdminPage() {
         owner_email: ownerEmail,
         upi_id: upiId.trim(),
         upi_name: upiName.trim(),
-        target_printer_name: targetPrinter.trim() || 'Microsoft Print to PDF',
+        target_printer_name: cleanPrimaryPrinter,
         counter_notice: counterNotice,
         is_accepting_orders: isAccepting,
         require_payment: activePaymentChannel !== 'cash',
@@ -1826,7 +1950,7 @@ export default function AdminPage() {
             scan_pdf_enabled: shop.plan_scan_pdf_allowed === false ? false : scanPdfEnabled,
             passport_bw_price: Number(passportBwPrice || 20),
             passport_color_price: Number(passportColorPrice || 40),
-            photo_printer_name: photoPrinter.trim() || null,
+            photo_printer_name: cleanPhotoPrinter || null,
             voice_alerts_enabled: effectiveVoiceEnabled,
             voice_alerts_lang: voiceAlertsLang
           })
@@ -1855,12 +1979,22 @@ export default function AdminPage() {
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
+      setSavePopup({
+        type: 'success',
+        title: 'Settings Saved Successfully!',
+        changes
+      });
       if (shop.plan_voice_alerts_allowed && effectiveVoiceEnabled) {
         speakShopVoice('Shop settings saved.', 'കടയുടെ ക്രമീകരണങ്ങൾ സേവ് ചെയ്തു.', voiceAlertsLang);
       }
       loadShopData();
     } catch (err: any) {
-      alert('Failed to save settings: ' + err.message);
+      setSavePopup({
+        type: 'error',
+        title: 'Failed to Save Settings',
+        changes: [],
+        errorMessage: err?.message || 'Unexpected error while saving settings. Please try again.'
+      });
     } finally {
       setSaving(false);
     }
@@ -2469,7 +2603,17 @@ export default function AdminPage() {
   const activeUpgradePlanObj =
     upgradePlans.find((p) => p.plan_slug === selectedUpgradePlanSlug) || upgradePlans[0];
 
-  const mergedPrinters = Array.from(new Set([...installedPrinters, ...COMMON_PRINTERS]));
+  // Smart sort: Live physical printers FIRST, then other physical, virtual queues LAST
+  const mergedPrinters = Array.from(new Set([...installedPrinters, ...COMMON_PRINTERS])).sort((a, b) => {
+    const aVirt = isVirtualPrinterName(a) ? 1 : 0;
+    const bVirt = isVirtualPrinterName(b) ? 1 : 0;
+    if (aVirt !== bVirt) return aVirt - bVirt;
+    const aLive = installedPrinters.includes(a) ? 0 : 1;
+    const bLive = installedPrinters.includes(b) ? 0 : 1;
+    if (aLive !== bLive) return aLive - bLive;
+    return a.localeCompare(b);
+  });
+
   const lastSeenMs = shop.agent_last_seen ? new Date(shop.agent_last_seen).getTime() : 0;
   const isAgentOnline = lastSeenMs > 0 && nowTick - lastSeenMs < 180_000;
 
@@ -2636,6 +2780,22 @@ export default function AdminPage() {
                 </span>
               </div>
             </div>
+
+            {shop.active_agent_device_name && (
+              <p className="text-[10px] font-bold text-slate-700 bg-white/80 border border-emerald-200 rounded-xl px-2.5 py-1.5">
+                💻 Paired PC: <span className="font-mono text-emerald-800">{shop.active_agent_device_name}</span>
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={resettingDevice}
+              onClick={handleResetPairedDevice}
+              className="w-full py-2 px-3 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-xl text-[11px] transition flex items-center justify-center gap-1.5"
+            >
+              <RefreshCw className={`w-3 h-3 ${resettingDevice ? 'animate-spin' : ''}`} />
+              <span>{resettingDevice ? 'Disconnecting...' : 'Disconnect / Reset Paired PC'}</span>
+            </button>
 
             {isSubscriptionExpired && (
               <button
@@ -3135,50 +3295,109 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* LIVE PRINTER DROPDOWNS */}
-              <div className="space-y-2">
-                <label className="block font-bold text-slate-700 mb-1">
-                  🖨️ Primary A4 Document Printer
+              {/* SMART SORTED PRINTER CHECKBOX LIST */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="font-bold text-slate-800">
+                    🖨️ Select Primary A4 Printer
+                  </label>
                   {installedPrinters.length > 0 && (
-                    <span className="ml-1.5 text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
+                    <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                       {installedPrinters.length} Live
                     </span>
                   )}
-                </label>
-                <select
-                  value={isCustomPrinter ? 'CUSTOM' : targetPrinter}
-                  onChange={(e) => {
-                    if (e.target.value === 'CUSTOM') {
-                      setIsCustomPrinter(true);
-                      setTargetPrinter('');
-                    } else {
-                      setIsCustomPrinter(false);
-                      setTargetPrinter(e.target.value);
-                    }
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-bold bg-white"
-                >
-                  {mergedPrinters.map((printerName) => (
-                    <option key={printerName} value={printerName}>
-                      {installedPrinters.includes(printerName) ? `🟢 ${printerName}` : printerName}
-                    </option>
-                  ))}
-                  <option value="CUSTOM">➕ Other Printer (Type Custom Name)</option>
-                </select>
+                </div>
+
+                <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                  {mergedPrinters.map((printerName) => {
+                    const isLive = installedPrinters.includes(printerName);
+                    const isVirtual = isVirtualPrinterName(printerName);
+                    const isSelected = !isCustomPrinter && targetPrinter === printerName;
+                    return (
+                      <label
+                        key={printerName}
+                        className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-[11px] cursor-pointer transition ${
+                          isSelected
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold'
+                            : isVirtual
+                            ? 'bg-slate-100/70 border-slate-200 text-slate-500'
+                            : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => {
+                              setIsCustomPrinter(false);
+                              setTargetPrinter(printerName);
+                            }}
+                            className="w-4 h-4 accent-emerald-600 rounded shrink-0"
+                          />
+                          <span className="truncate">{printerName}</span>
+                        </div>
+                        <span
+                          className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${
+                            isVirtual
+                              ? 'bg-amber-100 text-amber-800'
+                              : isLive
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {isVirtual ? 'Virtual' : isLive ? '🟢 Live' : 'Driver'}
+                        </span>
+                      </label>
+                    );
+                  })}
+
+                  <label
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-[11px] cursor-pointer ${
+                      isCustomPrinter
+                        ? 'bg-emerald-50 border-emerald-500 font-bold text-emerald-950'
+                        : 'bg-white border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isCustomPrinter}
+                      onChange={() => {
+                        setIsCustomPrinter(true);
+                        setTargetPrinter('');
+                      }}
+                      className="w-4 h-4 accent-emerald-600 rounded shrink-0"
+                    />
+                    <span>➕ Other Printer (Type Custom Name)</span>
+                  </label>
+                </div>
 
                 {isCustomPrinter && (
-                  <input type="text" placeholder="Type exact Windows printer name" value={targetPrinter} onChange={(e) => setTargetPrinter(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50/30 outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+                  <input
+                    type="text"
+                    placeholder="Type exact Windows printer name"
+                    value={targetPrinter}
+                    onChange={(e) => setTargetPrinter(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-white outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"
+                  />
                 )}
 
-                <div className="pt-1">
+                <div className="pt-2 border-t border-slate-200">
                   <label className="block font-bold text-slate-700 mb-1">📸 Separate Photo / Color Printer (Optional)</label>
-                  <select value={photoPrinter} onChange={(e) => setPhotoPrinter(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-semibold bg-white text-slate-800">
+                  <select
+                    value={photoPrinter}
+                    onChange={(e) => setPhotoPrinter(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none font-semibold bg-white text-slate-800"
+                  >
                     <option value="">Same as Primary Printer</option>
-                    {mergedPrinters.map((printerName) => (
-                      <option key={`photo-${printerName}`} value={printerName}>
-                        {installedPrinters.includes(printerName) ? `🟢 ${printerName}` : printerName}
-                      </option>
-                    ))}
+                    {mergedPrinters.map((printerName) => {
+                      const isLive = installedPrinters.includes(printerName);
+                      const isVirtual = isVirtualPrinterName(printerName);
+                      return (
+                        <option key={`photo-${printerName}`} value={printerName}>
+                          {isVirtual ? `${printerName} (Virtual)` : isLive ? `🟢 ${printerName}` : printerName}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -3538,6 +3757,58 @@ export default function AdminPage() {
           </div>
         </div>
       </main>
+
+      {/* SAVE SETTINGS CONFIRMATION / ERROR POPUP */}
+      {savePopup && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className={`bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border-2 ${
+            savePopup.type === 'success' ? 'border-emerald-300' : 'border-rose-300'
+          }`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
+                  savePopup.type === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                }`}>
+                  {savePopup.type === 'success' ? <CheckCircle2 className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
+                </div>
+                <h3 className="text-base font-black text-slate-900">{savePopup.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSavePopup(null)}
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {savePopup.type === 'success' ? (
+              <ul className="space-y-1.5 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950">
+                {savePopup.changes.map((line, i) => (
+                  <li key={i} className="flex items-start gap-2 font-semibold">
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs text-rose-900 font-semibold leading-relaxed">
+                {savePopup.errorMessage}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSavePopup(null)}
+              className={`w-full py-2.5 rounded-xl font-black text-xs text-white transition ${
+                savePopup.type === 'success' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
+              }`}
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* DIRECT PRINT KIOSK MODAL (PREMIUM STAFF PC UPLOAD) */}
       {directPrintOpen && !isPlanDirectPrintLocked && (

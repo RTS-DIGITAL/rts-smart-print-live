@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { PrintStudioEngine } from '@/components/PrintStudioEngine';
+import { VendorPhotoGridModal } from '@/components/VendorPhotoGridModal';
 import { DEFAULT_SHOP_SLUG } from '@/lib/pricing';
 import { speakTextWithFallback, VoiceLang } from '@/lib/voiceAnnouncer';
 import {
@@ -419,6 +420,9 @@ export default function AdminPage() {
 
   // Direct Print Kiosk (Premium staff-only PC upload via PrintStudioEngine)
   const [directPrintOpen, setDirectPrintOpen] = useState<boolean>(false);
+
+  // Multi-Photo A4 Grid Modal (2, 4, 6, 8, or custom)
+  const [photoGridOpen, setPhotoGridOpen] = useState<boolean>(false);
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlans, setUpgradePlans] = useState<UpgradePlanOption[]>([
@@ -2676,6 +2680,25 @@ export default function AdminPage() {
           </button>
 
           <button
+            type="button"
+            onClick={() => {
+              if (isPlanDirectPrintLocked) {
+                setShowUpgradeModal(true);
+              } else {
+                setPhotoGridOpen(true);
+              }
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow ${
+              isPlanDirectPrintLocked
+                ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold'
+                : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black'
+            }`}
+          >
+            {isPlanDirectPrintLocked ? <Lock className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
+            <span>{isPlanDirectPrintLocked ? 'Photo Grid (Premium)' : 'Photo Grid (2/4/6/8)'}</span>
+          </button>
+
+          <button
             onClick={handlePrintStandee}
             className="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30"
           >
@@ -3850,6 +3873,17 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* MULTI-PHOTO A4 GRID MODAL (2, 4, 6, 8, CUSTOM) */}
+      <VendorPhotoGridModal
+        open={photoGridOpen && !isPlanDirectPrintLocked}
+        onClose={() => setPhotoGridOpen(false)}
+        shop={{ id: shop.id, name: shop.name }}
+        onJobQueued={async (orderNumber, count) => {
+          await loadShopData();
+          alert(`✅ Sent ${count} photo(s) as A4 grid to Live Print Queue (${orderNumber})!`);
+        }}
+      />
 
       {/* UPGRADE / AUTOPAY MODAL */}
       {showUpgradeModal && (

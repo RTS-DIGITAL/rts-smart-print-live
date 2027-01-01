@@ -262,7 +262,7 @@ const TEXTS = {
     heroEyebrow: 'Microsoft Store published · Kerala',
     heroTitle: 'Turn your print counter into a fast, smart station',
     heroDesc:
-      'Customers scan your counter QR code, upload documents, and pay via UPI with 0% platform commission—while RTS Print Agent v1.0.9.0 spools directly to your Windows printers.',
+      'Customers scan your counter QR code, upload documents, and pay via UPI with 0% platform commission—while RTS Print Agent v1.0.10.0 spools directly to your Windows printers.',
     applyNowBtn: 'Activate free trial',
     buyBtn: 'Buy subscription',
     viewPlansBtn: 'View plans',
@@ -272,10 +272,10 @@ const TEXTS = {
     upiTitle: '0% platform commission',
     upiDesc: 'Collect cash at counter, scan QR, or connect your payment gateway.',
     safeTitle: 'Microsoft Store published agent',
-    safeDesc: 'RTS Print Agent v1.0.9.0 works with HP, Canon, Epson, and Brother printers.',
+    safeDesc: 'RTS Print Agent v1.0.10.0 works with HP, Canon, Epson, and Brother printers.',
     agentTitle: 'RTS Print Agent for Windows PCs',
     agentDesc: 'Published by RTS Digital Seva for local USB and Wi-Fi printers (HP, Canon, Epson, Brother).',
-    agentBadge: 'Verified v1.0.9.0',
+    agentBadge: 'Verified v1.0.10.0',
     agentStep1Title: 'Activate your shop',
     agentStep1Desc: 'Register to receive Shop Admin credentials and pairing code.',
     agentStep2Title: 'Pair counter agent',
@@ -332,7 +332,7 @@ const TEXTS = {
     safeDesc: 'HP, Canon, Epson, Brother പ്രിന്ററുകളിൽ പ്രവർത്തിക്കുന്നു.',
     agentTitle: 'Windows PC-കൾക്കായുള്ള RTS Print Agent',
     agentDesc: 'HP, Canon, Epson, Brother പ്രിന്ററുകളിൽ പ്രവർത്തിക്കുന്ന RTS Digital Seva-യുടെ ഔദ്യോഗിക Agent.',
-    agentBadge: 'Verified v1.0.9.0',
+    agentBadge: 'Verified v1.0.10.0',
     agentStep1Title: 'ഷോപ്പ് ആക്ടിവേറ്റ് ചെയ്യുക',
     agentStep1Desc: 'രജിസ്റ്റർ ചെയ്ത് Shop Admin വിവരങ്ങളും Pairing Code-ഉം നേടുക.',
     agentStep2Title: 'Agent പെയർ ചെയ്യുക',
@@ -671,7 +671,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
       id: 'what_is',
       label: 'How RTS Smart Print works',
       answerEn:
-        'RTS Smart Print and RTS Print Agent (v1.0.9.0 on Microsoft Store) let customers scan a counter QR code, upload files, and print with 0% platform commission.',
+        'RTS Smart Print and RTS Print Agent (v1.0.10.0 on Microsoft Store) let customers scan a counter QR code, upload files, and print with 0% platform commission.',
       answerMl:
         'കസ്റ്റമർ QR കോഡ് സ്കാൻ ചെയ്ത് ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ 0% കമ്മീഷനിൽ കടയിലെ ക്യൂവിലേക്ക് പ്രിന്റ് ജോബ് എത്തുന്നു.',
     },
@@ -1243,7 +1243,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 RTS Smart Print
               </span>
               <span className="text-[11px] text-[#5B6470] hidden sm:block truncate">
-                RTS Digital Seva · Microsoft Store v1.0.9.0
+                RTS Digital Seva · Microsoft Store v1.0.10.0
               </span>
             </div>
           </a>
@@ -1318,7 +1318,7 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <p className="text-blue-100/80">Platform commission</p>
               </div>
               <div>
-                <p className="text-lg sm:text-xl font-semibold text-[#86EFAC]">v1.0.9.0</p>
+                <p className="text-lg sm:text-xl font-semibold text-[#86EFAC]">v1.0.10.0</p>
                 <p className="text-blue-100/80">Store agent live</p>
               </div>
               <div>
@@ -1335,12 +1335,12 @@ export const BusinessLandingPage: React.FC<BusinessLandingPageProps> = ({ initia
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
                 <span className="ml-2 text-[11px] font-medium text-[#5B6470]">
-                  RTS Print Agent v1.0.9.0 — Live Counter Monitor
+                  RTS Print Agent v1.0.10.0 — Live Counter Monitor
                 </span>
               </div>
               <img
                 src="/agent-v109-monitor.png"
-                alt="RTS Smart Print Agent v1.0.9.0 Live Counter Monitor"
+                alt="RTS Smart Print Agent v1.0.10.0 Live Counter Monitor"
                 className="w-full h-auto object-cover block"
               />
             </div>
